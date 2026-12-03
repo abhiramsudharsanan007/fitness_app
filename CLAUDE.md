@@ -54,7 +54,7 @@
 1. ✅ Foundation: moved out of OneDrive, Git, keys out of the frontend, template leftovers removed.
 2. ✅ Data + auth on Supabase (profiles, workouts, food logs, weights, daily logs), session persistence, sync.
 3. ✅ Backend: purpose-built AI endpoints (`/api/coach/chat`, `/api/insights/weekly-review`, `/api/food/parse`) with prompts in `backend/lib/prompts.js`, zod validation in `backend/lib/schemas.js`, per-feature AI limits plus a server-wide daily budget in `backend/lib/limits.js`. The app sends only a short numeric summary (`lib/coach.ts`). Routes live in `backend/routes/`.
-4. UI rebuild: design system, then each screen rebuilt from small components, responsive on phone + desktop.
+4. UI rebuild (mostly done 2026-12-04): design system in `components/ui/` (incl. `Bits.tsx`: Row, Notice, IconBadge, Pill, Dot, Divided, StepList). Screens in `app/(tabs)/` are thin and compose cards from `components/<screen>/` (today, train, trends, body, connections). Each card reads the store itself and owns its own edit sheet. Still to do: split Eat's `MealComposer` (~600 lines) and the Coach chat.
 5. Ship: web build + PWA on Oracle (see roadmap above).
 
 ## Housekeeping
