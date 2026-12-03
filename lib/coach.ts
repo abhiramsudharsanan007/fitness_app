@@ -1,41 +1,66 @@
-// Builds the coach's context: a short summary of the user's data, so answers
-// are personal without sending (and paying for) the whole history.
+// The short summaries the AI features send to the server. The prompts
+// themselves live on the server (backend/lib/prompts.js); the app sends only
+// the numbers they need, so each request stays small and cheap.
+import { periodKeys, summarize, topExercises } from "./analytics";
+import type { CoachContext, WeeklyFacts } from "./api";
 import { lastNDays, todayKey } from "./date";
-import { bmi } from "./health";
-import { prefsSummary } from "./meals";
 import { dayTotals, useStore } from "./store";
 
-export function coachContext(): string {
+const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
+
+/** What the coach knows about the user: profile, targets, today and the last 7 days. */
+export function coachContext(): CoachContext {
   const s = useStore.getState();
   const p = s.profile;
   const today = todayKey();
   const t = dayTotals(s.meals.filter((m) => m.date === today));
   const week = lastNDays(7);
-  const wk = s.workouts.filter((w) => week.includes(w.date));
+  const workouts = s.workouts.filter((w) => week.includes(w.date));
   const loggedDays = week.filter((k) => s.meals.some((m) => m.date === k));
-  const avgKcal = loggedDays.length
-    ? Math.round(loggedDays.reduce((a, k) => a + dayTotals(s.meals.filter((m) => m.date === k)).kcal, 0) / loggedDays.length)
-    : 0;
-  const sleep = week.map((k) => s.days[k]?.sleepHours).filter((x): x is number => !!x);
-  const steps = week.map((k) => s.days[k]?.steps).filter((x): x is number => !!x);
-  const avg = (a: number[]) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10 : 0);
+  const lifts = [...new Set(workouts.flatMap((w) => w.exercises.map((e) => e.name)))].slice(0, 12);
   const w = s.weights;
 
-  return [
-    `User: ${p.name}, ${p.sex}, ${p.age}y, ${p.height}cm, ${p.weight}kg (BMI ${bmi(p.weight, p.height).toFixed(1)}), goal ${p.goalWeight}kg in ${p.goalDays} days.`,
-    prefsSummary(s.foodPrefs),
-    `Targets/day: ${s.targets.kcal} kcal, ${s.targets.protein}g protein, ${s.targets.waterMl}ml water, ${s.targets.steps} steps.`,
-    `Today: ${t.kcal} kcal, ${t.protein}g protein, ${s.days[today]?.waterMl ?? 0}ml water, ${s.days[today]?.steps ?? 0} steps.`,
-    `Last 7 days: ${wk.length} workouts (${wk.map((x) => x.exercises.map((e) => e.name).join("/")).join("; ") || "none"}), avg ${avgKcal} kcal on ${loggedDays.length} logged days, avg sleep ${avg(sleep)}h, avg steps ${avg(steps)}.`,
-    w.length > 1 ? `Weight trend: ${w[0].kg}kg (${w[0].date}) → ${w[w.length - 1].kg}kg (${w[w.length - 1].date}).` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  return {
+    profile: { name: p.name || undefined, sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goalWeightKg: p.goalWeight, goalDays: p.goalDays },
+    diet: s.foodPrefs ? { diet: s.foodPrefs.diet, meats: s.foodPrefs.meats, cuisines: s.foodPrefs.cuisines } : null,
+    targets: { kcal: s.targets.kcal, protein: s.targets.protein, waterMl: s.targets.waterMl, steps: s.targets.steps },
+    today: { kcal: t.kcal, protein: t.protein, waterMl: s.days[today]?.waterMl ?? 0, steps: s.days[today]?.steps ?? 0 },
+    week: {
+      workouts: workouts.length,
+      lifts,
+      loggedDays: loggedDays.length,
+      avgKcal: Math.round(avg(loggedDays.map((k) => dayTotals(s.meals.filter((m) => m.date === k)).kcal))),
+      avgSleep: round(avg(week.map((k) => s.days[k]?.sleepHours ?? 0).filter(Boolean)), 1),
+      avgSteps: Math.round(avg(week.map((k) => s.days[k]?.steps ?? 0).filter(Boolean))),
+    },
+    weight: w.length > 1 ? { first: { kg: w[0].kg, date: w[0].date }, last: { kg: w[w.length - 1].kg, date: w[w.length - 1].date } } : null,
+  };
 }
 
-export const COACH_RULES =
-  "You are a friendly, evidence-based fitness and nutrition coach inside a health app. " +
-  "Be specific to the user's data. Keep answers under 120 words unless asked for a plan. " +
-  "Use short paragraphs or '-' bullet lists, no headings, no tables. " +
-  "Only suggest foods that fit the user's diet. " +
-  "Never diagnose; for pain, injury or medical issues suggest seeing a professional.";
+/** This week against last week, for the weekly review. */
+export function weeklyFacts(): WeeklyFacts {
+  const s = useStore.getState();
+  const logs = { meals: s.meals, days: s.days, workouts: s.workouts, weights: s.weights, targets: s.targets };
+  const now = summarize(periodKeys(7), logs);
+  const before = summarize(periodKeys(7, 1), logs);
+  return {
+    goal: { weightKg: s.profile.weight, goalWeightKg: s.profile.goalWeight },
+    targets: { kcal: s.targets.kcal, protein: s.targets.protein, steps: s.targets.steps, sleepHours: s.targets.sleepHours },
+    week: {
+      foodDays: now.foodDays,
+      avgKcal: Math.round(now.avgKcal),
+      avgProtein: Math.round(now.avgProtein),
+      workouts: now.workouts,
+      volume: Math.round(now.volume),
+      avgSteps: Math.round(now.avgSteps),
+      avgSleep: round(now.avgSleep, 1),
+      avgWaterL: round(now.avgWaterMl / 1000, 1),
+      weightStart: now.weightStart ?? null,
+      weightEnd: now.weightEnd ?? null,
+      perfectDays: now.perfectDays,
+    },
+    previous: { avgKcal: Math.round(before.avgKcal), avgProtein: Math.round(before.avgProtein), workouts: before.workouts },
+    lifts: topExercises(periodKeys(7), s.workouts, 3).map((l) => l.name),
+  };
+}

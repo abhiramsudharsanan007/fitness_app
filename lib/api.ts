@@ -46,33 +46,51 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-export interface AIOptions {
-  /** Base64 image (no data: prefix) for vision requests. */
-  image?: { data: string; mime?: string };
-  /** Ask the model for strict JSON output. */
-  json?: boolean;
-  temperature?: number;
-  /** Hard cap on response length — keep small to save quota. */
-  maxTokens?: number;
+// ── AI (prompts live on the server; the app sends only a short summary) ──
+
+export interface CoachContext {
+  profile: { name?: string; sex: "male" | "female"; age: number; heightCm: number; weightKg: number; goalWeightKg: number; goalDays: number };
+  diet: { diet: "vegan" | "veg" | "egg" | "nonveg"; meats: string[]; cuisines: string[] } | null;
+  targets: { kcal: number; protein: number; waterMl: number; steps: number };
+  today: { kcal: number; protein: number; waterMl: number; steps: number };
+  week: { workouts: number; lifts: string[]; loggedDays: number; avgKcal: number; avgSleep: number; avgSteps: number };
+  weight: { first: { kg: number; date: string }; last: { kg: number; date: string } } | null;
 }
 
-/** Generate text with the server-side AI (Gemini, with Groq fallback). */
-export async function aiGenerate(prompt: string, opts: AIOptions = {}): Promise<string> {
-  const { text } = await apiRequest<{ text: string }>("/api/ai/generate", {
-    method: "POST",
-    body: JSON.stringify({ prompt, ...opts }),
-  });
-  return text;
+export interface ChatTurn {
+  role: "user" | "coach";
+  text: string;
 }
 
-/** Parse the first JSON object from an AI reply (tolerates ``` fences). */
-export function parseAIJson<T>(raw: string): T {
-  const cleaned = raw.replace(/```json|```/g, "").trim();
-  const s = cleaned.indexOf("{");
-  const e = cleaned.lastIndexOf("}");
-  if (s === -1 || e === -1) throw new Error("AI returned an unexpected format");
-  return JSON.parse(cleaned.slice(s, e + 1)) as T;
+/** Ask the coach. The server adds the rules and the user's numbers to the prompt. */
+export const coachChat = (req: { message: string; history: ChatTurn[]; context: CoachContext; image?: { data: string; mime: string } }) =>
+  apiRequest<{ reply: string }>("/api/coach/chat", { method: "POST", body: JSON.stringify(req) }).then((r) => r.reply);
+
+interface PeriodFacts {
+  foodDays: number;
+  avgKcal: number;
+  avgProtein: number;
+  workouts: number;
+  volume: number;
+  avgSteps: number;
+  avgSleep: number;
+  avgWaterL: number;
+  weightStart?: number | null;
+  weightEnd?: number | null;
+  perfectDays: number;
 }
+
+export interface WeeklyFacts {
+  goal: { weightKg: number; goalWeightKg: number };
+  targets: { kcal: number; protein: number; steps: number; sleepHours: number };
+  week: PeriodFacts;
+  previous: Pick<PeriodFacts, "avgKcal" | "avgProtein" | "workouts">;
+  lifts: string[];
+}
+
+/** A short written review of the last 7 days. */
+export const weeklyReview = (facts: WeeklyFacts) =>
+  apiRequest<{ text: string }>("/api/insights/weekly-review", { method: "POST", body: JSON.stringify(facts) }).then((r) => r.text);
 
 export interface Exercise {
   id: string;
@@ -119,7 +137,7 @@ export interface ParsedFood {
 export const parseFood = (description: string, image?: { data: string; mime: string }) =>
   apiRequest<ParsedFood>("/api/food/parse", {
     method: "POST",
-    body: JSON.stringify({ description, ...(image ? { image } : {}) }),
+    body: JSON.stringify({ description, hour: new Date().getHours(), ...(image ? { image } : {}) }),
   });
 
 export interface BarcodeProduct {

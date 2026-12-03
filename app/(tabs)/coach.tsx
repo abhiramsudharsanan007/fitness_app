@@ -9,8 +9,8 @@ import { ExerciseList } from "@/components/train/ExerciseList";
 import { Button, IconButton, Screen, Segmented, StickyBar, Txt } from "@/components/ui";
 import { RADIUS, SPACE, TYPE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
-import { aiGenerate } from "@/lib/api";
-import { COACH_RULES, coachContext } from "@/lib/coach";
+import { coachChat } from "@/lib/api";
+import { coachContext } from "@/lib/coach";
 import { ChatMessage, useStore } from "@/lib/store";
 
 const SUGGESTIONS = [
@@ -93,9 +93,8 @@ function Chat() {
     const history = useStore
       .getState()
       .chat.slice(-6)
-      .map((m) => `${m.role === "user" ? "User" : "Coach"}: ${m.text}`)
-      .join("\n");
-    const question = text || "What do you see in this photo? Give fitness or nutrition advice.";
+      .map((m) => ({ role: m.role === "user" ? ("user" as const) : ("coach" as const), text: m.text }));
+    const question = text || "What do you see in this photo?";
     // Data-URL images are too big to keep in saved chat history.
     const keepUri = image && !image.uri.startsWith("data:") ? image.uri : undefined;
     addChat({ role: "user", text: image ? `${question}${keepUri ? "" : " (photo attached)"}` : question, imageUri: keepUri });
@@ -104,9 +103,13 @@ function Chat() {
     setImage(null);
     setThinking(true);
     try {
-      const prompt = `${COACH_RULES}\n\n${coachContext()}\n\n${history ? `Recent conversation:\n${history}\n\n` : ""}User: ${question}\nCoach:`;
-      const reply = await aiGenerate(prompt, img ? { image: { data: img.b64, mime: img.mime }, maxTokens: 600 } : { maxTokens: 500 });
-      addChat({ role: "coach", text: reply.trim() });
+      const reply = await coachChat({
+        message: text,
+        history,
+        context: coachContext(),
+        ...(img ? { image: { data: img.b64, mime: img.mime } } : {}),
+      });
+      addChat({ role: "coach", text: reply });
     } catch (e) {
       setError(e instanceof Error ? e.message : "The coach couldn't answer. Try again.");
     } finally {

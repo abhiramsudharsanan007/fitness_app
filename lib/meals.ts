@@ -337,11 +337,3 @@ export function suggestMeals(opts: {
     .map((x) => x.s);
 }
 
-/** One line for the coach, so its advice respects the diet. */
-export function prefsSummary(p: FoodPrefs | null) {
-  if (!p) return "";
-  const diet = DIETS.find((d) => d.value === p.diet)?.label.toLowerCase() ?? p.diet;
-  const meats = p.diet === "nonveg" ? `, eats ${p.meats.map((m) => MEATS.find((x) => x.value === m)?.label.toLowerCase()).join(", ") || "no meat"}` : "";
-  const cuisines = p.cuisines.length ? `, prefers ${p.cuisines.map((c) => CUISINES.find((x) => x.value === c)?.label).join(" and ")} food` : "";
-  return `Diet: ${diet}${meats}${cuisines}.`;
-}
