@@ -1,18 +1,12 @@
-import {
-  Inter_300Light,
-  Inter_400Regular,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from "@expo-google-fonts/inter";
+import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import "react-native-reanimated";
 
 import { useTheme } from "@/hooks/use-theme";
+import { APP_FONTS } from "@/lib/fonts";
 import { useStore } from "@/lib/store";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -29,13 +23,19 @@ function useHydrated() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Inter_300Light, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
+  const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const hydrated = useHydrated();
   const token = useStore((s) => s.token);
   const onboarded = useStore((s) => s.onboarded);
   const { c, scheme } = useTheme();
 
-  const ready = (fontsLoaded || !!fontError) && hydrated;
+  // The web build is pre-rendered empty (saved data lives in the browser), so
+  // the first render in the browser must be empty too, or React has to throw
+  // away the page and redo it. Render the app from the second pass on.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const ready = mounted && (fontsLoaded || !!fontError) && hydrated;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

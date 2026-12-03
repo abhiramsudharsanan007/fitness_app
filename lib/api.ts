@@ -107,15 +107,55 @@ export interface ParsedFood {
   fiber: number;
 }
 
-/** Turn "2 eggs and toast" into calories and macros (AI on the server). */
-export const parseFood = (description: string) =>
+/** Turn "2 eggs and toast" (and/or a photo) into per-item calories and macros (AI on the server). */
+export const parseFood = (description: string, image?: { data: string; mime: string }) =>
   apiRequest<ParsedFood>("/api/food/parse", {
     method: "POST",
-    body: JSON.stringify({ description }),
+    body: JSON.stringify({ description, ...(image ? { image } : {}) }),
   });
+
+export interface BarcodeProduct {
+  code: string;
+  name: string;
+  brand: string;
+  quantity: string;
+  servingSize: string;
+  servingGrams: number | null;
+  image: string | null;
+  per100: { kcal: number; protein: number; carbs: number; fat: number; fiber: number };
+  /** Where the numbers come from. Barcode lookups are Open Food Facts. */
+  source?: "off" | "usda" | "local";
+}
+
+/** Packaged food from Open Food Facts, via our backend. */
+export const lookupBarcode = (code: string) =>
+  apiRequest<BarcodeProduct>(`/api/food/barcode/${encodeURIComponent(code.replace(/\D/g, ""))}`).then((p) => ({ ...p, source: "off" as const }));
+
+export type FoodResult = BarcodeProduct & { id: string };
+
+/** Generic foods (USDA) and branded products (Open Food Facts). No AI. */
+export const searchFoods = (q: string) =>
+  apiRequest<{ results: FoodResult[]; partial: boolean }>(`/api/food/search?q=${encodeURIComponent(q.trim())}`);
 
 export const login = (email: string, password: string, name?: string, register = false) =>
   apiRequest<{ token: string; user: { email: string; profile?: { name?: string } } }>(
     register ? "/api/auth/register" : "/api/auth/login",
     { method: "POST", body: JSON.stringify(register ? { email, password, name } : { email, password }) },
   );
+
+export interface ServerStatus {
+  ok: boolean;
+  aiModel: string;
+  aiReady: boolean;
+  aiFallback: boolean;
+}
+
+/** Public status of the backend and its AI providers (no secrets). */
+export async function serverStatus(): Promise<ServerStatus | null> {
+  try {
+    const r = await fetch(`${getApiBaseUrl()}/api/health`);
+    return r.ok ? ((await r.json()) as ServerStatus) : null;
+  } catch {
+    return null;
+  }
+}

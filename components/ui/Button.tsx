@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps } from "react";
 import { ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
@@ -131,7 +131,8 @@ export function IconButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
+      // Small icons still get a 44 pt touch area.
+      hitSlop={Math.max(6, (44 - size) / 2)}
       style={({ pressed }) => [
         { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" },
         pressed && { transform: [{ scale: 0.92 }] },

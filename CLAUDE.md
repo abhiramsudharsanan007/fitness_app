@@ -16,8 +16,11 @@
 - Backend: Node.js/Express in `backend/server.js` (run with `npm run api`).
 - **All AI and third-party API calls go through the backend.** The app must never contain API keys. Frontend calls go via `lib/api.ts`.
 - AI layer: `backend/lib/ai.js`. Primary Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`; 2.5 models are retired for new users), optional free Groq fallback (`GROQ_API_KEY`, `GROQ_MODEL`). Keep `maxTokens` small; do maths (BMI/BMR/TDEE) locally, not with APIs.
+- Free data integrations (no AI tokens): Open Food Facts (barcode via product API, name search via search.openfoodfacts.org), USDA FoodData Central (`USDA_API_KEY`, falls back to `DEMO_KEY`), ~100 built-in foods in `lib/foods.ts`. Samsung Health and Apple Health come in as on-device export imports (`lib/importers/`); live sync waits for Health Connect in the Android app.
+- Meal ideas (`lib/meals.ts`, `components/food/MealIdeas.tsx`): local, no AI. About 60 meal combinations, filtered by the user's food preferences (diet, meats, cuisines), sized to the calories and protein left today. The coach also gets the diet.
+- Barcode scanning: native BarcodeDetector where available, else ZXing (`@zxing/browser`) on web; `expo-camera` on Android/iOS.
 - Secrets live in `backend/.env` (template: `backend/.env.example`). Never print them, and never commit `.env` to Git.
-- Useful scripts: `npm run typecheck`, `npm run build:web`, `npm run lint`.
+- Useful scripts: `npm run typecheck`, `npm test` (vitest unit tests in `tests/`), `npm run build:web`, `npm run lint`.
 
 ## Hosting plan (decided)
 - **Server:** Oracle Cloud Always Free, Ubuntu VM.

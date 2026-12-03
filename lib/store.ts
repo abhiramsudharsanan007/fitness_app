@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { todayKey } from "./date";
+import type { FoodPrefs } from "./meals";
 import { computeTargets, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
 
 export interface Profile {
@@ -32,6 +33,10 @@ export interface FoodItem {
   carbs: number;
   fat: number;
   fiber?: number;
+  /** Portion multiplier the user set (1 = as estimated). */
+  factor?: number;
+  /** The original estimate, kept so portion changes don't compound rounding. */
+  base?: { qty: string; kcal: number; protein: number; carbs: number; fat: number; fiber?: number };
 }
 
 export interface FoodEntry {
@@ -46,8 +51,8 @@ export interface FoodEntry {
   carbs: number;
   fat: number;
   fiber?: number;
-  /** "ai" for estimates, "manual" when typed in. */
-  source?: "ai" | "manual";
+  /** Where the numbers came from. */
+  source?: "ai" | "photo" | "barcode" | "search" | "manual" | "suggestion";
 }
 
 export interface DayLog {
@@ -57,6 +62,10 @@ export interface DayLog {
   /** Activity outside logged workouts (walks, sport, yoga), in minutes. */
   activeMinutes?: number;
 }
+
+export type DayField = keyof DayLog;
+/** Which app a day's value came from, e.g. { steps: "Samsung Health" }. Absent = typed in here. */
+export type DaySources = Partial<Record<DayField, string>>;
 
 export interface ExerciseEntry {
   id: string;
@@ -91,6 +100,13 @@ export interface ChatMessage {
   at: number;
 }
 
+export interface WeeklyReview {
+  /** First day (YYYY-MM-DD) of the 7 days it covers. */
+  from: string;
+  text: string;
+  at: number;
+}
+
 export interface Settings {
   appearance: "system" | "light" | "dark";
 }
@@ -121,9 +137,12 @@ interface State {
   completeOnboarding: (p: Profile) => void;
   updateProfile: (p: Partial<Profile>) => void;
   setTargets: (t: Partial<Targets>) => void;
+  /** Use measured maintenance calories (adaptive target), or undefined to go back to the formula. */
+  setMeasuredTdee: (tdee: number | undefined) => void;
 
   // daily logs
   days: Record<string, DayLog>;
+  daySources: Record<string, DaySources>;
   updateDay: (date: string, patch: DayLog) => void;
   addWater: (ml: number, date?: string) => void;
 
@@ -132,15 +151,37 @@ interface State {
   addMeal: (m: Omit<FoodEntry, "id">) => void;
   removeMeal: (id: string) => void;
   updateMeal: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
+  /** Meal names (lower-case) pinned to Quick add. */
+  favorites: string[];
+  toggleFavorite: (name: string) => void;
+  /** What the user eats, for meal ideas. null until they say. */
+  foodPrefs: FoodPrefs | null;
+  setFoodPrefs: (p: FoodPrefs | null) => void;
+  /** Hide one meal idea ("Not for me"), or bring them all back with null. */
+  hideIdea: (id: string | null) => void;
 
   // body
   weights: WeightEntry[];
   logWeight: (kg: number, date?: string) => void;
 
+  // imports (e.g. Samsung Health export). Existing values win unless `overwrite`.
+  importData: (
+    data: { days?: Record<string, DayLog>; weights?: WeightEntry[] },
+    overwrite?: boolean,
+    source?: string,
+  ) => { days: number; weights: number; skipped: number };
+  lastImport: { source: string; at: number; days: number; weights: number } | null;
+  setLastImport: (v: State["lastImport"]) => void;
+
+  weeklyReview: WeeklyReview | null;
+  setWeeklyReview: (r: WeeklyReview | null) => void;
+
   // training
   workouts: Workout[];
   activeWorkout: ActiveWorkout | null;
   startWorkout: () => void;
+  /** Start a session with the same exercises and numbers as a past workout. */
+  repeatWorkout: (w: Workout) => void;
   addExercise: (name: string) => void;
   removeExercise: (exerciseId: string) => void;
   addSet: (exerciseId: string) => void;
@@ -175,8 +216,13 @@ const initialData = {
   profile: EMPTY_PROFILE,
   targets: DEFAULT_TARGETS,
   days: {} as Record<string, DayLog>,
+  daySources: {} as Record<string, DaySources>,
   meals: [] as FoodEntry[],
+  favorites: [] as string[],
+  foodPrefs: null as FoodPrefs | null,
   weights: [] as WeightEntry[],
+  lastImport: null as State["lastImport"],
+  weeklyReview: null as WeeklyReview | null,
   workouts: [] as Workout[],
   activeWorkout: null as ActiveWorkout | null,
   chat: [] as ChatMessage[],
@@ -222,21 +268,38 @@ export const useStore = create<State>()(
       updateProfile: (patch) =>
         set((s) => {
           const profile = { ...s.profile, ...patch };
-          return { profile, targets: { ...s.targets, ...computeTargets(profile) } };
+          return { profile, targets: { ...s.targets, ...computeTargets(profile, s.targets.measuredTdee) } };
         }),
       setTargets: (t) => set((s) => ({ targets: { ...s.targets, ...t } })),
+      setMeasuredTdee: (measured) =>
+        set((s) => {
+          const t = computeTargets(s.profile, measured);
+          // Only the energy targets change; the user's step, sleep and water goals stay.
+          return { targets: { ...s.targets, kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat, measuredTdee: measured } };
+        }),
 
       updateDay: (date, patch) =>
-        set((s) => ({ days: { ...s.days, [date]: { ...s.days[date], ...patch } } })),
+        set((s) => ({
+          days: { ...s.days, [date]: { ...s.days[date], ...patch } },
+          daySources: clearSources(s.daySources, date, Object.keys(patch) as DayField[]),
+        })),
       addWater: (ml, date = todayKey()) =>
         set((s) => {
           const cur = s.days[date]?.waterMl ?? 0;
-          return { days: { ...s.days, [date]: { ...s.days[date], waterMl: Math.max(0, cur + ml) } } };
+          return {
+            days: { ...s.days, [date]: { ...s.days[date], waterMl: Math.max(0, cur + ml) } },
+            daySources: clearSources(s.daySources, date, ["waterMl"]),
+          };
         }),
 
       addMeal: (m) => set((s) => ({ meals: [...s.meals, { ...m, id: uid() }] })),
       removeMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
       updateMeal: (id, patch) => set((s) => ({ meals: s.meals.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
+      toggleFavorite: (name) =>
+        set((s) => {
+          const k = name.trim().toLowerCase();
+          return { favorites: s.favorites.includes(k) ? s.favorites.filter((f) => f !== k) : [...s.favorites, k] };
+        }),
 
       logWeight: (kg, date = todayKey()) =>
         set((s) => {
@@ -245,11 +308,65 @@ export const useStore = create<State>()(
           );
           const latest = weights[weights.length - 1];
           const profile = { ...s.profile, weight: latest.kg };
-          return { weights, profile, targets: { ...s.targets, ...computeTargets(profile) } };
+          return { weights, profile, targets: { ...s.targets, ...computeTargets(profile, s.targets.measuredTdee) } };
         }),
+
+      importData: (data, overwrite = false, source) => {
+        let dayCount = 0;
+        let weightCount = 0;
+        let skipped = 0;
+        set((s) => {
+          const days = { ...s.days };
+          const daySources = { ...s.daySources };
+          for (const [k, patch] of Object.entries(data.days ?? {})) {
+            const cur = days[k] ?? {};
+            const merged: DayLog = { ...cur };
+            const src: DaySources = { ...daySources[k] };
+            let changed = false;
+            for (const [field, value] of Object.entries(patch) as [DayField, number][]) {
+              if (value === undefined || value === null) continue;
+              // A value from the same app is always refreshed by a newer export.
+              if (overwrite || cur[field] === undefined || cur[field] === 0 || (source && src[field] === source)) {
+                merged[field] = value;
+                if (source) src[field] = source;
+                changed = true;
+              } else skipped++;
+            }
+            if (changed) {
+              days[k] = merged;
+              daySources[k] = src;
+              dayCount++;
+            }
+          }
+          const byDate = new Map(s.weights.map((w) => [w.date, w]));
+          for (const w of data.weights ?? []) {
+            if (!overwrite && byDate.has(w.date)) continue;
+            byDate.set(w.date, w);
+            weightCount++;
+          }
+          const weights = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+          const latest = weights[weights.length - 1];
+          const profile = latest ? { ...s.profile, weight: latest.kg } : s.profile;
+          return { days, daySources, weights, profile };
+        });
+        return { days: dayCount, weights: weightCount, skipped };
+      },
+      setLastImport: (v) => set({ lastImport: v }),
+      setWeeklyReview: (r) => set({ weeklyReview: r }),
 
       startWorkout: () =>
         set((s) => (s.activeWorkout ? {} : { activeWorkout: { startedAt: Date.now(), exercises: [] } })),
+      repeatWorkout: (w) =>
+        set((s) =>
+          s.activeWorkout
+            ? {}
+            : {
+                activeWorkout: {
+                  startedAt: Date.now(),
+                  exercises: w.exercises.map((e) => ({ id: uid(), name: e.name, sets: e.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) })),
+                },
+              },
+        ),
       addExercise: (name) =>
         set((s) => {
           const w = s.activeWorkout ?? { startedAt: Date.now(), exercises: [] };
@@ -318,6 +435,14 @@ export const useStore = create<State>()(
         set((s) => ({ chat: [...s.chat, { ...m, id: uid(), at: Date.now() }].slice(-60) })),
       clearChat: () => set({ chat: [] }),
 
+      setFoodPrefs: (foodPrefs) => set({ foodPrefs }),
+      hideIdea: (id) =>
+        set((s) =>
+          s.foodPrefs
+            ? { foodPrefs: { ...s.foodPrefs, hidden: id ? [...new Set([...s.foodPrefs.hidden, id])] : [] } }
+            : {},
+        ),
+
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
     }),
     {
@@ -344,6 +469,14 @@ export const useStore = create<State>()(
 );
 
 // ── Helpers ──────────────────────────────────
+function clearSources(all: Record<string, DaySources>, date: string, fields: DayField[]) {
+  const cur = all[date];
+  if (!cur || !fields.some((f) => cur[f])) return all;
+  const next: DaySources = { ...cur };
+  for (const f of fields) delete next[f];
+  return { ...all, [date]: next };
+}
+
 // Note: never pass a selector that builds a new array/object to useStore —
 // select the raw slice and derive with useMemo instead.
 export function dayTotals(meals: FoodEntry[]) {
@@ -366,4 +499,27 @@ export function macroSplit(t: { protein: number; carbs: number; fat: number }) {
   const f = t.fat * 9;
   const sum = p + c + f;
   return sum > 0 ? { protein: p / sum, carbs: c / sum, fat: f / sum } : { protein: 0, carbs: 0, fat: 0 };
+}
+
+/** Recompute a meal's totals from its items (after editing portions). */
+export function totalsFromItems(items: FoodItem[]) {
+  const sum = (k: "kcal" | "protein" | "carbs" | "fat" | "fiber") => Math.round(items.reduce((a, i) => a + (i[k] ?? 0), 0));
+  return { kcal: sum("kcal"), protein: sum("protein"), carbs: sum("carbs"), fat: sum("fat"), fiber: sum("fiber") };
+}
+
+/** Set an item's portion (0.5 = half of the original estimate). */
+export function scaleItem(item: FoodItem, factor: number): FoodItem {
+  const base = item.base ?? { qty: item.qty, kcal: item.kcal, protein: item.protein, carbs: item.carbs, fat: item.fat, fiber: item.fiber };
+  const r = (n: number | undefined) => Math.round((n ?? 0) * factor);
+  return {
+    ...item,
+    base,
+    factor,
+    kcal: r(base.kcal),
+    protein: r(base.protein),
+    carbs: r(base.carbs),
+    fat: r(base.fat),
+    fiber: r(base.fiber),
+    qty: factor === 1 ? base.qty : `${base.qty ? `${base.qty} ` : ""}×${+factor.toFixed(2)}`,
+  };
 }

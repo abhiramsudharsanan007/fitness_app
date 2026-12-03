@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps, ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -31,7 +31,8 @@ export function Sheet({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={[styles.backdrop, isWide && { justifyContent: "center", alignItems: "center" }]}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        {/* Tapping outside closes the sheet. Hidden from screen readers and the Tab key: the sheet has its own close button. */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" tabIndex={-1} aria-hidden />
         <View
           accessibilityViewIsModal
           style={[

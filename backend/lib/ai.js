@@ -3,12 +3,17 @@
 //  Keys live in backend/.env and never reach the browser/app.
 //
 //  Primary:  Google Gemini (default: Flash-Lite — cheapest, highest free quota)
-//  Fallback: Groq (free tier, text only) — used when Gemini is rate-limited/down,
-//            only if GROQ_API_KEY is set.
+//  Fallback: Groq (free tier) — used when Gemini is rate-limited/down, only if
+//            GROQ_API_KEY is set. Text uses GROQ_MODEL, photos GROQ_VISION_MODEL.
+//
+//  Token saving for photos: the app shrinks images before upload, and we ask
+//  Gemini for low media resolution, which costs far fewer input tokens than
+//  the default for a food photo while still recognising dishes well.
 // ─────────────────────────────────────────────
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
+const GROQ_VISION_MODEL = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
 const TIMEOUT_MS = 30_000;
 
 class AIError extends Error {
@@ -28,7 +33,7 @@ async function fetchWithTimeout(url, options) {
   }
 }
 
-async function callGemini({ prompt, imageB64, imageMime, temperature, maxTokens, json }) {
+async function callGemini({ prompt, imageB64, imageMime, temperature, maxTokens, json, lowRes }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AIError("GEMINI_API_KEY is not set", 500);
 
@@ -37,6 +42,7 @@ async function callGemini({ prompt, imageB64, imageMime, temperature, maxTokens,
 
   const generationConfig = { temperature, maxOutputTokens: maxTokens };
   if (json) generationConfig.responseMimeType = "application/json";
+  if (imageB64 && lowRes) generationConfig.mediaResolution = "MEDIA_RESOLUTION_LOW";
   // "Thinking" silently burns output tokens. Our tasks are short and structured,
   // so keep it at the minimum. (2.5 models use a budget; 3.x models use a level.)
   if (GEMINI_MODEL.includes("2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -58,19 +64,29 @@ async function callGemini({ prompt, imageB64, imageMime, temperature, maxTokens,
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "";
   if (!text) throw new AIError("Gemini returned an empty response");
+  const u = data.usageMetadata;
+  if (u && process.env.NODE_ENV !== "production") {
+    console.log(`[ai] gemini tokens in=${u.promptTokenCount ?? "?"} out=${u.candidatesTokenCount ?? "?"}${imageB64 ? " (with photo)" : ""}`);
+  }
   return text;
 }
 
-async function callGroq({ prompt, temperature, maxTokens, json }) {
+async function callGroq({ prompt, imageB64, imageMime, temperature, maxTokens, json }) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new AIError("GROQ_API_KEY is not set", 500);
+  const content = imageB64
+    ? [
+        { type: "text", text: prompt },
+        { type: "image_url", image_url: { url: `data:${imageMime || "image/jpeg"};base64,${imageB64}` } },
+      ]
+    : prompt;
 
   const res = await fetchWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      model: GROQ_MODEL,
-      messages: [{ role: "user", content: prompt }],
+      model: imageB64 ? GROQ_VISION_MODEL : GROQ_MODEL,
+      messages: [{ role: "user", content }],
       temperature,
       max_tokens: maxTokens,
       ...(json ? { response_format: { type: "json_object" } } : {}),
@@ -90,8 +106,8 @@ async function callGroq({ prompt, temperature, maxTokens, json }) {
 const shouldFallBack = (err) => err.status === 429 || err.status >= 500 || err.name === "AbortError";
 
 /**
- * Generate text. Images always go to Gemini (vision); text falls back to Groq
- * when Gemini is rate-limited or unavailable.
+ * Generate text (optionally about one image). Falls back to Groq when Gemini
+ * is rate-limited or unavailable and a Groq key is configured.
  */
 async function generate({
   prompt,
@@ -100,12 +116,13 @@ async function generate({
   temperature = 0.6,
   maxTokens = 512,
   json = false,
+  lowRes = true,
 }) {
-  const args = { prompt, imageB64, imageMime, temperature, maxTokens, json };
+  const args = { prompt, imageB64, imageMime, temperature, maxTokens, json, lowRes };
   try {
     return await callGemini(args);
   } catch (err) {
-    if (!imageB64 && process.env.GROQ_API_KEY && shouldFallBack(err)) {
+    if (process.env.GROQ_API_KEY && shouldFallBack(err)) {
       console.warn(`Gemini unavailable (${err.message}) — falling back to Groq`);
       return callGroq(args);
     }

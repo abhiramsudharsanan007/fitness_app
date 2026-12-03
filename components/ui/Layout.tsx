@@ -1,3 +1,4 @@
+import Head from "expo-router/head";
 import { ReactNode } from "react";
 import { Platform, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,6 +29,10 @@ export function Screen({
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      {/* Browser tab title on the web; ignored on phones. */}
+      <Head>
+        <title>{`${title} – Fitness Hub`}</title>
+      </Head>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

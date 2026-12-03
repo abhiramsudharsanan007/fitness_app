@@ -2,6 +2,7 @@
 // are personal without sending (and paying for) the whole history.
 import { lastNDays, todayKey } from "./date";
 import { bmi } from "./health";
+import { prefsSummary } from "./meals";
 import { dayTotals, useStore } from "./store";
 
 export function coachContext(): string {
@@ -22,6 +23,7 @@ export function coachContext(): string {
 
   return [
     `User: ${p.name}, ${p.sex}, ${p.age}y, ${p.height}cm, ${p.weight}kg (BMI ${bmi(p.weight, p.height).toFixed(1)}), goal ${p.goalWeight}kg in ${p.goalDays} days.`,
+    prefsSummary(s.foodPrefs),
     `Targets/day: ${s.targets.kcal} kcal, ${s.targets.protein}g protein, ${s.targets.waterMl}ml water, ${s.targets.steps} steps.`,
     `Today: ${t.kcal} kcal, ${t.protein}g protein, ${s.days[today]?.waterMl ?? 0}ml water, ${s.days[today]?.steps ?? 0} steps.`,
     `Last 7 days: ${wk.length} workouts (${wk.map((x) => x.exercises.map((e) => e.name).join("/")).join("; ") || "none"}), avg ${avgKcal} kcal on ${loggedDays.length} logged days, avg sleep ${avg(sleep)}h, avg steps ${avg(steps)}.`,
@@ -35,4 +37,5 @@ export const COACH_RULES =
   "You are a friendly, evidence-based fitness and nutrition coach inside a health app. " +
   "Be specific to the user's data. Keep answers under 120 words unless asked for a plan. " +
   "Use short paragraphs or '-' bullet lists, no headings, no tables. " +
+  "Only suggest foods that fit the user's diet. " +
   "Never diagnose; for pain, injury or medical issues suggest seeing a professional.";

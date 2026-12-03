@@ -37,6 +37,8 @@ export interface Targets {
   sleepHours: number;
   /** Daily exercise goal for the Exercise ring. Optional: older saved targets lack it. */
   activeMinutes?: number;
+  /** Maintenance calories measured from your own logs (adaptive target), when switched on. */
+  measuredTdee?: number;
 }
 
 export const DEFAULT_ACTIVE_MINUTES = 30;
@@ -53,8 +55,8 @@ export function computeTargets(p: {
   activityLevel: number;
   goalWeight: number;
   goalDays: number;
-}): Targets & { dailyDelta: number; tdee: number } {
-  const maintenance = tdee(bmr(p.weight, p.height, p.age, p.sex), p.activityLevel);
+}, measuredTdee?: number): Targets & { dailyDelta: number; tdee: number } {
+  const maintenance = measuredTdee ?? tdee(bmr(p.weight, p.height, p.age, p.sex), p.activityLevel);
   const kgToGo = p.goalWeight - p.weight;
   const rawDelta = p.goalDays > 0 ? (kgToGo * 7700) / p.goalDays : 0;
   const dailyDelta = Math.round(Math.max(-1100, Math.min(500, rawDelta)));
@@ -71,6 +73,7 @@ export function computeTargets(p: {
     waterMl: Math.round((p.weight * 35) / 250) * 250,
     steps: 8000,
     sleepHours: 8,
+    measuredTdee,
     dailyDelta,
     tdee: maintenance,
   };

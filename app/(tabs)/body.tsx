@@ -1,7 +1,10 @@
+import { Ionicons } from "@/components/ui/Icon";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
+import { useTheme } from "@/hooks/use-theme";
 import {
   BarChart,
   Button,
@@ -83,6 +86,7 @@ export default function Body() {
   return (
     <Screen title="Body">
       <View style={{ gap: SPACE.lg }}>
+        <ConnectionsLink />
         <Grid>
           {/* ── Weight ── */}
           <Cell>
@@ -398,4 +402,34 @@ const styles = StyleSheet.create({
   listRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 12 },
   targets: { flexDirection: "row", flexWrap: "wrap", rowGap: SPACE.lg, columnGap: SPACE.xl },
   targetGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+});
+
+/** Entry to Connections (on phones it isn't in the tab bar). */
+function ConnectionsLink() {
+  const { c } = useTheme();
+  const lastImport = useStore((s) => s.lastImport);
+  return (
+    <Pressable
+      onPress={() => router.navigate("/connections")}
+      accessibilityRole="button"
+      accessibilityLabel="Open Connections"
+      style={({ pressed }) => [linkStyles.row, { backgroundColor: c.surface, borderColor: c.hairline }, pressed && { transform: [{ scale: 0.98 }] }]}
+    >
+      <View style={[linkStyles.icon, { backgroundColor: c.canvas }]}>
+        <Ionicons name="git-network-outline" size={20} color={c.primary} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Txt variant="bodyStrong">Connections</Txt>
+        <Txt variant="caption" tone="muted" numberOfLines={1}>
+          {lastImport ? `${lastImport.source} imported, food databases and AI active` : "Samsung Health, Apple Health, food databases, backups"}
+        </Txt>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={c.inkSubtle} />
+    </Pressable>
+  );
+}
+
+const linkStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1 },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

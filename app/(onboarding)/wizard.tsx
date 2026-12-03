@@ -153,6 +153,7 @@ export default function Onboarding() {
                     key={a.value}
                     onPress={() => setActivity(a.value)}
                     accessibilityRole="radio"
+                    accessibilityLabel={`${a.label}. ${a.hint}`}
                     accessibilityState={{ checked: active }}
                     style={({ pressed }) => [
                       styles.option,

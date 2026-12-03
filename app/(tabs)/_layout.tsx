@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Tabs } from "expo-router";
 import { ComponentProps } from "react";
@@ -20,6 +20,9 @@ const TABS: { name: string; label: string; icon: IconName; iconActive: IconName 
   { name: "coach", label: "Coach", icon: "chatbubble-ellipses-outline", iconActive: "chatbubble-ellipses" },
   { name: "body", label: "Body", icon: "body-outline", iconActive: "body" },
 ];
+
+/** Screens reachable from the desktop sidebar only (phones reach them from Body). */
+const SIDEBAR_EXTRA = [{ name: "connections", label: "Connections", icon: "git-network-outline" as IconName, iconActive: "git-network" as IconName }];
 
 function NavItem({
   label,
@@ -100,6 +103,24 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
         <View style={{ gap: 4 }} accessibilityRole="tablist">
           {items}
         </View>
+        <View style={[styles.sideDivider, { backgroundColor: c.hairline }]} />
+        <View style={{ gap: 4 }}>
+          {SIDEBAR_EXTRA.map((x) => {
+            const index = state.routes.findIndex((r) => r.name === x.name);
+            if (index === -1) return null;
+            const active = state.index === index;
+            return (
+              <NavItem
+                key={x.name}
+                label={x.label}
+                icon={active ? x.iconActive : x.icon}
+                active={active}
+                vertical
+                onPress={() => navigation.navigate(x.name)}
+              />
+            );
+          })}
+        </View>
         <View style={{ flex: 1 }} />
         <View style={[styles.profile, { borderTopColor: c.hairline }]}>
           <View style={[styles.avatar, { backgroundColor: c.chip }]}>
@@ -155,6 +176,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
+  sideDivider: { height: StyleSheet.hairlineWidth, marginVertical: SPACE.md, marginHorizontal: 14 },
   badge: { position: "absolute", top: -2, right: -4, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5 },
   profile: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: SPACE.md, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 6 },
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },

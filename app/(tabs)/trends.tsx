@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Rings } from "@/components/health/Rings";
+import { SmartTarget } from "@/components/insights/SmartTarget";
+import { WeeklyReview } from "@/components/insights/WeeklyReview";
+import { Awards } from "@/components/insights/Awards";
 import {
   BarChart,
   Card,
@@ -226,7 +229,7 @@ export default function Trends() {
           <Txt variant="title" tone="onTile" style={{ maxWidth: 640 }}>
             {nothing
               ? "Nothing logged in this period yet. Log meals, steps or a workout and your trends build up here."
-              : `You logged ${now.loggedDays} of ${range} days, trained ${now.workouts} ${now.workouts === 1 ? "time" : "times"} and closed all three rings on ${now.perfectDays} ${now.perfectDays === 1 ? "day" : "days"}.`}
+              : `You logged ${now.loggedDays} of ${range} days, trained ${now.workouts} ${now.workouts === 1 ? "time" : "times"} and ${now.perfectDays === 0 ? "haven't closed all three rings on a day yet" : `closed all three rings on ${now.perfectDays} ${now.perfectDays === 1 ? "day" : "days"}`}.`}
           </Txt>
           <View style={styles.summaryStats}>
             {[
@@ -249,6 +252,18 @@ export default function Trends() {
             ))}
           </View>
         </View>
+
+        {/* ── Insights ── */}
+        <Grid>
+          <Cell>
+            <SmartTarget />
+          </Cell>
+          <Cell>
+            <WeeklyReview />
+          </Cell>
+        </Grid>
+
+        <Awards />
 
         {/* ── KPIs ── */}
         <View style={styles.kpis}>

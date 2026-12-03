@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps, forwardRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View } from "react-native";
 
@@ -89,15 +89,18 @@ export function Segmented<T extends string | number>({
   value,
   onChange,
   scroll,
+  fill,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
   scroll?: boolean;
+  /** Equal-width chips on one line, for a few short options. */
+  fill?: boolean;
 }) {
   const { c } = useTheme();
   return (
-    <View style={[styles.chips, scroll && { flexWrap: "nowrap" }]} accessibilityRole="tablist">
+    <View style={[styles.chips, (scroll || fill) && { flexWrap: "nowrap" }, fill && { gap: 6 }]} accessibilityRole="tablist">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -105,6 +108,7 @@ export function Segmented<T extends string | number>({
             key={String(o.value)}
             onPress={() => onChange(o.value)}
             accessibilityRole="tab"
+            accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
             style={({ pressed }) => [
               styles.chip,
@@ -112,8 +116,9 @@ export function Segmented<T extends string | number>({
                 backgroundColor: c.surface,
                 borderColor: active ? c.primaryFocus : c.hairline,
                 borderWidth: active ? 2 : 1,
-                paddingHorizontal: active ? 15 : 16,
+                paddingHorizontal: fill ? (active ? 5 : 6) : active ? 15 : 16,
               },
+              fill && { flex: 1, alignItems: "center" },
               pressed && { transform: [{ scale: 0.95 }] },
             ]}
           >

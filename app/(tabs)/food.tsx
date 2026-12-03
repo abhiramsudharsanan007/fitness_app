@@ -1,8 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { MealComposer, mealForNow } from "@/components/food/MealComposer";
 import { MealDetail } from "@/components/food/MealDetail";
+import { MealIdeas } from "@/components/food/MealIdeas";
+import { QuickAdd } from "@/components/food/QuickAdd";
 
 import {
   Button,
@@ -23,21 +26,10 @@ import {
 } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { ParsedFood, parseFood } from "@/lib/api";
 import { addDays, dateKey, formatNumber, fromKey, relativeDay, timeNow, todayKey } from "@/lib/date";
 import { dayTotals, FoodEntry, macroSplit, MEAL_TYPES, MealType, useStore } from "@/lib/store";
 
 const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }));
-
-const EXAMPLES = ["2 eggs, toast and a coffee with milk", "Chicken biryani, 1 plate, and raita", "Masala dosa with sambar", "Greek yogurt with banana"];
-
-function mealForNow(): MealType {
-  const h = new Date().getHours();
-  if (h < 11) return "breakfast";
-  if (h < 16) return "lunch";
-  if (h < 22) return "dinner";
-  return "snack";
-}
 
 function Macro({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   return (
@@ -56,10 +48,6 @@ export default function Eat() {
   const [open, setOpen] = useState<FoodEntry | null>(null);
 
   const [date, setDate] = useState(todayKey());
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [draft, setDraft] = useState<(ParsedFood & { meal: MealType }) | null>(null);
   const [manual, setManual] = useState(false);
   const [m, setM] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "", meal: mealForNow() as MealType });
 
@@ -67,40 +55,6 @@ export default function Eat() {
   const totals = useMemo(() => dayTotals(dayMeals), [dayMeals]);
   const split = macroSplit(totals);
   const isToday = date === todayKey();
-
-  const analyse = async () => {
-    const q = text.trim();
-    if (!q) return setError("Describe what you ate first.");
-    setBusy(true);
-    setError("");
-    try {
-      const parsed = await parseFood(q);
-      setDraft({ ...parsed, meal: isToday ? parsed.meal : mealForNow() });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't work that out.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const save = () => {
-    if (!draft) return;
-    addMeal({
-      date,
-      time: timeNow(),
-      meal: draft.meal,
-      name: draft.name,
-      items: draft.items,
-      kcal: draft.kcal,
-      protein: draft.protein,
-      carbs: draft.carbs,
-      fat: draft.fat,
-      fiber: draft.fiber,
-      source: "ai",
-    });
-    setDraft(null);
-    setText("");
-  };
 
   const saveManual = () => {
     const n = (s: string) => Math.max(0, Math.round(parseFloat(s) || 0));
@@ -160,80 +114,10 @@ export default function Eat() {
               )}
             </Card>
 
-            {/* ── Composer ── */}
-            <Card>
-              <SectionTitle title="What did you eat?" detail="Write it the way you’d say it. Amounts make the estimate better." />
-              {draft ? (
-                <View style={{ gap: SPACE.md }}>
-                  <View style={[styles.draft, { backgroundColor: c.canvas }]}>
-                    <Txt variant="bodyStrong">{draft.name}</Txt>
-                    {draft.items.length > 0 && (
-                      <View style={{ gap: 6, marginTop: 4 }}>
-                        {draft.items.map((it, i) => (
-                          <View key={`${it.name}-${i}`} style={styles.draftItem}>
-                            <View style={{ flex: 1 }}>
-                              <Txt variant="caption">{it.name}</Txt>
-                              {it.qty ? (
-                                <Txt variant="footnote" tone="muted">
-                                  {it.qty}
-                                </Txt>
-                              ) : null}
-                            </View>
-                            <Txt variant="caption" tone="muted" num>
-                              {it.protein} P, {it.carbs} C, {it.fat} F
-                            </Txt>
-                            <Txt variant="captionStrong" num style={{ minWidth: 64, textAlign: "right" }}>
-                              {formatNumber(it.kcal)} kcal
-                            </Txt>
-                          </View>
-                        ))}
-                      </View>
-                    )}
-                    <View style={styles.draftStats}>
-                      <Stat value={formatNumber(draft.kcal)} unit="kcal" label="Calories" color={DATA.calories} size="metricSm" />
-                      <Stat value={String(draft.protein)} unit="g" label="Protein" color={DATA.protein} size="metricSm" />
-                      <Stat value={String(draft.carbs)} unit="g" label="Carbs" color={DATA.carbs} size="metricSm" />
-                      <Stat value={String(draft.fat)} unit="g" label="Fat" color={DATA.fat} size="metricSm" />
-                    </View>
-                    <Txt variant="footnote" tone="subtle">
-                      AI estimate. Portion sizes vary, so treat it as a guide.
-                    </Txt>
-                  </View>
-                  <Segmented value={draft.meal} onChange={(v) => setDraft({ ...draft, meal: v })} options={MEAL_OPTIONS} />
-                  <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-                    <Button label={`Add to ${draft.meal}`} onPress={save} />
-                    <Button label="Change description" variant="pearl" onPress={() => setDraft(null)} />
-                  </View>
-                </View>
-              ) : (
-                <View style={{ gap: SPACE.md }}>
-                  <Field
-                    value={text}
-                    onChangeText={(t) => {
-                      setText(t);
-                      setError("");
-                    }}
-                    placeholder="e.g. 2 chapatis with dal and a bowl of curd"
-                    multiline
-                    style={{ minHeight: 72, textAlignVertical: "top" }}
-                    error={error}
-                    onSubmitEditing={analyse}
-                    blurOnSubmit
-                  />
-                  {!text && (
-                    <View style={styles.examples}>
-                      {EXAMPLES.map((e) => (
-                        <Button key={e} label={e} variant="pearl" size="sm" onPress={() => setText(e)} />
-                      ))}
-                    </View>
-                  )}
-                  <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                    <Button label="Estimate calories" icon="sparkles" onPress={analyse} loading={busy} disabled={!text.trim()} />
-                    <Button label="Enter manually" variant="plain" onPress={() => setManual(true)} />
-                  </View>
-                </View>
-              )}
-            </Card>
+            {/* ── Log ── */}
+            <MealComposer date={date} isToday={isToday} onManual={() => setManual(true)} />
+            {isToday && <MealIdeas date={date} />}
+            <QuickAdd date={date} />
           </View>
         </Cell>
 

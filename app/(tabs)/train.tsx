@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -25,6 +25,7 @@ import { useNow } from "@/hooks/use-now";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { formatDuration, formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
 import { completedSets, workoutVolume } from "@/lib/health";
+import { LiftRecord, newRecords, personalRecords } from "@/lib/records";
 import { ExerciseEntry, useStore, Workout } from "@/lib/store";
 
 const REST_OPTIONS = [
@@ -103,7 +104,9 @@ function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => void })
         <View key={i} style={[styles.setRow, set.done && { backgroundColor: c.canvas }]}>
           <Pressable
             onLongPress={() => removeSet(ex.id, i)}
-            accessibilityLabel={`Set ${i + 1}. Long press to delete.`}
+            accessibilityRole="button"
+            accessibilityLabel={`Set ${i + 1}`}
+            accessibilityHint="Long press to delete this set"
             style={styles.colSet}
           >
             <Txt variant="bodyStrong" tone={set.done ? "ink" : "subtle"} num>
@@ -144,7 +147,9 @@ function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => void })
 function HistoryItem({ w }: { w: Workout }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
   const removeWorkout = useStore((s) => s.removeWorkout);
+  const repeatWorkout = useStore((s) => s.repeatWorkout);
   return (
     <View>
       <Pressable
@@ -182,10 +187,63 @@ function HistoryItem({ w }: { w: Workout }) {
               </Txt>
             </View>
           ))}
-          <Button label="Delete workout" variant="plain" destructive onPress={() => removeWorkout(w.id)} />
+          <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+            <Button label="Repeat this workout" icon="repeat" variant="pearl" size="sm" onPress={() => repeatWorkout(w)} />
+            <Button
+              label={sure ? "Tap again to delete" : "Delete"}
+              variant="plain"
+              destructive
+              onPress={() => (sure ? removeWorkout(w.id) : setSure(true))}
+            />
+          </View>
         </View>
       )}
     </View>
+  );
+}
+
+function Records({ records }: { records: LiftRecord[] }) {
+  const { c } = useTheme();
+  const [all, setAll] = useState(false);
+  const shown = all ? records : records.slice(0, 5);
+  return (
+    <Card>
+      <SectionTitle title="Personal records" detail="Best estimated one-rep max" />
+      {shown.map((r, i) => {
+        const gain = r.first > 0 ? (r.latest - r.first) / r.first : 0;
+        return (
+          <View key={r.name} style={[styles.recRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.hairline }]}>
+            <View style={{ flex: 1 }}>
+              <Txt variant="bodyStrong" numberOfLines={1}>
+                {r.name}
+              </Txt>
+              <Txt variant="caption" tone="muted" num>
+                {formatNumber(r.best.weight, 1)} kg × {r.best.reps}, {relativeDay(r.best.date)}
+              </Txt>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+              <Txt variant="bodyStrong" num>
+                {formatNumber(r.best.e1rm)}
+                <Txt variant="caption" tone="muted">
+                  {" "}
+                  kg
+                </Txt>
+              </Txt>
+              {r.sessions > 1 && Math.abs(gain) >= 0.005 ? (
+                <Txt variant="footnote" num color={gain > 0 ? c.success : c.inkMuted}>
+                  {gain > 0 ? "↑" : "↓"} {Math.round(Math.abs(gain) * 100)}% since first
+                </Txt>
+              ) : (
+                <Txt variant="footnote" tone="muted" num>
+                  {r.sessions} {r.sessions === 1 ? "session" : "sessions"}
+                </Txt>
+              )}
+            </View>
+          </View>
+        );
+      })}
+      {records.length > 5 && <Button label={all ? "Show fewer" : `Show all ${records.length}`} variant="plain" onPress={() => setAll(!all)} />}
+    </Card>
   );
 }
 
@@ -203,7 +261,8 @@ export default function Train() {
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
   const [restSec, setRestSec] = useState(90);
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
-  const [saved, setSaved] = useState<Workout | null>(null);
+  const [saved, setSaved] = useState<{ w: Workout; prs: { name: string; weight: number; reps: number }[] } | null>(null);
+  const [historyCount, setHistoryCount] = useState(8);
 
   const now = useNow(!!active);
   const restLeft = restEndsAt ? Math.max(0, Math.round((restEndsAt - now) / 1000)) : 0;
@@ -216,7 +275,8 @@ export default function Train() {
 
   const week = lastNDays(7);
   const weekWorkouts = useMemo(() => workouts.filter((w) => week.includes(w.date)), [workouts, week]);
-  const history = useMemo(() => [...workouts].reverse().slice(0, 20), [workouts]);
+  const history = useMemo(() => [...workouts].reverse().slice(0, historyCount), [workouts, historyCount]);
+  const records = useMemo(() => personalRecords(workouts), [workouts]);
 
   const liveVolume = active ? workoutVolume(active.exercises) : 0;
   const liveSets = active ? completedSets(active.exercises) : 0;
@@ -321,7 +381,9 @@ export default function Train() {
                 onPress={() => {
                   setConfirm(null);
                   setRestEndsAt(null);
-                  setSaved(finishWorkout());
+                  const before = useStore.getState().workouts;
+                  const w = finishWorkout();
+                  setSaved(w ? { w, prs: newRecords(w, before) } : null);
                 }}
               />
             ) : (
@@ -379,12 +441,13 @@ export default function Train() {
         {saved && (
           <Card tone="pearl">
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Ionicons name="checkmark-circle" size={28} color={c.success} />
+              <Ionicons name={saved.prs.length ? "trophy" : "checkmark-circle"} size={28} color={saved.prs.length ? DATA.calories : c.success} />
               <View style={{ flex: 1 }}>
-                <Txt variant="bodyStrong">Workout saved</Txt>
+                <Txt variant="bodyStrong">{saved.prs.length ? `Workout saved, with ${saved.prs.length === 1 ? "a new personal record" : `${saved.prs.length} new personal records`}` : "Workout saved"}</Txt>
                 <Txt variant="caption" tone="muted" num>
-                  {formatNumber(saved.volume)} kg in {formatDuration(saved.durationSec)} across {saved.exercises.length}{" "}
-                  {saved.exercises.length === 1 ? "exercise" : "exercises"}.
+                  {formatNumber(saved.w.volume)} kg in {formatDuration(saved.w.durationSec)} across {saved.w.exercises.length}{" "}
+                  {saved.w.exercises.length === 1 ? "exercise" : "exercises"}.
+                  {saved.prs.length ? ` ${saved.prs.map((p) => `${p.name} ${formatNumber(p.weight, 1)} kg × ${p.reps}`).join(", ")}.` : ""}
                 </Txt>
               </View>
               <IconButton icon="close" label="Dismiss" size={32} onPress={() => setSaved(null)} />
@@ -405,6 +468,11 @@ export default function Train() {
               </View>
               <BarChart data={volumeByDay} color={DATA.training} format={(v) => `${formatNumber(v)} kg`} height={120} />
             </Card>
+            {records.length > 0 && (
+              <View style={{ marginTop: SPACE.lg }}>
+                <Records records={records} />
+              </View>
+            )}
           </Cell>
           <Cell>
             <Card>
@@ -418,6 +486,9 @@ export default function Train() {
                       <HistoryItem w={w} />
                     </View>
                   ))}
+                  {workouts.length > history.length && (
+                    <Button label={`Show ${Math.min(10, workouts.length - history.length)} more`} variant="plain" onPress={() => setHistoryCount((n) => n + 10)} />
+                  )}
                 </View>
               )}
             </Card>
@@ -439,4 +510,5 @@ const styles = StyleSheet.create({
   check: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   histRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, minHeight: 56 },
   histDetail: { paddingBottom: 12, gap: 6 },
+  recRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
 });

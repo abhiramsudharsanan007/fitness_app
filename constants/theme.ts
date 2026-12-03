@@ -120,8 +120,13 @@ const INTER: Record<Weight, string> = {
   700: "Inter_700Bold",
 };
 
+/** Web: the Inter variable font, falling back to the system UI font while it loads. */
+const WEB_FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
 export function font(weight: Weight): TextStyle {
-  if (Platform.OS === "ios") return { fontWeight: String(weight) as TextStyle["fontWeight"] };
+  const fontWeight = String(weight) as TextStyle["fontWeight"];
+  if (Platform.OS === "ios") return { fontWeight };
+  if (Platform.OS === "web") return { fontFamily: WEB_FONT, fontWeight };
   return { fontFamily: INTER[weight] };
 }
 

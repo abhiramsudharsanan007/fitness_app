@@ -1,11 +1,12 @@
 // Full breakdown of one logged meal: calories, macro split, and each item.
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Ionicons } from "@/components/ui/Icon";
 
-import { Button, Meter, Segmented, Sheet, SplitBar, Txt } from "@/components/ui";
+import { Button, IconButton, Meter, Segmented, Sheet, SplitBar, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, relativeDay, timeNow, todayKey } from "@/lib/date";
-import { FoodEntry, MEAL_TYPES, macroSplit, useStore } from "@/lib/store";
+import { FoodEntry, FoodItem, MEAL_TYPES, macroSplit, scaleItem, totalsFromItems, useStore } from "@/lib/store";
 
 const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }));
 
@@ -42,6 +43,8 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
   const updateMeal = useStore((s) => s.updateMeal);
   const removeMeal = useStore((s) => s.removeMeal);
   const addMeal = useStore((s) => s.addMeal);
+  const favorites = useStore((s) => s.favorites);
+  const toggleFavorite = useStore((s) => s.toggleFavorite);
   // Read the live entry so meal-type changes show straight away.
   const live = useStore((s) => (meal ? s.meals.find((m) => m.id === meal.id) : undefined));
 
@@ -50,6 +53,15 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
   const split = macroSplit(m);
   const hasItemNutrition = m.items.some((i) => i.kcal > 0);
   const isToday = m.date === todayKey();
+  const isFav = favorites.includes(m.name.trim().toLowerCase());
+
+  const setItems = (items: FoodItem[]) => updateMeal(m.id, { items, ...totalsFromItems(items) });
+  const stepItem = (i: number, dir: 1 | -1) => {
+    const cur = m.items[i].factor ?? 1;
+    const next = Math.min(5, Math.max(0.25, +(cur + dir * 0.25).toFixed(2)));
+    setItems(m.items.map((it, j) => (j === i ? scaleItem(it, next) : it)));
+  };
+  const removeItem = (i: number) => setItems(m.items.filter((_, j) => j !== i));
 
   const logAgain = () => {
     const { id: _id, ...rest } = m;
@@ -74,7 +86,15 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
               onClose();
             }}
           />
-          <Button label={isToday ? "Log again" : "Log again today"} icon="repeat" variant="secondary" onPress={logAgain} />
+          <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+            <Button
+              label={isFav ? "In Quick add" : "Add to Quick add"}
+              icon={isFav ? "star" : "star-outline"}
+              variant="plain"
+              onPress={() => toggleFavorite(m.name)}
+            />
+            <Button label={isToday ? "Log again" : "Log again today"} icon="repeat" variant="secondary" onPress={logAgain} />
+          </View>
         </View>
       }
     >
@@ -82,7 +102,7 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
       <View style={{ gap: 6 }}>
         <Txt variant="caption" tone="muted">
           {relativeDay(m.date)} at {m.time}
-          {m.source === "manual" ? ", entered manually" : m.items.length ? ", AI estimate" : ""}
+          {{ manual: ", entered manually", barcode: ", from the product label", search: ", from the food database", photo: ", estimated from a photo", ai: ", AI estimate", suggestion: ", from a meal idea" }[m.source ?? (m.items.length ? "ai" : "manual")]}
         </Txt>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
           <Txt variant="display" num>
@@ -151,10 +171,24 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
               {hasItemNutrition && (
                 <>
                   <Meter value={it.kcal} max={m.kcal} color={DATA.calories} height={4} />
-                  <Txt variant="footnote" tone="muted" num>
-                    {it.protein} g protein, {it.carbs} g carbs, {it.fat} g fat
-                    {m.kcal > 0 ? `. ${Math.round((it.kcal / m.kcal) * 100)}% of this meal` : ""}
-                  </Txt>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Txt variant="footnote" tone="muted" num style={{ flex: 1 }}>
+                      {it.protein} g protein, {it.carbs} g carbs, {it.fat} g fat
+                      {m.kcal > 0 ? `. ${Math.round((it.kcal / m.kcal) * 100)}% of this meal` : ""}
+                    </Txt>
+                    <View style={[styles.portion, { backgroundColor: c.canvas }]}>
+                      <Pressable onPress={() => stepItem(i, -1)} accessibilityRole="button" accessibilityLabel={`Less ${it.name}`} hitSlop={6} style={styles.portionBtn}>
+                        <Ionicons name="remove" size={16} color={c.ink} />
+                      </Pressable>
+                      <Txt variant="captionStrong" num style={{ minWidth: 40, textAlign: "center" }}>
+                        ×{+(it.factor ?? 1).toFixed(2)}
+                      </Txt>
+                      <Pressable onPress={() => stepItem(i, 1)} accessibilityRole="button" accessibilityLabel={`More ${it.name}`} hitSlop={6} style={styles.portionBtn}>
+                        <Ionicons name="add" size={16} color={c.ink} />
+                      </Pressable>
+                    </View>
+                    {m.items.length > 1 && <IconButton icon="trash-outline" label={`Remove ${it.name}`} size={30} tone="plain" onPress={() => removeItem(i)} />}
+                  </View>
                 </>
               )}
             </View>
@@ -172,4 +206,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   macros: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.lg },
   item: { gap: 6, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  portion: { flexDirection: "row", alignItems: "center", borderRadius: 999, paddingHorizontal: 4, height: 32 },
+  portionBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
 });

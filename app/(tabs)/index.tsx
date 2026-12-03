@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@/components/ui/Icon";
 import { router } from "expo-router";
 import { ComponentProps, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -80,6 +80,7 @@ export default function Today() {
   const targets = useStore((s) => s.targets);
   const meals = useStore((s) => s.meals);
   const days = useStore((s) => s.days);
+  const daySources = useStore((s) => s.daySources);
   const workouts = useStore((s) => s.workouts);
   const weights = useStore((s) => s.weights);
   const goalWeight = useStore((s) => s.profile.goalWeight);
@@ -91,6 +92,17 @@ export default function Today() {
   const todayMeals = useMemo(() => meals.filter((m) => m.date === today), [meals, today]);
   const totals = useMemo(() => dayTotals(todayMeals), [todayMeals]);
   const day = days[today] ?? {};
+  // e.g. "Steps and sleep from Samsung Health" when today's numbers were imported.
+  const importedNote = (() => {
+    const src = daySources[today] ?? {};
+    const names: Record<string, string> = { steps: "steps", sleepHours: "sleep", activeMinutes: "exercise", waterMl: "water" };
+    const by = new Map<string, string[]>();
+    for (const [f, app] of Object.entries(src)) if (app) by.set(app, [...(by.get(app) ?? []), names[f] ?? f]);
+    return [...by.entries()]
+      .map(([app, fs]) => `${fs.join(", ").replace(/, ([^,]*)$/, " and $1")} from ${app}`)
+      .map((t) => t.charAt(0).toUpperCase() + t.slice(1))
+      .join(". ");
+  })();
   const remaining = targets.kcal - totals.kcal;
 
   const logs = { meals, days, workouts, weights, targets };
@@ -135,6 +147,11 @@ export default function Today() {
                   {ringsHeadline}
                 </Txt>
                 <RingLegend rings={rings} onTile />
+                {importedNote ? (
+                  <Txt variant="footnote" tone="onTileMuted">
+                    {importedNote}
+                  </Txt>
+                ) : null}
               </View>
             </View>
           ) : (
@@ -146,6 +163,11 @@ export default function Today() {
                 <Rings rings={rings} size={ringSize} label="Today’s rings" />
               </View>
               <RingLegend rings={rings} onTile columns />
+              {importedNote ? (
+                <Txt variant="footnote" tone="onTileMuted" center>
+                  {importedNote}
+                </Txt>
+              ) : null}
             </View>
           )}
 
