@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Field, Segmented, Txt } from "@/components/ui";
+import { Brand, Button, Field, Segmented, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { CREDIT } from "@/components/account/AccountSheet";
@@ -65,6 +65,9 @@ export default function LoginScreen() {
       >
         <View style={[styles.wrap, isWide && styles.wrapWide]}>
           <View style={[styles.intro, isWide && { flex: 1 }]}>
+            <View style={{ marginBottom: SPACE.xl }}>
+              <Brand size="lg" />
+            </View>
             <Txt variant="hero" style={isWide && { fontSize: 56, lineHeight: 60 }}>
               Your health,{"\n"}in one place.
             </Txt>

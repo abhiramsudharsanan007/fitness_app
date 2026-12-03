@@ -6,6 +6,7 @@ import Svg, { Circle, Line, Path } from "react-native-svg";
 import { RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, relativeDay } from "@/lib/date";
+import { useDrawIn } from "@/hooks/use-draw-in";
 import { Txt } from "./Text";
 
 /** Capsule progress meter. Over-target shows as a full bar. */
@@ -105,6 +106,8 @@ export function BarChart({
   const shown = selected ?? data.length - 1;
   // Dense charts (a month of days) get thinner gaps and fewer labels.
   const gap = data.length > 14 ? 3 : 8;
+  const barW = data.length > 14 ? 6 : 10;
+  const grow = useDrawIn(700, 100);
   const labelEvery = data.length > 14 ? Math.ceil(data.length / 7) : data.length > 8 ? 2 : 1;
   return (
     <View>
@@ -121,7 +124,7 @@ export function BarChart({
         {data.map((d, i) => (
           <View
             key={d.key}
-            style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}
+            style={{ flex: 1, height: "100%", justifyContent: "flex-end", alignItems: "center" }}
             onTouchStart={() => setSelected(i)}
             // @ts-expect-error web-only hover handlers
             onMouseEnter={() => setSelected(i)}
@@ -129,12 +132,15 @@ export function BarChart({
             accessible
             accessibilityLabel={`${d.label}: ${format(d.value)}`}
           >
+            {/* Rounded pill bars that grow in; the selected day is full strength. */}
             <View
               style={{
-                height: Math.max(d.value > 0 ? 4 : 2, (d.value / max) * height),
-                borderRadius: data.length > 14 ? 3 : 6,
+                width: "100%",
+                maxWidth: data.length > 14 ? 14 : 30,
+                height: d.value > 0 ? Math.max(barW, (d.value / max) * height * grow) : barW,
+                borderRadius: RADIUS.pill,
                 backgroundColor: d.value > 0 ? color : c.track,
-                opacity: i === shown || d.value === 0 ? 1 : 0.45,
+                opacity: i === shown || d.value === 0 ? 1 : 0.8,
               }}
             />
           </View>

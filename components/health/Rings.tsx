@@ -4,10 +4,13 @@ import { StyleSheet, View } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 
 import { Txt } from "@/components/ui";
+import { useDrawIn } from "@/hooks/use-draw-in";
 import { Ring } from "@/lib/analytics";
 import { formatNumber } from "@/lib/date";
 
-export function Rings({ rings, size = 160, label }: { rings: Ring[]; size?: number; label?: string }) {
+export function Rings({ rings, size = 160, label, animate }: { rings: Ring[]; size?: number; label?: string; /** Draw the arcs in from zero on first show. */ animate?: boolean }) {
+  const drawn = useDrawIn(1100, 150);
+  const k = animate ? drawn : 1;
   const stroke = Math.max(4, Math.round(size * 0.115));
   const gap = Math.max(1.5, size * 0.018);
   const mid = size / 2;
@@ -26,7 +29,7 @@ export function Rings({ rings, size = 160, label }: { rings: Ring[]; size?: numb
           const radius = mid - stroke / 2 - i * (stroke + gap);
           if (radius <= stroke / 2) return null;
           const circ = 2 * Math.PI * radius;
-          const p = Math.max(0, r.progress);
+          const p = Math.max(0, r.progress) * k;
           const first = Math.min(1, p);
           const lap = p > 1 ? Math.min(1, p - 1) : 0;
           const arc = (frac: number) => ({

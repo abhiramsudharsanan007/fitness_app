@@ -1,4 +1,4 @@
-// The Fitness Hub API. Everything that needs a secret key (AI, USDA) or
+// The Zenith API. Everything that needs a secret key (AI, USDA) or
 // would be blocked in a browser (Open Food Facts) goes through here.
 //
 //   lib/      shared pieces: auth, AI providers, prompts, schemas, limits

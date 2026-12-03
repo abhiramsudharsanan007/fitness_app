@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { Button, Field, Segmented, Sheet, Txt } from "@/components/ui";
-import { todayKey } from "@/lib/date";
+import { relativeDay, todayKey } from "@/lib/date";
 import { useStore } from "@/lib/store";
 
 export type QuickKind = "steps" | "sleep" | "weight" | "water" | "active";
@@ -15,6 +15,9 @@ const CONFIG: Record<QuickKind, { title: string; label: string; unit: string; pl
   water: { title: "Add water", label: "Amount", unit: "ml", placeholder: "500", keyboard: "number-pad", min: 1, max: 5000 },
 };
 
+const EDIT_TITLE: Record<QuickKind, string> = { steps: "Steps", sleep: "Sleep", weight: "Weight", active: "Exercise", water: "Water" };
+const EDIT_LABEL: Record<QuickKind, string> = { steps: "Steps", sleep: "Hours slept", weight: "Weight", active: "Active minutes", water: "Total for the day" };
+
 const WATER_PRESETS = [
   { value: 150, label: "150 ml" },
   { value: 250, label: "250 ml glass" },
@@ -22,9 +25,15 @@ const WATER_PRESETS = [
   { value: 750, label: "750 ml" },
 ];
 
-export function QuickLog({ kind, onClose }: { kind: QuickKind | null; onClose: () => void }) {
-  const day = useStore((s) => s.days[todayKey()]);
-  const weight = useStore((s) => s.profile.weight);
+/**
+ * Log or correct one value. Without `date` it logs today (water adds to the
+ * day); with a date it edits that day (water sets the day's total).
+ */
+export function QuickLog({ kind, onClose, date }: { kind: QuickKind | null; onClose: () => void; date?: string }) {
+  const key = date ?? todayKey();
+  const editing = !!date;
+  const day = useStore((s) => s.days[key]);
+  const weight = useStore((s) => (date ? s.weights.find((w) => w.date === date)?.kg : s.profile.weight));
   const updateDay = useStore((s) => s.updateDay);
   const logWeight = useStore((s) => s.logWeight);
   const addWater = useStore((s) => s.addWater);
@@ -38,7 +47,7 @@ export function QuickLog({ kind, onClose }: { kind: QuickKind | null; onClose: (
     else if (kind === "sleep") setValue(day?.sleepHours ? String(day.sleepHours) : "");
     else if (kind === "active") setValue(day?.activeMinutes ? String(day.activeMinutes) : "");
     else if (kind === "weight") setValue(weight ? String(weight) : "");
-    else setValue("250");
+    else setValue(editing && day?.waterMl ? String(day.waterMl) : "250");
     // Only reset when the sheet opens for a kind.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
@@ -51,11 +60,14 @@ export function QuickLog({ kind, onClose }: { kind: QuickKind | null; onClose: (
     if (!Number.isFinite(n) || n < cfg.min || n > cfg.max) {
       return setError(`Enter a number between ${cfg.min} and ${cfg.max.toLocaleString()}.`);
     }
-    if (kind === "steps") updateDay(todayKey(), { steps: Math.round(n) });
-    if (kind === "sleep") updateDay(todayKey(), { sleepHours: Math.round(n * 4) / 4 });
-    if (kind === "weight") logWeight(Math.round(n * 10) / 10);
-    if (kind === "water") addWater(Math.round(n));
-    if (kind === "active") updateDay(todayKey(), { activeMinutes: Math.round(n) });
+    if (kind === "steps") updateDay(key, { steps: Math.round(n) });
+    if (kind === "sleep") updateDay(key, { sleepHours: Math.round(n * 4) / 4 });
+    if (kind === "weight") logWeight(Math.round(n * 10) / 10, key);
+    if (kind === "water") {
+      if (editing) updateDay(key, { waterMl: Math.round(n) });
+      else addWater(Math.round(n));
+    }
+    if (kind === "active") updateDay(key, { activeMinutes: Math.round(n) });
     onClose();
   };
 
@@ -63,10 +75,10 @@ export function QuickLog({ kind, onClose }: { kind: QuickKind | null; onClose: (
     <Sheet
       visible
       onClose={onClose}
-      title={cfg.title}
-      footer={<Button label={kind === "water" ? "Add water" : "Save"} onPress={save} full size="lg" />}
+      title={editing ? EDIT_TITLE[kind] + " on " + relativeDay(key) : cfg.title}
+      footer={<Button label={kind === "water" && !editing ? "Add water" : "Save"} onPress={save} full size="lg" />}
     >
-      {kind === "water" && (
+      {kind === "water" && !editing && (
         <Segmented
           value={Number(value)}
           onChange={(v) => setValue(String(v))}
@@ -74,7 +86,7 @@ export function QuickLog({ kind, onClose }: { kind: QuickKind | null; onClose: (
         />
       )}
       <Field
-        label={cfg.label}
+        label={editing ? EDIT_LABEL[kind] : cfg.label}
         value={value}
         onChangeText={(t) => {
           setValue(t);

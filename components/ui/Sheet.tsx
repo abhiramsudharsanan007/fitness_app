@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
-import { IconButton } from "./Button";
+import { Button, IconButton } from "./Button";
 import { Txt } from "./Text";
 
 /** Bottom sheet on phones, centred dialog on wide screens. */
@@ -37,7 +37,7 @@ export function Sheet({
           accessibilityViewIsModal
           style={[
             styles.panel,
-            { backgroundColor: c.canvas },
+            { backgroundColor: c.surface, borderColor: c.hairline, borderWidth: 1 },
             isWide
               ? { width: 480, maxHeight: "85%", borderRadius: RADIUS.xl }
               : { borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl, maxHeight: "92%", paddingBottom: insets.bottom },
@@ -96,3 +96,42 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: SPACE.lg, paddingBottom: SPACE.lg, paddingTop: SPACE.xs, gap: 10 },
   empty: { alignItems: "center", gap: 6, paddingVertical: SPACE.xl, paddingHorizontal: SPACE.md },
 });
+
+/** "Delete this?" with a confirm and a cancel button. */
+export function ConfirmSheet({
+  visible,
+  title,
+  body,
+  confirmLabel,
+  destructive,
+  onConfirm,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  body?: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      footer={
+        <>
+          <Button label={confirmLabel} full size="lg" destructive={destructive} onPress={onConfirm} />
+          <Button label="Cancel" variant="plain" full onPress={onClose} />
+        </>
+      }
+    >
+      {body ? (
+        <Txt variant="body" tone="muted">
+          {body}
+        </Txt>
+      ) : null}
+    </Sheet>
+  );
+}

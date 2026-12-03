@@ -174,6 +174,7 @@ export interface State {
   // body
   weights: WeightEntry[];
   logWeight: (kg: number, date?: string) => void;
+  removeWeight: (date: string) => void;
 
   // imports (e.g. Samsung Health export). Existing values win unless `overwrite`.
   importData: (
@@ -335,6 +336,15 @@ export const useStore = create<State>()(
             a.date.localeCompare(b.date),
           );
           const latest = weights[weights.length - 1];
+          const profile = { ...s.profile, weight: latest.kg };
+          return { weights, profile, targets: { ...s.targets, ...computeTargets(profile, s.targets.measuredTdee) } };
+        }),
+
+      removeWeight: (date) =>
+        set((s) => {
+          const weights = s.weights.filter((w) => w.date !== date);
+          const latest = weights[weights.length - 1];
+          if (!latest) return { weights };
           const profile = { ...s.profile, weight: latest.kg };
           return { weights, profile, targets: { ...s.targets, ...computeTargets(profile, s.targets.measuredTdee) } };
         }),

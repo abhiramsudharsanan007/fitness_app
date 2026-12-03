@@ -3,6 +3,7 @@
 // mirrors it into the app's store and starts syncing.
 import type { Session } from "@supabase/supabase-js";
 
+import { todayKey } from "./date";
 import { useStore } from "./store";
 import { supabase, supabaseConfigured } from "./supabase";
 import { resetSync, startSync, syncAfterSignIn, syncNow, useSync } from "./sync";
@@ -24,7 +25,10 @@ function explain(e: { message?: string; code?: string; status?: number } | null)
 function apply(session: Session, name?: string) {
   const email = session.user.email ?? "";
   const s = useStore.getState();
-  if (s.token === session.access_token && s.userId === session.user.id) return false;
+  if (s.token === session.access_token && s.userId === session.user.id) {
+    fixPlaceholderName(session, name);
+    return false;
+  }
   const fresh = s.userId !== session.user.id || !s.token;
   if (fresh) {
     useStore.getState().signIn({
@@ -36,7 +40,19 @@ function apply(session: Session, name?: string) {
   } else {
     useStore.getState().setToken(session.access_token);
   }
+  fixPlaceholderName(session, name);
   return fresh;
+}
+
+/**
+ * Older sign-ins filled a missing name with the start of the email address
+ * ("abhiram.s" from abhiram.s@…). When the account has a real name, use it.
+ */
+function fixPlaceholderName(session: Session, name?: string) {
+  const real = (name ?? (session.user.user_metadata?.name as string | undefined))?.trim();
+  const prefix = (session.user.email ?? "").split("@")[0];
+  const current = useStore.getState().profile.name;
+  if (real && current !== real && (!current || current === prefix)) useStore.setState((s) => ({ profile: { ...s.profile, name: real } }));
 }
 
 export async function signInWithEmail(email: string, password: string) {
@@ -44,6 +60,7 @@ export async function signInWithEmail(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.session) throw new AuthError(explain(error));
   if (apply(data.session)) await syncAfterSignIn();
+  fixPlaceholderName(data.session);
 }
 
 /** Returns "confirm" when Supabase wants the email address confirmed first. */
@@ -55,6 +72,7 @@ export async function signUpWithEmail(email: string, password: string, name?: st
   if (data.user && data.user.identities?.length === 0) throw new AuthError(explain({ code: "user_already_exists" }));
   if (!data.session) return "confirm";
   if (apply(data.session, name)) await syncAfterSignIn();
+  fixPlaceholderName(data.session, name);
   return "signed-in";
 }
 
@@ -84,6 +102,7 @@ export function startAuth() {
     setTimeout(() => {
       // The demo has no Supabase session on purpose.
       if (useStore.getState().demo && !session) {
+        void refreshDemo();
         useSync.setState({ ready: true });
         return;
       }
@@ -96,7 +115,10 @@ export function startAuth() {
       }
       if (!session) return;
       const fresh = apply(session);
-      if (event === "INITIAL_SESSION" || fresh) void syncAfterSignIn();
+      // After the first download too: the account's profile row may still hold the old placeholder.
+      if (event === "INITIAL_SESSION" || fresh) void syncAfterSignIn()
+          .then(() => fixPlaceholderName(session))
+          .catch(() => {});
     }, 0);
   });
 }
@@ -123,6 +145,14 @@ export async function resetAllData() {
 }
 
 /** Explore the app with sample data, without an account. */
+/** The sample data is built around the day it was opened; rebuild it on a later day so Today is never empty. */
+async function refreshDemo() {
+  const s = useStore.getState();
+  if (!s.demo || s.days[todayKey()]) return;
+  const { demoData } = await import("./demo");
+  s.startDemo(demoData());
+}
+
 export async function startDemo() {
   const { demoData } = await import("./demo");
   useStore.getState().startDemo(demoData());

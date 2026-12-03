@@ -1,10 +1,14 @@
 import Head from "expo-router/head";
+import { IconButton } from "./Button";
 import { ReactNode } from "react";
 import { Platform, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CONTENT_MAX, RADIUS, SPACE } from "@/constants/theme";
+import { APP_NAME } from "@/constants/brand";
 import { useLayout, useTheme } from "@/hooks/use-theme";
+import { Backdrop } from "./Backdrop";
+import { useTabSpace } from "./TabSpace";
 import { Txt } from "./Text";
 
 /** Scrollable page on the parchment canvas, centred with a max width. */
@@ -15,8 +19,11 @@ export function Screen({
   children,
   footer,
   scrollProps,
+  onBack,
 }: {
   title: string;
+  /** Shows a back button before the title (for pages opened from a tab). */
+  onBack?: () => void;
   subtitle?: string;
   action?: ReactNode;
   children: ReactNode;
@@ -27,23 +34,26 @@ export function Screen({
   const { c } = useTheme();
   const { gutter, isWide } = useLayout();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabSpace();
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Backdrop />
       {/* Browser tab title on the web; ignored on phones. */}
       <Head>
-        <title>{`${title} – Fitness Hub`}</title>
+        <title>{`${title} – ${APP_NAME}`}</title>
       </Head>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + (isWide ? SPACE.xl : SPACE.md),
-          paddingBottom: SPACE.xl + (footer ? 0 : insets.bottom),
+          paddingBottom: SPACE.xl + (footer ? 0 : tabSpace || insets.bottom),
           paddingHorizontal: gutter,
         }}
         {...scrollProps}
       >
         <View style={styles.column}>
           <View style={styles.header}>
+            {onBack ? <IconButton icon="chevron-back" label="Back" size={40} onPress={onBack} /> : null}
             <View style={{ flex: 1 }}>
               {subtitle ? <Txt variant="captionStrong" tone="muted">{subtitle}</Txt> : null}
               <Txt variant={isWide ? "display" : "title"} accessibilityRole="header">
@@ -154,6 +164,7 @@ export function Spacer({ size = SPACE.lg }: { size?: number }) {
 export function StickyBar({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const { gutter } = useLayout();
+  const tabSpace = useTabSpace();
   return (
     <View
       style={[
@@ -162,6 +173,7 @@ export function StickyBar({ children }: { children: ReactNode }) {
           backgroundColor: c.frosted,
           borderTopColor: c.hairline,
           paddingHorizontal: gutter,
+          marginBottom: tabSpace,
         },
         Platform.OS === "web" && ({ backdropFilter: "saturate(180%) blur(20px)" } as ViewStyle),
       ]}

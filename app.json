@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Fitness Hub",
+    "name": "Zenith",
     "slug": "FITNESS",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,8 +25,8 @@
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png",
-      "name": "Fitness Hub",
-      "shortName": "Fitness",
+      "name": "Zenith – Strength & Track 360",
+      "shortName": "Zenith",
       "themeColor": "#000000",
       "backgroundColor": "#000000"
     },

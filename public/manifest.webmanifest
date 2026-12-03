@@ -1,13 +1,13 @@
 {
-  "name": "Fitness Hub",
-  "short_name": "Fitness",
+  "name": "Zenith – Strength & Track 360",
+  "short_name": "Zenith",
   "description": "Log food, workouts, steps, sleep and weight, with AI meal photos and coaching.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0e0d1c",
+  "theme_color": "#0e0d1c",
   "categories": ["health", "fitness", "food"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

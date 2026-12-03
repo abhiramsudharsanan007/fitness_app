@@ -11,6 +11,11 @@
 - **Out of scope:** anything that needs phone sensors or external devices (automatic steps, heart rate, sleep tracking, wearables). Users enter data manually; AI fills gaps.
 - Quality bar: senior-level UI/UX and engineering in every area.
 
+## Brand and look (decided 2026-12-04)
+- Name **Zenith**, tagline **"Strength & Track 360"** (`constants/brand.ts`; also in `app.json`, `public/manifest.webmanifest`, `app/+html.tsx`).
+- Logo: two rising chevrons, a sun at the apex and an orbit ring (the 360), on the dusk gradient. `components/ui/Brand.tsx` draws it in the app; `node scripts/make-icons.js <folder with @resvg/resvg-js>` renders every PNG icon. Keep the two in step.
+- "Dusk" design: indigo-to-aubergine gradient page, rounded tiles, Manrope numerals, floating pill tab bar with a "+" Quick add on phones. Main buttons, the "+" and the avatar use the brand gradient (`GRADIENT`, `components/ui/GradientFill.tsx`) with white text; lavender "Iris" (`c.primary`) is for links and selected states. Segmented controls are a track with a raised thumb; settings-style lists sit on `c.raised` panels. Chart colours (`DATA`) are soft dusk tones; the activity rings use the brighter `RING` colours. After adding icons, run `node scripts/make-icon-font.js`.
+
 ## What the app is
 - Expo / React Native app (Expo SDK 54, expo-router, TypeScript, Zustand for state). Builds for web (`web.output: "static"`) and Android/iOS.
 - Backend: Node.js/Express in `backend/server.js` (run with `npm run api`).

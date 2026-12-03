@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+  <linearGradient id="dusk" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#232063"/>
+    <stop offset="0.55" stop-color="#4b3392"/>
+    <stop offset="1" stop-color="#b8648c"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.27" r="0.42">
+    <stop offset="0" stop-color="#ffd6b8" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#ffd6b8" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset="1" stop-color="#e6defa"/>
+  </linearGradient></defs>
+  
+  <g transform="translate(0 0) scale(1)">
+  <path d="M624.4 281.8 A300 300 0 1 1 399.6 281.8" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="44" stroke-linecap="round"/>
+  <path d="M352 724 L512 560 L672 724" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 584 L512 420 L672 584" fill="none" stroke="url(#peak)" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="260" r="58" fill="#ffc9a0"/></g>
+</svg>

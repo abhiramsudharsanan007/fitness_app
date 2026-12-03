@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Field, Meter, Segmented, Stat, Txt } from "@/components/ui";
 import { DATA, RADIUS, SPACE } from "@/constants/theme";
+import { APP_NAME } from "@/constants/brand";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { formatNumber } from "@/lib/date";
 import { ACTIVITY_LEVELS, computeTargets, Sex } from "@/lib/health";
@@ -199,7 +200,7 @@ export default function Onboarding() {
           <View style={{ flex: 1, minHeight: SPACE.xl }} />
           <View style={styles.actions}>
             {step > 0 && <Button label="Back" variant="pearl" size="lg" onPress={() => setStep(step - 1)} />}
-            <Button label={step === steps.length - 1 ? "Start using Fitness" : "Continue"} onPress={next} size="lg" style={{ flex: 1 }} />
+            <Button label={step === steps.length - 1 ? `Start using ${APP_NAME}` : "Continue"} onPress={next} size="lg" style={{ flex: 1 }} />
           </View>
         </View>
       </ScrollView>

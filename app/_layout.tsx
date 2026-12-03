@@ -66,6 +66,7 @@ export default function RootLayout() {
         </Stack.Protected>
         <Stack.Protected guard={!!token && onboarded}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="metric/[kind]" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
       </Stack>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />

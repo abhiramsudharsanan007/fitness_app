@@ -5,3 +5,8 @@ export * from "./Layout";
 export * from "./Sheet";
 export * from "./Text";
 export * from "./Bits";
+export * from "./TapCard";
+export * from "./Backdrop";
+export * from "./TabSpace";
+export * from "./Brand";
+export * from "./GradientFill";

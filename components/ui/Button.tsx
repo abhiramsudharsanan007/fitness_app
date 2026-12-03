@@ -1,9 +1,18 @@
 import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from "react-native";
 
 import { font, RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { GradientFill } from "./GradientFill";
 import { Txt } from "./Text";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -12,8 +21,8 @@ export interface ButtonProps {
   label: string;
   onPress?: () => void;
   /**
-   * primary   – blue pill, the main action
-   * secondary – ghost pill with a blue outline
+   * primary   – brand-gradient pill, the main action (solid red when destructive)
+   * secondary – soft chip pill
    * utility   – compact dark rectangle
    * pearl     – quiet near-white capsule
    * plain     – blue text only
@@ -49,16 +58,24 @@ export function Button({
 
   const blue = onTile ? c.primaryOnTile : c.primary;
   const accent = destructive ? c.danger : blue;
+  const gradient = variant === "primary" && !destructive;
   const box: ViewStyle = {
-    primary: { backgroundColor: accent, borderRadius: RADIUS.pill },
-    secondary: { borderWidth: 1, borderColor: accent, borderRadius: RADIUS.pill },
+    primary: gradient
+      ? { borderRadius: RADIUS.pill, overflow: "hidden" as const }
+      : { backgroundColor: accent, borderRadius: RADIUS.pill },
+    secondary: { backgroundColor: c.chip, borderRadius: RADIUS.pill },
     utility: { backgroundColor: c.ink, borderRadius: RADIUS.sm },
-    pearl: { backgroundColor: c.surfacePearl, borderWidth: 1, borderColor: c.hairline, borderRadius: RADIUS.md },
+    pearl: {
+      backgroundColor: c.surfacePearl,
+      borderWidth: 1,
+      borderColor: c.hairline,
+      borderRadius: RADIUS.md,
+    },
     plain: {},
   }[variant];
   const fg = {
-    primary: c.onPrimary,
-    secondary: accent,
+    primary: gradient ? "#ffffff" : c.onPrimary,
+    secondary: destructive ? c.danger : c.ink,
     utility: c.canvas,
     pearl: c.ink,
     plain: accent,
@@ -77,7 +94,13 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
+      style={({
+        pressed,
+        focused,
+      }: {
+        pressed: boolean;
+        focused?: boolean;
+      }) => [
         styles.base,
         variant !== "plain" && pad,
         variant === "plain" && { minHeight: 44, paddingHorizontal: 4 },
@@ -85,20 +108,33 @@ export function Button({
         full && { alignSelf: "stretch" },
         // The system-wide press micro-interaction.
         pressed && { transform: [{ scale: 0.95 }] },
-        focused && Platform.OS === "web" && { outlineColor: c.primaryFocus, outlineWidth: 2, outlineStyle: "solid", outlineOffset: 2 },
+        focused &&
+          Platform.OS === "web" && {
+            outlineColor: c.primaryFocus,
+            outlineWidth: 2,
+            outlineStyle: "solid",
+            outlineOffset: 2,
+          },
         inactive && { opacity: 0.4 },
         style,
       ]}
     >
+      {gradient && <GradientFill />}
       {loading ? (
         <ActivityIndicator color={fg} size="small" />
       ) : (
         <View style={styles.row}>
-          {icon && <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={fg} />}
+          {icon && (
+            <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={fg} />
+          )}
           <Txt
-            variant={size === "sm" ? "caption" : "body"}
+            variant={size === "sm" ? "captionStrong" : "bodyStrong"}
             color={fg}
-            style={[variant === "utility" && font(400), size === "lg" && { fontSize: 18 }, variant === "plain" && font(400)]}
+            style={[
+              variant === "utility" && font(400),
+              size === "lg" && { fontSize: 18 },
+              variant === "plain" && font(400),
+            ]}
             numberOfLines={1}
           >
             {label}
@@ -124,8 +160,10 @@ export function IconButton({
   size?: number;
 }) {
   const { c } = useTheme();
-  const bg = tone === "chip" ? c.chip : tone === "primary" ? c.primary : "transparent";
-  const fg = tone === "primary" ? c.onPrimary : tone === "plain" ? c.primary : c.ink;
+  const bg =
+    tone === "chip" ? c.chip : tone === "primary" ? c.primary : "transparent";
+  const fg =
+    tone === "primary" ? c.onPrimary : tone === "plain" ? c.primary : c.ink;
   return (
     <Pressable
       onPress={onPress}
@@ -134,7 +172,14 @@ export function IconButton({
       // Small icons still get a 44 pt touch area.
       hitSlop={Math.max(6, (44 - size) / 2)}
       style={({ pressed }) => [
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" },
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: bg,
+          alignItems: "center",
+          justifyContent: "center",
+        },
         pressed && { transform: [{ scale: 0.92 }] },
       ]}
     >
@@ -144,6 +189,10 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: "center", justifyContent: "center", alignSelf: "flex-start" },
+  base: {
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "flex-start",
+  },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

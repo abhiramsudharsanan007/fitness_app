@@ -1,107 +1,81 @@
-// Draws the app icon (three health rings) and writes every size the app
-// needs: Expo icon, favicon, splash, Android adaptive layers and PWA icons.
-// Run: node scripts/make-icons.js
-const fs = require("fs");
-const path = require("path");
-const Jimp = require("jimp-compact");
+// Draws the Zenith logo and renders every app icon from it.
+//
+//   The mark: a rising chevron (a peak, and progress) with a fainter one
+//   below, the sun at its highest point (the zenith), and an orbit ring
+//   around them (the "360"). It sits on the app's dusk gradient.
+//
+// Run: node scripts/make-icons.js <path to a folder with @resvg/resvg-js installed>
+// (resvg isn't a project dependency: icons change rarely, so install it
+// somewhere temporary, e.g. `npm i @resvg/resvg-js` in a scratch folder.)
+// Writes assets/brand/*.svg, public/*.png and assets/images/*.png.
+const fs = require("node:fs");
+const path = require("node:path");
 
-const RINGS = [
-  { color: [0xe5, 0x48, 0x4d], r: 0.4, p: 0.86 }, // Exercise
-  { color: [0x46, 0xa7, 0x58], r: 0.29, p: 0.72 }, // Move
-  { color: [0xc2, 0x45, 0x9b], r: 0.18, p: 0.6 }, // Fuel
-];
-const WIDTH = 0.088; // ring thickness, as a share of the icon
-const TRACK = 0.22; // opacity of the unfilled part of each ring
-
-/** Signed distance (in px) from a point to a ring arc with round caps. */
-function arcDistance(x, y, R, w, p) {
-  const r = Math.hypot(x, y);
-  // Angle clockwise from 12 o'clock, 0..1.
-  let a = Math.atan2(x, -y) / (2 * Math.PI);
-  if (a < 0) a += 1;
-  if (a <= p) return Math.abs(r - R) - w / 2;
-  const cap = (t) => {
-    const ang = t * 2 * Math.PI;
-    return Math.hypot(x - R * Math.sin(ang), y + R * Math.cos(ang)) - w / 2;
-  };
-  return Math.min(cap(0), cap(p));
-}
-
-/**
- * @param size   output size in px
- * @param scale  how much of the canvas the rings fill (1 = full, smaller for safe zones)
- * @param bg     [r,g,b] or null for transparent
- * @param mono   draw rings in white only (Android monochrome)
- */
-function draw(size, { scale = 1, bg = [0, 0, 0], mono = false } = {}) {
-  const img = new Jimp(size, size, 0x00000000);
-  const d = img.bitmap.data;
-  const S = 3; // 3×3 supersampling for smooth edges
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      let R = 0, G = 0, B = 0, A = 0;
-      for (let sy = 0; sy < S; sy++) {
-        for (let sx = 0; sx < S; sx++) {
-          const x = (px + (sx + 0.5) / S) / size - 0.5;
-          const y = (py + (sy + 0.5) / S) / size - 0.5;
-          let c = bg ? [...bg] : [0, 0, 0];
-          let alpha = bg ? 1 : 0;
-          for (const ring of RINGS) {
-            const rr = ring.r * scale;
-            const w = WIDTH * scale;
-            const col = mono ? [255, 255, 255] : ring.color;
-            // Track (full circle, faint), then the filled arc.
-            const onTrack = Math.abs(Math.hypot(x, y) - rr) - w / 2 <= 0;
-            const onArc = arcDistance(x, y, rr, w, ring.p) <= 0;
-            const layer = onArc ? 1 : onTrack && !mono ? TRACK : 0;
-            if (layer) {
-              c = c.map((v, i) => v * (1 - layer) + col[i] * layer);
-              alpha = alpha + layer * (1 - alpha);
-            }
-          }
-          R += c[0]; G += c[1]; B += c[2]; A += alpha;
-        }
-      }
-      // Colours were composited over black, so dividing by coverage
-      // gives the straight (un-premultiplied) colour PNG expects.
-      const i = (py * size + px) * 4;
-      const k = A > 0 ? 1 / A : 0;
-      d[i] = Math.min(255, Math.round(R * k));
-      d[i + 1] = Math.min(255, Math.round(G * k));
-      d[i + 2] = Math.min(255, Math.round(B * k));
-      d[i + 3] = Math.round((A / (S * S)) * 255);
-    }
-  }
-  return img;
-}
-
-async function main() {
-  const root = path.join(__dirname, "..");
-  const out = (p) => path.join(root, p);
-  fs.mkdirSync(out("public"), { recursive: true });
-  const jobs = [
-    ["assets/images/icon.png", 1024, { scale: 0.92 }],
-    ["assets/images/favicon.png", 48, { scale: 1.05 }],
-    ["assets/images/splash-icon.png", 512, { scale: 1, bg: null }],
-    // Android adaptive icons crop to a circle inside the middle ~66%.
-    ["assets/images/android-icon-foreground.png", 512, { scale: 0.62, bg: null }],
-    ["assets/images/android-icon-monochrome.png", 432, { scale: 0.62, bg: null, mono: true }],
-    ["public/icon-192.png", 192, { scale: 0.92 }],
-    ["public/icon-512.png", 512, { scale: 0.92 }],
-    // Maskable: keep everything inside the 80% safe circle.
-    ["public/icon-maskable-512.png", 512, { scale: 0.74 }],
-    ["public/apple-touch-icon.png", 180, { scale: 0.9 }],
-  ];
-  for (const [file, size, opts] of jobs) {
-    await draw(size, opts).writeAsync(out(file));
-    console.log("wrote", file);
-  }
-  const bg = new Jimp(512, 512, 0x000000ff);
-  await bg.writeAsync(out("assets/images/android-icon-background.png"));
-  console.log("wrote assets/images/android-icon-background.png");
-}
-
-main().catch((e) => {
-  console.error(e);
+const resvgDir = process.argv[2];
+if (!resvgDir) {
+  console.error("Usage: node scripts/make-icons.js <folder with @resvg/resvg-js installed>");
   process.exit(1);
-});
+}
+const { Resvg } = require(path.join(path.resolve(resvgDir), "node_modules", "@resvg", "resvg-js"));
+
+const ROOT = path.join(__dirname, "..");
+
+// ── The artwork, on a 1024 grid ──
+const BG = `
+  <linearGradient id="dusk" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#232063"/>
+    <stop offset="0.55" stop-color="#4b3392"/>
+    <stop offset="1" stop-color="#b8648c"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.27" r="0.42">
+    <stop offset="0" stop-color="#ffd6b8" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#ffd6b8" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset="1" stop-color="#e6defa"/>
+  </linearGradient>`;
+
+/** Ring (gap at the top for the sun), two rising chevrons and the sun. `ink` overrides every colour (monochrome). */
+function mark(ink) {
+  const white = ink ?? "#ffffff";
+  return `
+  <path d="M624.4 281.8 A300 300 0 1 1 399.6 281.8" fill="none" stroke="${white}" stroke-opacity="${ink ? 1 : 0.38}" stroke-width="44" stroke-linecap="round"/>
+  <path d="M352 724 L512 560 L672 724" fill="none" stroke="${white}" stroke-opacity="${ink ? 1 : 0.45}" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 584 L512 420 L672 584" fill="none" stroke="${ink ?? "url(#peak)"}" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="260" r="58" fill="${ink ?? "#ffc9a0"}"/>`;
+}
+
+/** A full icon. `round` gives the app-tile corners; `scale` shrinks the mark for safe zones. */
+function icon({ round = true, scale = 1, background = true, ink } = {}) {
+  const t = `translate(${512 * (1 - scale)} ${512 * (1 - scale)}) scale(${scale})`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>${BG}</defs>
+  ${background ? `<rect width="1024" height="1024" rx="${round ? 232 : 0}" fill="url(#dusk)"/><rect width="1024" height="1024" rx="${round ? 232 : 0}" fill="url(#glow)"/>` : ""}
+  <g transform="${t}">${mark(ink)}</g>
+</svg>`;
+}
+
+function png(svg, size, out) {
+  const data = new Resvg(svg, { fitTo: { mode: "width", value: size } }).render().asPng();
+  fs.writeFileSync(path.join(ROOT, out), data);
+  console.log(`${out} (${size}px, ${(data.length / 1024).toFixed(1)} KB)`);
+}
+
+// Sources, kept in the repo.
+fs.writeFileSync(path.join(ROOT, "assets/brand/zenith-icon.svg"), icon());
+fs.writeFileSync(path.join(ROOT, "assets/brand/zenith-mark.svg"), icon({ background: false }));
+
+// Web / PWA.
+png(icon(), 192, "public/icon-192.png");
+png(icon(), 512, "public/icon-512.png");
+png(icon({ round: false, scale: 0.78 }), 512, "public/icon-maskable-512.png"); // content inside the 80% safe circle
+png(icon({ round: false }), 180, "public/apple-touch-icon.png"); // iOS rounds the corners itself
+png(icon(), 48, "assets/images/favicon.png");
+
+// Native (Expo).
+png(icon({ round: false }), 1024, "assets/images/icon.png");
+png(icon({ round: false, background: false }), 1024, "assets/images/splash-icon.png");
+png(icon({ round: false, background: false, scale: 0.62 }), 1024, "assets/images/android-icon-foreground.png");
+png(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>${BG}</defs><rect width="1024" height="1024" fill="url(#dusk)"/></svg>`, 1024, "assets/images/android-icon-background.png");
+png(icon({ round: false, background: false, scale: 0.62, ink: "#ffffff" }), 1024, "assets/images/android-icon-monochrome.png");

@@ -1,6 +1,13 @@
 import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps, forwardRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  TextInputProps,
+  View,
+} from "react-native";
 
 import { font, RADIUS, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -18,7 +25,19 @@ export interface FieldProps extends TextInputProps {
 }
 
 export const Field = forwardRef<TextInput, FieldProps>(function Field(
-  { label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, ...rest },
+  {
+    label,
+    unit,
+    hint,
+    error,
+    icon,
+    pill,
+    large,
+    style,
+    onFocus,
+    onBlur,
+    ...rest
+  },
   ref,
 ) {
   const { c } = useTheme();
@@ -35,7 +54,11 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           styles.box,
           {
             backgroundColor: c.surface,
-            borderColor: error ? c.danger : focused ? c.primaryFocus : c.hairline,
+            borderColor: error
+              ? c.danger
+              : focused
+                ? c.primaryFocus
+                : c.hairline,
             borderWidth: focused || error ? 2 : 1,
             borderRadius: pill ? RADIUS.pill : RADIUS.md,
             minHeight: large ? 64 : 48,
@@ -58,14 +81,27 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           style={[
             large ? { ...TYPE.title, ...font(600) } : TYPE.body,
             // width 0 + flexGrow: web inputs have an intrinsic ~20ch width that would push the unit out.
-            { color: c.ink, flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0, paddingVertical: 10, lineHeight: undefined },
+            {
+              color: c.ink,
+              flexGrow: 1,
+              flexShrink: 1,
+              flexBasis: 0,
+              width: 0,
+              minWidth: 0,
+              paddingVertical: 10,
+              lineHeight: undefined,
+            },
             Platform.OS === "web" && ({ outlineStyle: "none" } as object),
             style,
           ]}
           {...rest}
         />
         {unit ? (
-          <Txt variant={large ? "lead" : "body"} tone="subtle" style={{ flexShrink: 0 }}>
+          <Txt
+            variant={large ? "lead" : "body"}
+            tone="subtle"
+            style={{ flexShrink: 0 }}
+          >
             {unit}
           </Txt>
         ) : null}
@@ -99,8 +135,24 @@ export function Segmented<T extends string | number>({
   fill?: boolean;
 }) {
   const { c } = useTheme();
+  // A few options: one track with a raised thumb on the chosen one (like a
+  // native segmented control). Many options: separate chips that wrap or scroll.
+  const track = fill || (!scroll && options.length <= 4);
   return (
-    <View style={[styles.chips, (scroll || fill) && { flexWrap: "nowrap" }, fill && { gap: 6 }]} accessibilityRole="tablist">
+    <View
+      style={[
+        styles.chips,
+        (scroll || track) && { flexWrap: "nowrap" },
+        track && {
+          gap: 2,
+          padding: 3,
+          borderRadius: RADIUS.pill,
+          backgroundColor: c.chip,
+          alignSelf: fill ? "stretch" : "flex-start",
+        },
+      ]}
+      accessibilityRole="tablist"
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -113,16 +165,19 @@ export function Segmented<T extends string | number>({
             style={({ pressed }) => [
               styles.chip,
               {
-                backgroundColor: c.surface,
-                borderColor: active ? c.primaryFocus : c.hairline,
-                borderWidth: active ? 2 : 1,
-                paddingHorizontal: fill ? (active ? 5 : 6) : active ? 15 : 16,
+                backgroundColor: active
+                  ? c.thumb
+                  : track
+                    ? "transparent"
+                    : c.chip,
+                borderWidth: 0,
+                paddingHorizontal: fill ? 6 : 16,
               },
               fill && { flex: 1, alignItems: "center" },
-              pressed && { transform: [{ scale: 0.95 }] },
+              pressed && { transform: [{ scale: 0.96 }] },
             ]}
           >
-            <Txt variant={active ? "captionStrong" : "caption"} tone={active ? "ink" : "muted"}>
+            <Txt variant="captionStrong" color={active ? c.ink : c.inkMuted}>
               {o.label}
             </Txt>
           </Pressable>
@@ -153,7 +208,11 @@ export function Stepper({
       accessibilityLabel={`${icon === "add" ? "Increase" : "Decrease"} ${label}`}
       onPress={() => onChange(Math.max(min, +(value + delta).toFixed(2)))}
       hitSlop={6}
-      style={({ pressed }) => [styles.stepBtn, { backgroundColor: c.chip }, pressed && { transform: [{ scale: 0.9 }] }]}
+      style={({ pressed }) => [
+        styles.stepBtn,
+        { backgroundColor: c.chip },
+        pressed && { transform: [{ scale: 0.9 }] },
+      ]}
     >
       <Ionicons name={icon} size={16} color={c.ink} />
     </Pressable>
@@ -169,7 +228,18 @@ export function Stepper({
 const styles = StyleSheet.create({
   box: { flexDirection: "row", alignItems: "center", gap: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderRadius: RADIUS.pill, paddingVertical: 8, minHeight: 36, justifyContent: "center" },
+  chip: {
+    borderRadius: RADIUS.pill,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: "center",
+  },
   stepper: { flexDirection: "row", gap: 8 },
-  stepBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  stepBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

@@ -2,7 +2,7 @@
 //  Derived numbers for rings and the Trends dashboard. Pure functions over
 //  the stored logs, so they're cheap to test and reuse.
 // ─────────────────────────────────────────────
-import { DATA } from "@/constants/theme";
+import { RING } from "@/constants/theme";
 import { addDays, dateKey, fromKey } from "./date";
 import { DEFAULT_ACTIVE_MINUTES, Targets } from "./health";
 import type { DayLog, FoodEntry, MealType, WeightEntry, Workout } from "./store";
@@ -31,9 +31,9 @@ export interface Ring {
 
 /** Outer → inner. Exercise and Fuel are split by Move so red and pink never touch. */
 export const RING_META: Record<RingKey, { label: string; unit: string; color: string; hint: string }> = {
-  exercise: { label: "Exercise", unit: "min", color: DATA.training, hint: "Workouts plus other activity you log" },
-  move: { label: "Move", unit: "steps", color: DATA.steps, hint: "Steps you enter from your phone or watch" },
-  fuel: { label: "Fuel", unit: "g protein", color: DATA.protein, hint: "Protein eaten against your target" },
+  exercise: { label: "Exercise", unit: "min", color: RING.exercise, hint: "Workouts plus other activity you log" },
+  move: { label: "Move", unit: "steps", color: RING.move, hint: "Steps you enter from your phone or watch" },
+  fuel: { label: "Fuel", unit: "g protein", color: RING.fuel, hint: "Protein eaten against your target" },
 };
 
 export const exerciseMinutes = (key: string, workouts: Workout[], days: Record<string, DayLog>) =>

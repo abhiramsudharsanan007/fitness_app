@@ -6,7 +6,9 @@ import { Platform, Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AccountSheet, Avatar, CREDIT } from "@/components/account/AccountSheet";
-import { Txt } from "@/components/ui";
+import { QuickAddSheet } from "@/components/health/QuickAddSheet";
+import { QuickKind, QuickLog } from "@/components/health/QuickLog";
+import { Brand, GradientFill, TabSpace, Txt } from "@/components/ui";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
@@ -50,16 +52,17 @@ function NavItem({
       style={({ pressed }) => [
         vertical ? styles.sideItem : styles.bottomItem,
         vertical && active && { backgroundColor: c.surface, borderColor: c.hairline, borderWidth: 1 },
+        !vertical && active && { backgroundColor: c.chip },
         pressed && { transform: [{ scale: 0.95 }] },
       ]}
     >
       <View>
-        <Ionicons name={icon} size={vertical ? 20 : 24} color={active ? c.primary : c.inkSubtle} />
+        <Ionicons name={icon} size={vertical ? 20 : 22} color={active ? (vertical ? c.primary : c.ink) : c.inkSubtle} />
         {badge && <View style={[styles.badge, { backgroundColor: c.primary, borderColor: vertical ? c.canvas : c.frosted }]} />}
       </View>
       <Txt
         variant={vertical ? (active ? "bodyStrong" : "body") : "footnote"}
-        color={active ? (vertical ? c.ink : c.primary) : c.inkMuted}
+        color={active ? c.ink : c.inkMuted}
         style={!vertical && { fontSize: 10, lineHeight: 12, marginTop: 2 }}
       >
         {label}
@@ -76,6 +79,8 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
   const email = useStore((s) => s.email);
   const [account, setAccount] = useState(false);
   const workoutLive = useStore((s) => !!s.activeWorkout);
+  const [adding, setAdding] = useState(false);
+  const [log, setLog] = useState<QuickKind | null>(null);
 
   const items = state.routes.map((route, index) => {
     const cfg = TABS.find((t) => t.name === route.name);
@@ -100,9 +105,9 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
   if (isWide) {
     return (
       <View style={[styles.sidebar, { backgroundColor: c.canvas, borderRightColor: c.hairline, paddingTop: insets.top + SPACE.xl }]}>
-        <Txt variant="tagline" style={{ paddingHorizontal: 14, marginBottom: SPACE.lg }}>
-          Fitness
-        </Txt>
+        <View style={{ paddingHorizontal: 12, marginBottom: SPACE.lg }}>
+          <Brand />
+        </View>
         <View style={{ gap: 4 }} accessibilityRole="tablist">
           {items}
         </View>
@@ -155,23 +160,39 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
     );
   }
 
+  // Phones: a floating pill of tabs and a round Quick add button beside it.
+  const frosted = [
+    { backgroundColor: c.frosted, borderColor: c.hairline },
+    Platform.OS === "web" && ({ backdropFilter: "saturate(180%) blur(24px)" } as ViewStyle),
+  ];
   return (
-    <View
-      accessibilityRole="tablist"
-      style={[
-        styles.bottom,
-        { backgroundColor: c.frosted, borderTopColor: c.hairline, paddingBottom: Math.max(insets.bottom, 8) },
-        Platform.OS === "web" && ({ backdropFilter: "saturate(180%) blur(20px)" } as ViewStyle),
-      ]}
-    >
-      {items}
+    <View pointerEvents="box-none" style={[styles.floatWrap, { bottom: Math.max(insets.bottom, 10) }]}>
+      <View accessibilityRole="tablist" style={[styles.pill, ...frosted]}>
+        {items}
+      </View>
+      <Pressable
+        onPress={() => setAdding(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Quick add"
+        style={({ pressed }) => [styles.plus, { overflow: "hidden" }, pressed && { transform: [{ scale: 0.92 }] }]}
+      >
+        <GradientFill />
+        <Ionicons name="add" size={28} color="#ffffff" />
+      </Pressable>
+      <QuickAddSheet visible={adding} onClose={() => setAdding(false)} onLog={setLog} />
+      <QuickLog kind={log} onClose={() => setLog(null)} />
     </View>
   );
 }
 
+/** Room the floating bar takes, for screens to keep their content clear of it. */
+export const FLOAT_BAR = 64;
+
 export default function TabsLayout() {
   const { isWide } = useLayout();
+  const insets = useSafeAreaInsets();
   return (
+    <TabSpace.Provider value={isWide ? 0 : FLOAT_BAR + Math.max(insets.bottom, 10) + 12}>
     <Tabs
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{ headerShown: false, tabBarPosition: isWide ? "left" : "bottom" }}
@@ -180,12 +201,15 @@ export default function TabsLayout() {
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
       ))}
     </Tabs>
+    </TabSpace.Provider>
   );
 }
 
 const styles = StyleSheet.create({
-  bottom: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
-  bottomItem: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 48 },
+  floatWrap: { position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  pill: { flex: 1, flexDirection: "row", height: FLOAT_BAR, padding: 5, borderRadius: RADIUS.pill, borderWidth: 1 },
+  plus: { width: FLOAT_BAR, height: FLOAT_BAR, borderRadius: FLOAT_BAR / 2, alignItems: "center", justifyContent: "center" },
+  bottomItem: { flex: 1, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.pill },
   sidebar: { width: 240, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingBottom: SPACE.lg },
   sideItem: {
     flexDirection: "row",
