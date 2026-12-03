@@ -5,15 +5,13 @@ import { Ionicons } from "@/components/ui/Icon";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Button, Card, IconButton, Segmented, Sheet, Txt } from "@/components/ui";
-import { DATA, RADIUS, SPACE } from "@/constants/theme";
+import { Button, Card, IconBadge, IconButton, Notice, Segmented, Sheet, Txt } from "@/components/ui";
+import { DATA, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { addDays, dateKey, formatNumber, fromKey, timeNow } from "@/lib/date";
 import { CUISINES, defaultPrefs, Diet, DIETS, FoodPrefs, mealBudget, MEATS, suggestMeals, Suggestion } from "@/lib/meals";
-import { MEAL_TYPES, MealType, useStore } from "@/lib/store";
-import { mealForNow } from "./MealComposer";
-
-const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }));
+import { MealType, useStore } from "@/lib/store";
+import { MEAL_OPTIONS, mealForNow } from "./meal-time";
 
 /** A round choice chip: one of several (radio) or any of several (checkbox). */
 function Choice({ label, hint, selected, onPress, multi }: { label: string; hint?: string; selected: boolean; onPress: () => void; multi?: boolean }) {
@@ -134,7 +132,6 @@ function IdeaRow({ s, onLog, onHide }: { s: Suggestion; onLog: () => void; onHid
 }
 
 export function MealIdeas({ date }: { date: string }) {
-  const { c } = useTheme();
   const prefs = useStore((s) => s.foodPrefs);
   const setPrefs = useStore((s) => s.setFoodPrefs);
   const hideIdea = useStore((s) => s.hideIdea);
@@ -199,20 +196,23 @@ export function MealIdeas({ date }: { date: string }) {
       )}
 
       {logged ? (
-        <View style={[styles.toast, { backgroundColor: c.canvas }]} accessibilityLiveRegion="polite">
-          <Ionicons name="checkmark-circle" size={18} color={c.success} />
-          <Txt variant="caption" style={{ flex: 1 }} numberOfLines={1}>
+        <View style={{ marginTop: SPACE.md }}>
+          <Notice
+            lines={1}
+            action={
+              <Button
+                label="Undo"
+                variant="plain"
+                size="sm"
+                onPress={() => {
+                  removeMeal(logged.id);
+                  setLogged(null);
+                }}
+              />
+            }
+          >
             Added {logged.name} to {logged.meal}
-          </Txt>
-          <Button
-            label="Undo"
-            variant="plain"
-            size="sm"
-            onPress={() => {
-              removeMeal(logged.id);
-              setLogged(null);
-            }}
-          />
+          </Notice>
         </View>
       ) : (
         <Button label="Show other ideas" icon="shuffle" variant="plain" size="sm" onPress={() => setRound(round + 1)} style={{ alignSelf: "flex-start", marginTop: SPACE.sm }} />
@@ -227,9 +227,7 @@ function Header({ onEdit }: { onEdit?: () => void }) {
   const { c } = useTheme();
   return (
     <View style={styles.head}>
-      <View style={[styles.badge, { backgroundColor: c.canvas }]}>
-        <Ionicons name="restaurant" size={17} color={c.primary} />
-      </View>
+      <IconBadge icon="restaurant" color={c.primary} />
       <Txt variant="tagline" style={{ flex: 1 }}>
         Meal ideas
       </Txt>
@@ -240,9 +238,7 @@ function Header({ onEdit }: { onEdit?: () => void }) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: SPACE.md },
-  badge: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40 },
   idea: { flexDirection: "row", gap: 12, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
-  toast: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, borderRadius: RADIUS.md, marginTop: SPACE.md },
 });

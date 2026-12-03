@@ -11,13 +11,9 @@ import { useTheme } from "@/hooks/use-theme";
 import { BarcodeProduct, lookupBarcode } from "@/lib/api";
 import { ScannedCode, readScannedCode } from "@/lib/codes";
 import { formatNumber } from "@/lib/date";
-import { FoodEntry, MEAL_TYPES, MealType } from "@/lib/store";
+import { FoodEntry, MealType } from "@/lib/store";
 import { BarcodeScanner, scannerSupported } from "./BarcodeScanner";
-
-const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({
-  value: m,
-  label: m.charAt(0).toUpperCase() + m.slice(1),
-}));
+import { MEAL_OPTIONS } from "./meal-time";
 
 export function BarcodeSheet({
   visible,

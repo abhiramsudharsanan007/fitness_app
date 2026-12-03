@@ -1,9 +1,8 @@
 // "Your real maintenance": adaptive calories measured from the user's own logs.
-import { Ionicons } from "@/components/ui/Icon";
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Card, Meter, Txt } from "@/components/ui";
+import { Button, Card, IconBadge, Meter, Txt } from "@/components/ui";
 import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { adaptiveMaintenance } from "@/lib/adaptive";
@@ -24,9 +23,7 @@ export function SmartTarget() {
   return (
     <Card>
       <View style={styles.head}>
-        <View style={[styles.badge, { backgroundColor: c.canvas }]}>
-          <Ionicons name="pulse" size={18} color={DATA.calories} />
-        </View>
+        <IconBadge icon="pulse" color={DATA.calories} />
         <View style={{ flex: 1 }}>
           <Txt variant="tagline">Smart calorie target</Txt>
           <Txt variant="caption" tone="muted">
@@ -108,6 +105,5 @@ export function SmartTarget() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: 12, alignItems: "flex-start", marginBottom: SPACE.md },
-  badge: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   suggest: { flexDirection: "row", alignItems: "center", gap: 12, padding: SPACE.md, borderRadius: RADIUS.lg },
 });

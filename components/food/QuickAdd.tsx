@@ -3,12 +3,12 @@ import { Ionicons } from "@/components/ui/Icon";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { Button, Card, Txt } from "@/components/ui";
+import { Button, Card, Notice, Txt } from "@/components/ui";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, timeNow, todayKey } from "@/lib/date";
 import { FoodEntry, useStore } from "@/lib/store";
-import { mealForNow } from "./MealComposer";
+import { mealForNow } from "./meal-time";
 
 export function QuickAdd({ date }: { date: string }) {
   const { c } = useTheme();
@@ -86,12 +86,10 @@ export function QuickAdd({ date }: { date: string }) {
         ))}
       </ScrollView>
       {last && (
-        <View style={[styles.toast, { backgroundColor: c.canvas }]}>
-          <Ionicons name="checkmark-circle" size={18} color={c.success} />
-          <Txt variant="caption" style={{ flex: 1 }} numberOfLines={1}>
+        <View style={{ marginTop: SPACE.md }}>
+          <Notice lines={1} action={<Button label="Undo" variant="plain" size="sm" onPress={undo} />}>
             Added {last.name}
-          </Txt>
-          <Button label="Undo" variant="plain" size="sm" onPress={undo} />
+          </Notice>
         </View>
       )}
     </Card>
@@ -101,5 +99,4 @@ export function QuickAdd({ date }: { date: string }) {
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "flex-start", marginBottom: SPACE.md },
   chip: { borderWidth: 1, borderRadius: RADIUS.lg, paddingHorizontal: 14, paddingVertical: 10, gap: 2, minWidth: 140 },
-  toast: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, borderRadius: RADIUS.md, marginTop: SPACE.md },
 });

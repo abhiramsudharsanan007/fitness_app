@@ -6,9 +6,8 @@ import { Button, IconButton, Meter, Segmented, Sheet, SplitBar, Txt } from "@/co
 import { DATA, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, relativeDay, timeNow, todayKey } from "@/lib/date";
-import { FoodEntry, FoodItem, MEAL_TYPES, macroSplit, scaleItem, totalsFromItems, useStore } from "@/lib/store";
-
-const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }));
+import { FoodEntry, FoodItem, macroSplit, scaleItem, totalsFromItems, useStore } from "@/lib/store";
+import { MEAL_OPTIONS } from "./meal-time";
 
 function MacroColumn({ label, grams, share, target, color }: { label: string; grams: number; share: number; target: number; color: string }) {
   return (
