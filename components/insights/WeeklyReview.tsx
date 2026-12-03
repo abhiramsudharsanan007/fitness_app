@@ -1,11 +1,10 @@
 // A short AI-written review of the last 7 days. One small call, then cached
 // until the week rolls over, so it costs a few hundred tokens a week. The
 // prompt lives on the server; the app sends this week's numbers.
-import { Ionicons } from "@/components/ui/Icon";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Card, Txt } from "@/components/ui";
+import { Button, Card, IconBadge, Notice, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { periodKeys } from "@/lib/analytics";
@@ -41,9 +40,7 @@ export function WeeklyReview() {
   return (
     <Card>
       <View style={styles.head}>
-        <View style={[styles.badge, { backgroundColor: c.canvas }]}>
-          <Ionicons name="sparkles" size={18} color={c.primary} />
-        </View>
+        <IconBadge icon="sparkles" color={c.primary} />
         <View style={{ flex: 1 }}>
           <Txt variant="tagline">Weekly review</Txt>
           <Txt variant="caption" tone="muted">
@@ -72,11 +69,7 @@ export function WeeklyReview() {
       ) : (
         <View style={{ gap: 8 }}>
           <Button label="Write my weekly review" icon="sparkles" onPress={write} loading={busy} />
-          {error ? (
-            <Txt variant="caption" tone="danger">
-              {error}
-            </Txt>
-          ) : null}
+          {error ? <Notice tone="danger">{error}</Notice> : null}
         </View>
       )}
     </Card>
@@ -85,5 +78,4 @@ export function WeeklyReview() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: 12, alignItems: "flex-start", marginBottom: SPACE.md },
-  badge: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
 });
