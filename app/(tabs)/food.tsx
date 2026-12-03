@@ -1,679 +1,345 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { MealDetail } from "@/components/food/MealDetail";
+
 import {
-  ActivityIndicator,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getApiBaseUrl } from "../../constants/api";
-import { COLORS, FONT, RADIUS, SPACING } from "../../constants/theme";
-import { useStore } from "../store";
-const COMPOSER_MIN_TOUCH = 48;
+  Button,
+  Card,
+  Cell,
+  EmptyState,
+  Field,
+  Grid,
+  IconButton,
+  Meter,
+  Screen,
+  SectionTitle,
+  Segmented,
+  Sheet,
+  SplitBar,
+  Stat,
+  Txt,
+} from "@/components/ui";
+import { DATA, SPACE } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { ParsedFood, parseFood } from "@/lib/api";
+import { addDays, dateKey, formatNumber, fromKey, relativeDay, timeNow, todayKey } from "@/lib/date";
+import { dayTotals, FoodEntry, macroSplit, MEAL_TYPES, MealType, useStore } from "@/lib/store";
 
-// ─── TYPES ────────────────────────────────────────────────────────
-interface FoodLog {
-  _id: string;
-  time: string;
-  meal: string;
-  description: string;
-  parsed: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-    items: string[];
-  };
+const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }));
+
+const EXAMPLES = ["2 eggs, toast and a coffee with milk", "Chicken biryani, 1 plate, and raita", "Masala dosa with sambar", "Greek yogurt with banana"];
+
+function mealForNow(): MealType {
+  const h = new Date().getHours();
+  if (h < 11) return "breakfast";
+  if (h < 16) return "lunch";
+  if (h < 22) return "dinner";
+  return "snack";
 }
 
-interface ChatMessage {
-  id: string;
-  role: "user" | "ai";
-  text: string;
-  log?: FoodLog;
-  isLoading?: boolean;
+function Macro({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
+  return (
+    <View style={{ flex: 1, minWidth: 90, gap: 6 }}>
+      <Stat value={formatNumber(value)} unit={`/ ${formatNumber(target)} g`} label={label} color={color} size="metricSm" />
+      <Meter value={value} max={target} color={color} height={6} />
+    </View>
+  );
 }
 
-// ─── Memoized rows (timeline + chat) ──────────────────────────────
+export default function Eat() {
+  const { c } = useTheme();
+  const meals = useStore((s) => s.meals);
+  const targets = useStore((s) => s.targets);
+  const addMeal = useStore((s) => s.addMeal);
+  const [open, setOpen] = useState<FoodEntry | null>(null);
 
-const MacroCircle = memo(function MacroCircle({
-  label,
-  current,
-  target,
-  color,
-}: {
-  label: string;
-  current: number;
-  target: number;
-  color: string;
-}) {
-  const percent = target > 0 ? Math.min((current / target) * 100, 100) : 0;
-  return (
-    <View style={styles.macroCircleContainer}>
-      <Text style={styles.macroValue} numberOfLines={1} adjustsFontSizeToFit>
-        {current}
-      </Text>
-      <Text style={[styles.macroLabel, { color }]} numberOfLines={2}>
-        {label}
-      </Text>
-      <View style={styles.progressBarBg}>
-        <View
-          style={[styles.progressBarFill, { width: `${percent}%`, backgroundColor: color }]}
-        />
-      </View>
-    </View>
-  );
-});
+  const [date, setDate] = useState(todayKey());
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [draft, setDraft] = useState<(ParsedFood & { meal: MealType }) | null>(null);
+  const [manual, setManual] = useState(false);
+  const [m, setM] = useState({ name: "", kcal: "", protein: "", carbs: "", fat: "", meal: mealForNow() as MealType });
 
-const TimelineEntry = memo(function TimelineEntry({
-  log,
-  isLast,
-}: {
-  log: FoodLog;
-  isLast: boolean;
-}) {
-  return (
-    <View style={styles.timelineItem}>
-      <View style={styles.timelineDot} />
-      {!isLast ? <View style={styles.timelineLine} /> : null}
-      <View style={styles.timelineCard}>
-        <View style={styles.timelineRow}>
-          <Text style={styles.timelineMeal} numberOfLines={1}>
-            {log.meal.toUpperCase()}
-          </Text>
-          <Text style={styles.timelineTime}>{log.time}</Text>
-        </View>
-        <Text style={styles.timelineDesc} selectable>
-          {log.description}
-        </Text>
-        <View style={styles.timelinePillRow}>
-          <View style={styles.macroPill}>
-            <Text style={styles.macroPillText}>{log.parsed.calories} kcal</Text>
-          </View>
-          <View style={styles.macroPill}>
-            <Text style={styles.macroPillText}>{log.parsed.protein}g P</Text>
-          </View>
-          <View style={styles.macroPill}>
-            <Text style={styles.macroPillText}>{log.parsed.carbs}g C</Text>
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-});
+  const dayMeals = useMemo(() => meals.filter((x) => x.date === date), [meals, date]);
+  const totals = useMemo(() => dayTotals(dayMeals), [dayMeals]);
+  const split = macroSplit(totals);
+  const isToday = date === todayKey();
 
-const ChatBubble = memo(function ChatBubble({ msg }: { msg: ChatMessage }) {
-  return (
-    <View
-      style={[
-        styles.messageRow,
-        msg.role === "user" ? styles.messageRowUser : styles.messageRowAI,
-      ]}
-    >
-      <View
-        style={[
-          styles.messageBubble,
-          msg.role === "user" ? styles.bubbleUser : styles.bubbleAI,
-        ]}
-      >
-        {msg.isLoading ? (
-          <ActivityIndicator color={COLORS.amber} size="small" />
-        ) : (
-          <Text
-            style={[
-              styles.messageText,
-              msg.role === "user" ? styles.textUser : styles.textAI,
-            ]}
-            selectable
-          >
-            {msg.text}
-          </Text>
-        )}
-      </View>
-    </View>
-  );
-});
-
-export default function FoodLogScreen() {
-  const insets = useSafeAreaInsets();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputText, setInputText] = useState("");
-  const [refreshing, setRefreshing] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
-
-  const token = useStore((s) => s.token);
-  const setCalories = useStore((s) => s.setCalories);
-  const setProtein = useStore((s) => s.setProtein);
-  const aiTargets = useStore((s) => s.aiTargets);
-  const logToday = useStore((s) => s.logToday);
-
-  const [dailyData, setDailyData] = useState({
-    calories: 0,
-    protein: 0,
-    carbs: 0,
-    fat: 0,
-  });
-  const [timelineLogs, setTimelineLogs] = useState<FoodLog[]>([]);
-
-  const tabClearance = useMemo(
-    () => insets.bottom + (Platform.OS === "ios" ? 28 : 20) + 58 + 12,
-    [insets.bottom],
-  );
-  /** Breathing room below last message; tab bar clears via composer `paddingBottom`. */
-  const scrollBottomPad = SPACING.xxl;
-
-  const fetchSummary = useCallback(async () => {
-    if (!token) return;
+  const analyse = async () => {
+    const q = text.trim();
+    if (!q) return setError("Describe what you ate first.");
+    setBusy(true);
+    setError("");
     try {
-      const dateStr = new Date().toISOString().split("T")[0];
-      const res = await fetch(`${getApiBaseUrl()}/api/food/summary/${dateStr}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-
-      if (data.summary) {
-        setDailyData(data.summary);
-        setCalories(data.summary.calories);
-        setProtein(data.summary.protein);
-        logToday({
-          calories: data.summary.calories,
-          protein: data.summary.protein,
-        });
-      }
-      if (data.logs) {
-        setTimelineLogs(data.logs);
-      }
-    } catch (err) {
-      console.log("Error fetching summary:", err);
-    }
-  }, [token, setCalories, setProtein, logToday]);
-
-  useEffect(() => {
-    fetchSummary();
-  }, [fetchSummary]);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await fetchSummary();
-    setRefreshing(false);
-  }, [fetchSummary]);
-
-  const scrollToEndSoon = useCallback(() => {
-    requestAnimationFrame(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    });
-  }, []);
-
-  const handleSend = useCallback(async () => {
-    if (!inputText.trim() || !token) return;
-
-    const userText = inputText.trim();
-    setInputText("");
-    Keyboard.dismiss();
-
-    const newMsgId = Date.now().toString();
-    setMessages((prev) => [
-      ...prev,
-      { id: newMsgId, role: "user", text: userText },
-      { id: `ai-${newMsgId}`, role: "ai", text: "", isLoading: true },
-    ]);
-
-    scrollToEndSoon();
-
-    try {
-      const res = await fetch(`${getApiBaseUrl()}/api/food/log`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ description: userText }),
-      });
-
-      const data = await res.json();
-
-      if (data.success) {
-        const { log, summary } = data;
-        if (Platform.OS !== "web") {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        }
-
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === `ai-${newMsgId}`
-              ? {
-                  ...msg,
-                  isLoading: false,
-                  text: `I've logged ${log.parsed.calories} kcal for your ${log.meal}.`,
-                  log,
-                }
-              : msg,
-          ),
-        );
-
-        setDailyData(summary);
-        setCalories(summary.calories);
-        setProtein(summary.protein);
-        logToday({ calories: summary.calories, protein: summary.protein });
-
-        setTimelineLogs((prev) => [...prev, log].sort((a, b) => a.time.localeCompare(b.time)));
-      } else {
-        throw new Error(data.error);
-      }
-    } catch {
-      if (Platform.OS !== "web") {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      }
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === `ai-${newMsgId}`
-            ? {
-                ...msg,
-                isLoading: false,
-                text: "Sorry, I couldn't log that. Please try again.",
-              }
-            : msg,
-        ),
-      );
+      const parsed = await parseFood(q);
+      setDraft({ ...parsed, meal: isToday ? parsed.meal : mealForNow() });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't work that out.");
     } finally {
-      scrollToEndSoon();
+      setBusy(false);
     }
-  }, [
-    inputText,
-    token,
-    setCalories,
-    setProtein,
-    logToday,
-    scrollToEndSoon,
-  ]);
+  };
 
-  const targetKcal = aiTargets?.kcal || 2500;
-  const targetPro = aiTargets?.protein || 150;
-  const targetCarbs = 250;
-  const targetFat = 70;
+  const save = () => {
+    if (!draft) return;
+    addMeal({
+      date,
+      time: timeNow(),
+      meal: draft.meal,
+      name: draft.name,
+      items: draft.items,
+      kcal: draft.kcal,
+      protein: draft.protein,
+      carbs: draft.carbs,
+      fat: draft.fat,
+      fiber: draft.fiber,
+      source: "ai",
+    });
+    setDraft(null);
+    setText("");
+  };
 
-  const keyboardVerticalOffset = Platform.OS === "ios" ? insets.top + 8 : 0;
+  const saveManual = () => {
+    const n = (s: string) => Math.max(0, Math.round(parseFloat(s) || 0));
+    if (!m.name.trim()) return;
+    addMeal({ date, time: timeNow(), meal: m.meal, name: m.name.trim(), items: [], kcal: n(m.kcal), protein: n(m.protein), carbs: n(m.carbs), fat: n(m.fat), source: "manual" });
+    setManual(false);
+    setM({ name: "", kcal: "", protein: "", carbs: "", fat: "", meal: mealForNow() });
+  };
+
+  const shiftDay = (delta: number) => setDate(dateKey(addDays(fromKey(date), delta)));
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={keyboardVerticalOffset}
-    >
-      <StatusBar barStyle="light-content" />
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <Text style={styles.headerSubtitle}>NUTRITION</Text>
-        <Text style={styles.headerTitle}>Food Log</Text>
-      </View>
-
-      <ScrollView
-        ref={scrollViewRef}
-        style={styles.scrollArea}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPad }]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={COLORS.amber}
-            colors={[COLORS.amber]}
-            progressBackgroundColor={COLORS.surface}
-          />
-        }
-      >
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryHeader}>{`Today's Macros`}</Text>
-          <View style={styles.macroRow}>
-            <MacroCircle
-              label="CAL"
-              current={dailyData.calories}
-              target={targetKcal}
-              color={COLORS.amber}
-            />
-            <MacroCircle
-              label="PROTEIN"
-              current={dailyData.protein}
-              target={targetPro}
-              color={COLORS.primary}
-            />
-            <MacroCircle
-              label="CARBS"
-              current={dailyData.carbs}
-              target={targetCarbs}
-              color={COLORS.accent}
-            />
-            <MacroCircle label="FAT" current={dailyData.fat} target={targetFat} color={COLORS.rose} />
-          </View>
+    <Screen
+      title="Eat"
+      subtitle={relativeDay(date)}
+      action={
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <IconButton icon="chevron-back" label="Previous day" size={36} onPress={() => shiftDay(-1)} />
+          {!isToday && <IconButton icon="chevron-forward" label="Next day" size={36} onPress={() => shiftDay(1)} />}
         </View>
+      }
+    >
+      <Grid>
+        <Cell>
+          <View style={{ gap: SPACE.lg }}>
+            {/* ── Totals ── */}
+            <Card>
+              <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: SPACE.sm }}>
+                <Stat value={formatNumber(totals.kcal)} unit={`of ${formatNumber(targets.kcal)} kcal`} label="Eaten" color={DATA.calories} />
+                <Txt variant="caption" tone="muted" num>
+                  {totals.kcal <= targets.kcal
+                    ? `${formatNumber(targets.kcal - totals.kcal)} left`
+                    : `${formatNumber(totals.kcal - targets.kcal)} over`}
+                </Txt>
+              </View>
+              <Meter value={totals.kcal} max={targets.kcal} color={DATA.calories} height={12} />
+              <View style={styles.macros}>
+                <Macro label="Protein" value={totals.protein} target={targets.protein} color={DATA.protein} />
+                <Macro label="Carbs" value={totals.carbs} target={targets.carbs} color={DATA.carbs} />
+                <Macro label="Fat" value={totals.fat} target={targets.fat} color={DATA.fat} />
+              </View>
+              {totals.kcal > 0 && (
+                <View style={{ gap: 8, marginTop: SPACE.lg }}>
+                  <SplitBar
+                    height={8}
+                    parts={[
+                      { key: "p", value: split.protein, color: DATA.protein },
+                      { key: "c", value: split.carbs, color: DATA.carbs },
+                      { key: "f", value: split.fat, color: DATA.fat },
+                    ]}
+                  />
+                  <Txt variant="footnote" tone="muted" num>
+                    Calories from protein {Math.round(split.protein * 100)}%, carbs {Math.round(split.carbs * 100)}%, fat {Math.round(split.fat * 100)}%
+                    {totals.fiber ? `. Fibre ${formatNumber(totals.fiber)} g` : ""}
+                  </Txt>
+                </View>
+              )}
+            </Card>
 
-        {timelineLogs.length > 0 ? (
-          <View style={styles.timelineContainer}>
-            <Text style={styles.timelineTitle}>Timeline</Text>
-            {timelineLogs.map((log, index) => (
-              <TimelineEntry
-                key={log._id || `log-${index}`}
-                log={log}
-                isLast={index === timelineLogs.length - 1}
-              />
-            ))}
+            {/* ── Composer ── */}
+            <Card>
+              <SectionTitle title="What did you eat?" detail="Write it the way you’d say it. Amounts make the estimate better." />
+              {draft ? (
+                <View style={{ gap: SPACE.md }}>
+                  <View style={[styles.draft, { backgroundColor: c.canvas }]}>
+                    <Txt variant="bodyStrong">{draft.name}</Txt>
+                    {draft.items.length > 0 && (
+                      <View style={{ gap: 6, marginTop: 4 }}>
+                        {draft.items.map((it, i) => (
+                          <View key={`${it.name}-${i}`} style={styles.draftItem}>
+                            <View style={{ flex: 1 }}>
+                              <Txt variant="caption">{it.name}</Txt>
+                              {it.qty ? (
+                                <Txt variant="footnote" tone="muted">
+                                  {it.qty}
+                                </Txt>
+                              ) : null}
+                            </View>
+                            <Txt variant="caption" tone="muted" num>
+                              {it.protein} P, {it.carbs} C, {it.fat} F
+                            </Txt>
+                            <Txt variant="captionStrong" num style={{ minWidth: 64, textAlign: "right" }}>
+                              {formatNumber(it.kcal)} kcal
+                            </Txt>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                    <View style={styles.draftStats}>
+                      <Stat value={formatNumber(draft.kcal)} unit="kcal" label="Calories" color={DATA.calories} size="metricSm" />
+                      <Stat value={String(draft.protein)} unit="g" label="Protein" color={DATA.protein} size="metricSm" />
+                      <Stat value={String(draft.carbs)} unit="g" label="Carbs" color={DATA.carbs} size="metricSm" />
+                      <Stat value={String(draft.fat)} unit="g" label="Fat" color={DATA.fat} size="metricSm" />
+                    </View>
+                    <Txt variant="footnote" tone="subtle">
+                      AI estimate. Portion sizes vary, so treat it as a guide.
+                    </Txt>
+                  </View>
+                  <Segmented value={draft.meal} onChange={(v) => setDraft({ ...draft, meal: v })} options={MEAL_OPTIONS} />
+                  <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
+                    <Button label={`Add to ${draft.meal}`} onPress={save} />
+                    <Button label="Change description" variant="pearl" onPress={() => setDraft(null)} />
+                  </View>
+                </View>
+              ) : (
+                <View style={{ gap: SPACE.md }}>
+                  <Field
+                    value={text}
+                    onChangeText={(t) => {
+                      setText(t);
+                      setError("");
+                    }}
+                    placeholder="e.g. 2 chapatis with dal and a bowl of curd"
+                    multiline
+                    style={{ minHeight: 72, textAlignVertical: "top" }}
+                    error={error}
+                    onSubmitEditing={analyse}
+                    blurOnSubmit
+                  />
+                  {!text && (
+                    <View style={styles.examples}>
+                      {EXAMPLES.map((e) => (
+                        <Button key={e} label={e} variant="pearl" size="sm" onPress={() => setText(e)} />
+                      ))}
+                    </View>
+                  )}
+                  <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                    <Button label="Estimate calories" icon="sparkles" onPress={analyse} loading={busy} disabled={!text.trim()} />
+                    <Button label="Enter manually" variant="plain" onPress={() => setManual(true)} />
+                  </View>
+                </View>
+              )}
+            </Card>
           </View>
-        ) : null}
+        </Cell>
 
-        <View style={styles.chatContainer}>
-          {messages.length === 0 ? (
-            <View style={styles.emptyHint}>
-              <Text style={styles.emptyHintTitle}>Log a meal</Text>
-              <Text style={styles.emptyHintBody}>
-                {`Describe what you ate in plain language. We'll estimate calories and macros.`}
-              </Text>
+        {/* ── Meals ── */}
+        <Cell>
+          <Card>
+            <SectionTitle title="Meals" detail={dayMeals.length ? `${dayMeals.length} logged ${isToday ? "today" : "this day"}` : undefined} />
+            {dayMeals.length === 0 ? (
+              <EmptyState icon="restaurant-outline" title="Nothing logged" body={isToday ? "Your meals for today show up here, grouped by breakfast, lunch, dinner and snacks." : "No meals were logged on this day."} />
+            ) : (
+              <View style={{ gap: SPACE.lg }}>
+                {MEAL_TYPES.map((type) => {
+                  const list = dayMeals.filter((x) => x.meal === type);
+                  if (!list.length) return null;
+                  const kcal = list.reduce((a, x) => a + x.kcal, 0);
+                  return (
+                    <View key={type} style={{ gap: 4 }}>
+                      <View style={styles.groupHead}>
+                        <Txt variant="captionStrong" tone="muted" style={{ textTransform: "capitalize" }}>
+                          {type}
+                        </Txt>
+                        <Txt variant="captionStrong" tone="muted" num>
+                          {formatNumber(kcal)} kcal{totals.kcal > 0 ? `, ${Math.round((kcal / totals.kcal) * 100)}% of the day` : ""}
+                        </Txt>
+                      </View>
+                      {list.map((x) => (
+                        <Pressable
+                          key={x.id}
+                          onPress={() => setOpen(x)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${x.name}, ${x.kcal} kcal. Show breakdown`}
+                          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                            styles.entry,
+                            { borderTopColor: c.hairline },
+                            hovered && { backgroundColor: c.canvas },
+                            pressed && { opacity: 0.6 },
+                          ]}
+                        >
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <Txt variant="bodyStrong">{x.name}</Txt>
+                            <Txt variant="caption" tone="muted" num numberOfLines={1}>
+                              {x.time}
+                              {x.items.length ? `, ${x.items.map((i) => i.name).join(", ")}` : ""}
+                            </Txt>
+                            <View style={{ maxWidth: 180, marginTop: 4 }}>
+                              <SplitBar
+                                height={4}
+                                parts={[
+                                  { key: "p", value: x.protein * 4, color: DATA.protein },
+                                  { key: "c", value: x.carbs * 4, color: DATA.carbs },
+                                  { key: "f", value: x.fat * 9, color: DATA.fat },
+                                ]}
+                              />
+                            </View>
+                          </View>
+                          <Txt variant="bodyStrong" num>
+                            {formatNumber(x.kcal)}
+                          </Txt>
+                          <Ionicons name="chevron-forward" size={18} color={c.inkSubtle} />
+                        </Pressable>
+                      ))}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </Card>
+        </Cell>
+      </Grid>
+
+      <MealDetail meal={open} onClose={() => setOpen(null)} />
+
+      <Sheet
+        visible={manual}
+        onClose={() => setManual(false)}
+        title="Add food manually"
+        footer={<Button label={`Add to ${m.meal}`} full size="lg" onPress={saveManual} disabled={!m.name.trim()} />}
+      >
+        <Field label="Food" value={m.name} onChangeText={(v) => setM({ ...m, name: v })} placeholder="Protein shake" autoFocus />
+        <Segmented value={m.meal} onChange={(v) => setM({ ...m, meal: v })} options={MEAL_OPTIONS} />
+        <View style={styles.manualGrid}>
+          {(["kcal", "protein", "carbs", "fat"] as const).map((k) => (
+            <View key={k} style={{ flexBasis: "46%", flexGrow: 1 }}>
+              <Field
+                label={k === "kcal" ? "Calories" : k.charAt(0).toUpperCase() + k.slice(1)}
+                unit={k === "kcal" ? "kcal" : "g"}
+                value={m[k]}
+                onChangeText={(v) => setM({ ...m, [k]: v })}
+                keyboardType="number-pad"
+                placeholder="0"
+              />
             </View>
-          ) : null}
-          {messages.map((msg) => (
-            <ChatBubble key={msg.id} msg={msg} />
           ))}
         </View>
-      </ScrollView>
-
-      <View style={[styles.inputContainer, { paddingBottom: tabClearance }]}>
-        <TextInput
-          style={styles.textInput}
-          placeholder="e.g. oatmeal with berries and coffee"
-          placeholderTextColor={COLORS.subtext}
-          value={inputText}
-          onChangeText={setInputText}
-          onSubmitEditing={handleSend}
-          returnKeyType="send"
-          blurOnSubmit={false}
-          multiline
-          maxLength={500}
-          textAlignVertical="center"
-        />
-        <Pressable
-          style={({ pressed }) => [
-            styles.sendButton,
-            (!inputText.trim() || !token) && styles.sendButtonDisabled,
-            pressed && inputText.trim() && token ? styles.sendButtonPressed : null,
-          ]}
-          onPress={handleSend}
-          disabled={!inputText.trim() || !token}
-          accessibilityRole="button"
-          accessibilityLabel="Send meal description"
-          hitSlop={8}
-          android_ripple={{ color: COLORS.amber + "44" }}
-        >
-          <Ionicons name="arrow-up" size={22} color={COLORS.bg} />
-        </Pressable>
-      </View>
-    </KeyboardAvoidingView>
+      </Sheet>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.bg },
-  header: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.md,
-  },
-  headerSubtitle: {
-    color: COLORS.amber,
-    fontSize: FONT.xs,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginBottom: 4,
-  },
-  headerTitle: {
-    color: COLORS.text,
-    fontSize: FONT.xl,
-    fontWeight: "800",
-  },
-  scrollArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  summaryCard: {
-    marginHorizontal: SPACING.lg,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: SPACING.lg,
-  },
-  summaryHeader: {
-    color: COLORS.text,
-    fontSize: FONT.md,
-    fontWeight: "700",
-    marginBottom: SPACING.md,
-  },
-  macroRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 4,
-  },
-  macroCircleContainer: {
-    alignItems: "center",
-    flex: 1,
-    minWidth: 0,
-  },
-  macroValue: {
-    color: COLORS.text,
-    fontSize: FONT.sm,
-    fontWeight: "800",
-    maxWidth: "100%",
-  },
-  macroLabel: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-    marginTop: 2,
-    marginBottom: 6,
-    textAlign: "center",
-  },
-  progressBarBg: {
-    width: "100%",
-    height: 4,
-    backgroundColor: COLORS.border,
-    borderRadius: 2,
-    overflow: "hidden",
-  },
-  progressBarFill: {
-    height: "100%",
-    borderRadius: 2,
-  },
-  timelineContainer: {
-    marginHorizontal: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
-  timelineTitle: {
-    color: COLORS.subtext,
-    fontSize: FONT.sm,
-    fontWeight: "800",
-    letterSpacing: 1,
-    marginBottom: SPACING.md,
-  },
-  timelineItem: {
-    flexDirection: "row",
-    marginBottom: SPACING.sm,
-  },
-  timelineDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: COLORS.amber,
-    marginTop: 6,
-    zIndex: 2,
-  },
-  timelineLine: {
-    position: "absolute",
-    left: 5,
-    top: 18,
-    bottom: -16,
-    width: 2,
-    backgroundColor: COLORS.border,
-    zIndex: 1,
-  },
-  timelineCard: {
-    flex: 1,
-    marginLeft: SPACING.md,
-    backgroundColor: COLORS.surface,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  timelineRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 4,
-    gap: SPACING.sm,
-  },
-  timelineMeal: {
-    color: COLORS.amber,
-    fontSize: 10,
-    fontWeight: "800",
-    letterSpacing: 1,
-    flex: 1,
-  },
-  timelineTime: {
-    color: COLORS.subtext,
-    fontSize: 10,
-  },
-  timelineDesc: {
-    color: COLORS.text,
-    fontSize: FONT.md,
-    marginBottom: 8,
-    lineHeight: 22,
-  },
-  timelinePillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  macroPill: {
-    backgroundColor: COLORS.card,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: RADIUS.sm,
-  },
-  macroPillText: {
-    color: COLORS.subtext,
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  chatContainer: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.lg,
-  },
-  emptyHint: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.lg,
-    marginBottom: SPACING.md,
-  },
-  emptyHintTitle: {
-    color: COLORS.text,
-    fontSize: FONT.md,
-    fontWeight: "800",
-    marginBottom: SPACING.xs,
-  },
-  emptyHintBody: {
-    color: COLORS.subtext,
-    fontSize: FONT.sm,
-    lineHeight: 20,
-  },
-  messageRow: {
-    flexDirection: "row",
-    marginBottom: SPACING.sm,
-  },
-  messageRowUser: {
-    justifyContent: "flex-end",
-  },
-  messageRowAI: {
-    justifyContent: "flex-start",
-  },
-  messageBubble: {
-    maxWidth: "85%",
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS.lg,
-  },
-  bubbleUser: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderBottomRightRadius: 6,
-  },
-  bubbleAI: {
-    backgroundColor: COLORS.amber + "15",
-    borderWidth: 1,
-    borderColor: COLORS.amber + "30",
-    borderBottomLeftRadius: 6,
-  },
-  messageText: {
-    fontSize: FONT.md,
-    lineHeight: 22,
-  },
-  textUser: {
-    color: COLORS.text,
-  },
-  textAI: {
-    color: COLORS.text,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-    backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    gap: SPACING.sm,
-  },
-  textInput: {
-    flex: 1,
-    minHeight: COMPOSER_MIN_TOUCH,
-    maxHeight: 120,
-    backgroundColor: COLORS.bg,
-    color: COLORS.text,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: Platform.OS === "ios" ? 12 : 10,
-    fontSize: FONT.md,
-    lineHeight: 22,
-  },
-  sendButton: {
-    width: COMPOSER_MIN_TOUCH,
-    height: COMPOSER_MIN_TOUCH,
-    borderRadius: COMPOSER_MIN_TOUCH / 2,
-    backgroundColor: COLORS.amber,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 2,
-  },
-  sendButtonDisabled: {
-    opacity: 0.45,
-  },
-  sendButtonPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.96 }],
-  },
+  macros: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.lg, marginTop: SPACE.lg },
+  draft: { borderRadius: 14, padding: SPACE.md, gap: 8 },
+  draftStats: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.lg, marginTop: 4 },
+  examples: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  groupHead: { flexDirection: "row", justifyContent: "space-between", marginBottom: 2 },
+  entry: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  draftItem: { flexDirection: "row", alignItems: "center", gap: 12 },
+  manualGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
 });

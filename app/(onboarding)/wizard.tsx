@@ -1,148 +1,217 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { useStore } from '../store';
-import { COLORS, RADIUS, SPACING } from '../../constants/theme';
+import { useMemo, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-export default function OnboardingWizard() {
-  const profile = useStore((s) => s.profile);
-  const setProfile = useStore((s) => s.setProfile);
-  
-  const [step, setStep] = useState(1);
-  const [weight, setWeight] = useState('');
-  const [height, setHeight] = useState('');
-  const [age, setAge] = useState('');
-  const [goalWeight, setGoalWeight] = useState('');
-  const [goalDays, setGoalDays] = useState('90');
-  
-  const [error, setError] = useState('');
+import { Button, Field, Meter, Segmented, Stat, Txt } from "@/components/ui";
+import { DATA, RADIUS, SPACE } from "@/constants/theme";
+import { useLayout, useTheme } from "@/hooks/use-theme";
+import { formatNumber } from "@/lib/date";
+import { ACTIVITY_LEVELS, computeTargets, Sex } from "@/lib/health";
+import { useStore } from "@/lib/store";
 
-  const nextStep = () => {
-    setError('');
-    if (step === 2 && (!height || !age)) return setError("Please fill in your details.");
-    if (step === 3 && (!weight || parseFloat(weight) <= 0)) return setError("Please enter a valid weight.");
-    if (step === 4 && (!goalWeight || !goalDays)) return setError("Please set your goals.");
-    
-    if (step < 4) {
-      setStep(s => s + 1);
-    } else {
-      // Final Submit
-      setProfile({
-        weight: parseFloat(weight) || 75,
-        height: parseFloat(height) || 175,
-        age: parseInt(age) || 25,
-        goalWeight: parseFloat(goalWeight) || parseFloat(weight)-5,
-        goalDeadlineDays: parseInt(goalDays) || 90
-      });
+const TIMELINES = [
+  { value: 56, label: "8 weeks" },
+  { value: 84, label: "12 weeks" },
+  { value: 112, label: "16 weeks" },
+  { value: 168, label: "24 weeks" },
+];
+
+const num = (s: string) => {
+  const n = parseFloat(s.replace(",", "."));
+  return Number.isFinite(n) ? n : 0;
+};
+
+export default function Onboarding() {
+  const { c } = useTheme();
+  const { isWide } = useLayout();
+  const insets = useSafeAreaInsets();
+  const name = useStore((s) => s.profile.name);
+  const complete = useStore((s) => s.completeOnboarding);
+
+  const [step, setStep] = useState(0);
+  const [sex, setSex] = useState<Sex>("male");
+  const [age, setAge] = useState("");
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [goal, setGoal] = useState("");
+  const [days, setDays] = useState(84);
+  const [activity, setActivity] = useState(1.55);
+  const [error, setError] = useState("");
+
+  const profile = useMemo(
+    () => ({
+      name,
+      sex,
+      age: Math.round(num(age)),
+      height: num(height),
+      weight: num(weight),
+      goalWeight: num(goal) || num(weight),
+      goalDays: days,
+      activityLevel: activity,
+    }),
+    [name, sex, age, height, weight, goal, days, activity],
+  );
+  const plan = useMemo(() => computeTargets(profile), [profile]);
+
+  const steps = ["About you", "Your goal", "How active are you?", "Your daily plan"];
+
+  const next = () => {
+    setError("");
+    if (step === 0) {
+      if (profile.age < 13 || profile.age > 100) return setError("Enter an age between 13 and 100.");
+      if (profile.height < 120 || profile.height > 230) return setError("Enter your height in centimetres, e.g. 175.");
     }
+    if (step === 1) {
+      if (profile.weight < 30 || profile.weight > 300) return setError("Enter your weight in kilograms, e.g. 72.5.");
+      if (goal && (profile.goalWeight < 30 || profile.goalWeight > 300)) return setError("Enter a goal weight in kilograms.");
+    }
+    if (step < steps.length - 1) setStep(step + 1);
+    else complete(profile);
   };
 
-  const renderDots = () => {
-    return (
-      <View style={s.dotWrap}>
-        {[1,2,3,4].map(i => (
-          <View key={i} style={[s.dot, step === i && s.dotActive, step > i && s.dotDone]} />
-        ))}
-      </View>
-    );
-  };
+  const change = profile.goalWeight - profile.weight;
+  const goalSummary =
+    Math.abs(change) < 0.5
+      ? "Maintain your weight"
+      : `${change < 0 ? "Lose" : "Gain"} ${formatNumber(Math.abs(change), 1)} kg in ${days / 7} weeks`;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.container}>
-      {renderDots()}
-      <ScrollView contentContainerStyle={s.scroll}>
-        
-        {step === 1 && (
-          <View style={s.slide}>
-            <Text style={s.title}>Welcome,{'\n'}<Text style={{color: COLORS.amber}}>{profile?.name}</Text></Text>
-            <Text style={s.sub}>{`Let's calibrate your premium fitness engine. We need your exact metrics to perfectly construct your dashboard.`}</Text>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: insets.top + SPACE.xl, paddingBottom: SPACE.xl, paddingHorizontal: 20, flexGrow: 1 }}
+      >
+        <View style={[styles.column, isWide && { paddingTop: SPACE.xl }]}>
+          <Txt variant="captionStrong" tone="muted">
+            Step {step + 1} of {steps.length}
+          </Txt>
+          <View style={{ marginTop: 8, marginBottom: SPACE.xl }}>
+            <Meter value={step + 1} max={steps.length} color={c.ink} height={4} />
           </View>
-        )}
 
-        {step === 2 && (
-          <View style={s.slide}>
-            <Text style={s.title}>Basic Stats</Text>
-            <Text style={s.sub}>What is your height and age?</Text>
-            
-            <View style={s.inputRow}>
-              <View style={s.inputCell}>
-                <Text style={s.label}>HEIGHT (CM)</Text>
-                <TextInput style={s.input} keyboardType="numeric" placeholder="180" placeholderTextColor={COLORS.textMuted} value={height} onChangeText={setHeight} autoFocus/>
+          <Txt variant="display" accessibilityRole="header">
+            {step === 0 ? `Hi ${name}. Let’s set up your plan.` : steps[step]}
+          </Txt>
+
+          {step === 0 && (
+            <View style={styles.body}>
+              <Txt tone="muted">These are used to estimate how many calories your body burns.</Txt>
+              <View style={{ gap: 6 }}>
+                <Txt variant="captionStrong" tone="muted">
+                  Sex
+                </Txt>
+                <Segmented
+                  value={sex}
+                  onChange={setSex}
+                  options={[
+                    { value: "male", label: "Male" },
+                    { value: "female", label: "Female" },
+                  ]}
+                />
               </View>
-              <View style={s.inputCell}>
-                <Text style={s.label}>AGE</Text>
-                <TextInput style={s.input} keyboardType="numeric" placeholder="25" placeholderTextColor={COLORS.textMuted} value={age} onChangeText={setAge} />
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="28" unit="years" autoFocus />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="Height" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="175" unit="cm" />
+                </View>
               </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {step === 3 && (
-          <View style={s.slide}>
-            <Text style={s.title}>Current Weight</Text>
-            <Text style={s.sub}>Where are we starting today?</Text>
-            
-            <View style={s.inputWrap}>
-              <Text style={s.label}>WEIGHT (KG)</Text>
-              <TextInput style={[s.input, s.inputHero]} keyboardType="numeric" placeholder="75.0" placeholderTextColor={COLORS.textMuted} value={weight} onChangeText={setWeight} autoFocus/>
+          {step === 1 && (
+            <View style={styles.body}>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Weight now" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="78" unit="kg" autoFocus />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="Goal weight" value={goal} onChangeText={setGoal} keyboardType="decimal-pad" placeholder="72" unit="kg" hint="Leave empty to maintain" />
+                </View>
+              </View>
+              <View style={{ gap: 6 }}>
+                <Txt variant="captionStrong" tone="muted">
+                  Timeline
+                </Txt>
+                <Segmented value={days} onChange={setDays} options={TIMELINES} />
+              </View>
+              {profile.weight > 0 && (
+                <Txt variant="bodyStrong" accessibilityLiveRegion="polite">
+                  {goalSummary}
+                </Txt>
+              )}
             </View>
-          </View>
-        )}
+          )}
 
-        {step === 4 && (
-          <View style={s.slide}>
-            <Text style={s.title}>Your Goal</Text>
-            <Text style={s.sub}>What weight are you targeting?</Text>
-            
-            <View style={s.inputWrap}>
-              <Text style={s.label}>GOAL WEIGHT (KG)</Text>
-              <TextInput style={s.input} keyboardType="numeric" placeholder="70.0" placeholderTextColor={COLORS.textMuted} value={goalWeight} onChangeText={setGoalWeight} autoFocus/>
+          {step === 2 && (
+            <View style={[styles.body, { gap: 10 }]} accessibilityRole="radiogroup">
+              {ACTIVITY_LEVELS.map((a) => {
+                const active = a.value === activity;
+                return (
+                  <Pressable
+                    key={a.value}
+                    onPress={() => setActivity(a.value)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      { backgroundColor: c.surface, borderColor: active ? c.primaryFocus : c.hairline, borderWidth: active ? 2 : 1, padding: active ? 15 : 16 },
+                      pressed && { transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <Txt variant="bodyStrong">{a.label}</Txt>
+                    <Txt variant="caption" tone="muted">
+                      {a.hint}
+                    </Txt>
+                  </Pressable>
+                );
+              })}
             </View>
+          )}
 
-            <View style={s.inputWrap}>
-              <Text style={s.label}>TIMELINE (DAYS)</Text>
-              <TextInput style={s.input} keyboardType="numeric" placeholder="90" placeholderTextColor={COLORS.textMuted} value={goalDays} onChangeText={setGoalDays} />
+          {step === 3 && (
+            <View style={styles.body}>
+              <Txt tone="muted">
+                {goalSummary}. Your body burns about {formatNumber(plan.tdee)} kcal a day, so this plan
+                {plan.dailyDelta < 0 ? ` eats ${formatNumber(-plan.dailyDelta)} kcal below that.` : plan.dailyDelta > 0 ? ` adds ${formatNumber(plan.dailyDelta)} kcal on top.` : " matches it."}{" "}
+                You can change any of this later in Body.
+              </Txt>
+              <View style={[styles.plan, { backgroundColor: c.tile }]}>
+                <Stat value={formatNumber(plan.kcal)} unit="kcal" label="Calories a day" color={DATA.calories} size="hero" onTile />
+                <View style={styles.planGrid}>
+                  <Stat value={String(plan.protein)} unit="g" label="Protein" color={DATA.protein} size="metricSm" onTile />
+                  <Stat value={formatNumber(plan.waterMl / 1000, 1)} unit="L" label="Water" color={DATA.water} size="metricSm" onTile />
+                  <Stat value={formatNumber(plan.steps)} label="Steps" color={DATA.steps} size="metricSm" onTile />
+                  <Stat value={String(plan.sleepHours)} unit="h" label="Sleep" color={DATA.sleep} size="metricSm" onTile />
+                </View>
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {error ? <Text style={s.error}>{error}</Text> : null}
-        
+          {error ? (
+            <Txt variant="caption" tone="danger" style={{ marginTop: SPACE.md }} accessibilityLiveRegion="polite">
+              {error}
+            </Txt>
+          ) : null}
+
+          <View style={{ flex: 1, minHeight: SPACE.xl }} />
+          <View style={styles.actions}>
+            {step > 0 && <Button label="Back" variant="pearl" size="lg" onPress={() => setStep(step - 1)} />}
+            <Button label={step === steps.length - 1 ? "Start using Fitness" : "Continue"} onPress={next} size="lg" style={{ flex: 1 }} />
+          </View>
+        </View>
       </ScrollView>
-
-      <View style={s.footer}>
-        {step > 1 && (
-          <TouchableOpacity style={s.backBtn} onPress={() => setStep(s => s - 1)}>
-             <Text style={s.backTxt}>Back</Text>
-          </TouchableOpacity>
-        )}
-        <TouchableOpacity style={s.nextBtn} onPress={nextStep}>
-           <Text style={s.nextTxt}>{step === 4 ? "FINISH & START" : "CONTINUE"}</Text>
-        </TouchableOpacity>
-      </View>
     </KeyboardAvoidingView>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  dotWrap: { flexDirection: 'row', justifyContent: 'center', marginTop: 60, marginBottom: 20, gap: 12 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.border },
-  dotActive: { backgroundColor: COLORS.amber, width: 24 },
-  dotDone: { backgroundColor: COLORS.amber + '50' },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: SPACING.xl },
-  slide: { width: '100%', alignItems: 'flex-start' },
-  title: { fontSize: 44, fontWeight: '900', color: COLORS.primary, letterSpacing: 1, lineHeight: 52 },
-  sub: { fontSize: 16, color: COLORS.subtext, marginTop: 16, marginBottom: 40, lineHeight: 24 },
-  inputWrap: { width: '100%', marginBottom: 20 },
-  inputRow: { flexDirection: 'row', width: '100%', gap: 16, marginBottom: 20 },
-  inputCell: { flex: 1 },
-  label: { color: COLORS.subtext, fontSize: 11, fontWeight: '800', marginBottom: 8, letterSpacing: 1.5 },
-  input: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: 18, color: COLORS.text, fontSize: 20, fontWeight: '700' },
-  inputHero: { fontSize: 32, paddingVertical: 24, paddingHorizontal: 24 },
-  error: { color: COLORS.rose, textAlign: 'center', marginBottom: 20, fontWeight: '600' },
-  footer: { flexDirection: 'row', padding: SPACING.xl, paddingBottom: 50, gap: 16 },
-  backBtn: { paddingVertical: 18, paddingHorizontal: 24, borderRadius: RADIUS.lg, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, justifyContent:'center' },
-  backTxt: { color: COLORS.subtext, fontSize: 16, fontWeight: '700' },
-  nextBtn: { flex: 1, paddingVertical: 18, borderRadius: RADIUS.lg, backgroundColor: COLORS.amber, alignItems: 'center', justifyContent:'center', shadowColor: COLORS.amber, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 5 },
-  nextTxt: { color: COLORS.bg, fontSize: 16, fontWeight: '900', letterSpacing: 1 },
+const styles = StyleSheet.create({
+  column: { width: "100%", maxWidth: 560, alignSelf: "center", flex: 1 },
+  body: { marginTop: SPACE.lg, gap: SPACE.lg },
+  row: { flexDirection: "row", gap: 12 },
+  option: { borderRadius: RADIUS.lg, gap: 2 },
+  plan: { borderRadius: RADIUS.xl, padding: SPACE.lg, gap: SPACE.lg },
+  planGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: SPACE.md, columnGap: SPACE.xl },
+  actions: { flexDirection: "row", gap: 12, marginTop: SPACE.lg },
 });

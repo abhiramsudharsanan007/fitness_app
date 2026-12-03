@@ -1,0 +1,170 @@
+import { Ionicons } from "@expo/vector-icons";
+import { ComponentProps, forwardRef, useState } from "react";
+import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View } from "react-native";
+
+import { font, RADIUS, TYPE } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { Txt } from "./Text";
+
+export interface FieldProps extends TextInputProps {
+  label?: string;
+  unit?: string;
+  hint?: string;
+  error?: string;
+  icon?: ComponentProps<typeof Ionicons>["name"];
+  /** Pill-shaped search style. */
+  pill?: boolean;
+  large?: boolean;
+}
+
+export const Field = forwardRef<TextInput, FieldProps>(function Field(
+  { label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, ...rest },
+  ref,
+) {
+  const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      {label ? (
+        <Txt variant="captionStrong" tone="muted">
+          {label}
+        </Txt>
+      ) : null}
+      <View
+        style={[
+          styles.box,
+          {
+            backgroundColor: c.surface,
+            borderColor: error ? c.danger : focused ? c.primaryFocus : c.hairline,
+            borderWidth: focused || error ? 2 : 1,
+            borderRadius: pill ? RADIUS.pill : RADIUS.md,
+            minHeight: large ? 64 : 48,
+            paddingHorizontal: pill ? 18 : focused || error ? 13 : 14,
+          },
+        ]}
+      >
+        {icon ? <Ionicons name={icon} size={17} color={c.inkSubtle} /> : null}
+        <TextInput
+          ref={ref}
+          placeholderTextColor={c.inkSubtle}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            large ? { ...TYPE.title, ...font(600) } : TYPE.body,
+            // width 0 + flexGrow: web inputs have an intrinsic ~20ch width that would push the unit out.
+            { color: c.ink, flexGrow: 1, flexShrink: 1, flexBasis: 0, width: 0, minWidth: 0, paddingVertical: 10, lineHeight: undefined },
+            Platform.OS === "web" && ({ outlineStyle: "none" } as object),
+            style,
+          ]}
+          {...rest}
+        />
+        {unit ? (
+          <Txt variant={large ? "lead" : "body"} tone="subtle" style={{ flexShrink: 0 }}>
+            {unit}
+          </Txt>
+        ) : null}
+      </View>
+      {error ? (
+        <Txt variant="caption" tone="danger">
+          {error}
+        </Txt>
+      ) : hint ? (
+        <Txt variant="caption" tone="subtle">
+          {hint}
+        </Txt>
+      ) : null}
+    </View>
+  );
+});
+
+/** Pill chips; selection shows as a 2px blue ring. */
+export function Segmented<T extends string | number>({
+  options,
+  value,
+  onChange,
+  scroll,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  scroll?: boolean;
+}) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.chips, scroll && { flexWrap: "nowrap" }]} accessibilityRole="tablist">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            style={({ pressed }) => [
+              styles.chip,
+              {
+                backgroundColor: c.surface,
+                borderColor: active ? c.primaryFocus : c.hairline,
+                borderWidth: active ? 2 : 1,
+                paddingHorizontal: active ? 15 : 16,
+              },
+              pressed && { transform: [{ scale: 0.95 }] },
+            ]}
+          >
+            <Txt variant={active ? "captionStrong" : "caption"} tone={active ? "ink" : "muted"}>
+              {o.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** − value + control for small whole numbers. */
+export function Stepper({
+  value,
+  onChange,
+  step = 1,
+  min = 0,
+  label,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  step?: number;
+  min?: number;
+  label: string;
+}) {
+  const { c } = useTheme();
+  const btn = (icon: "remove" | "add", delta: number) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${icon === "add" ? "Increase" : "Decrease"} ${label}`}
+      onPress={() => onChange(Math.max(min, +(value + delta).toFixed(2)))}
+      hitSlop={6}
+      style={({ pressed }) => [styles.stepBtn, { backgroundColor: c.chip }, pressed && { transform: [{ scale: 0.9 }] }]}
+    >
+      <Ionicons name={icon} size={16} color={c.ink} />
+    </Pressable>
+  );
+  return (
+    <View style={styles.stepper}>
+      {btn("remove", -step)}
+      {btn("add", step)}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { flexDirection: "row", alignItems: "center", gap: 10 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { borderRadius: RADIUS.pill, paddingVertical: 8, minHeight: 36, justifyContent: "center" },
+  stepper: { flexDirection: "row", gap: 8 },
+  stepBtn: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+});

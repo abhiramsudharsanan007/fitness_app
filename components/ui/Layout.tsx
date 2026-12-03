@@ -1,0 +1,174 @@
+import { ReactNode } from "react";
+import { Platform, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { CONTENT_MAX, RADIUS, SPACE } from "@/constants/theme";
+import { useLayout, useTheme } from "@/hooks/use-theme";
+import { Txt } from "./Text";
+
+/** Scrollable page on the parchment canvas, centred with a max width. */
+export function Screen({
+  title,
+  subtitle,
+  action,
+  children,
+  footer,
+  scrollProps,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  /** Pinned below the scroll area (e.g. a sticky bar or composer). */
+  footer?: ReactNode;
+  scrollProps?: ScrollViewProps;
+}) {
+  const { c } = useTheme();
+  const { gutter, isWide } = useLayout();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingTop: insets.top + (isWide ? SPACE.xxl : SPACE.lg),
+          paddingBottom: SPACE.xxl + (footer ? 0 : insets.bottom),
+          paddingHorizontal: gutter,
+        }}
+        {...scrollProps}
+      >
+        <View style={styles.column}>
+          <View style={styles.header}>
+            <View style={{ flex: 1 }}>
+              {subtitle ? <Txt variant="captionStrong" tone="muted">{subtitle}</Txt> : null}
+              <Txt variant="display" accessibilityRole="header">
+                {title}
+              </Txt>
+            </View>
+            {action}
+          </View>
+          {children}
+        </View>
+      </ScrollView>
+      {footer}
+    </View>
+  );
+}
+
+/** White utility card with a hairline border. No shadow. */
+export function Card({
+  children,
+  style,
+  padded = true,
+  tone = "surface",
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  padded?: boolean;
+  /** "tile" is the dark feature surface used once per screen for emphasis. */
+  tone?: "surface" | "tile" | "pearl";
+}) {
+  const { c } = useTheme();
+  const { isWide } = useLayout();
+  const bg = tone === "tile" ? c.tile : tone === "pearl" ? c.surfacePearl : c.surface;
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: bg,
+          borderRadius: tone === "tile" ? RADIUS.xl : RADIUS.lg,
+          borderWidth: tone === "tile" ? 0 : 1,
+          borderColor: c.hairline,
+          padding: padded ? (isWide ? SPACE.lg : 20) : 0,
+          overflow: "hidden",
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Title row at the top of a card or section. */
+export function SectionTitle({
+  title,
+  detail,
+  action,
+  onTile,
+}: {
+  title: string;
+  detail?: string;
+  action?: ReactNode;
+  onTile?: boolean;
+}) {
+  return (
+    <View style={styles.sectionTitle}>
+      <View style={{ flex: 1 }}>
+        <Txt variant="tagline" tone={onTile ? "onTile" : "ink"}>
+          {title}
+        </Txt>
+        {detail ? (
+          <Txt variant="caption" tone={onTile ? "onTileMuted" : "muted"} style={{ marginTop: 2 }}>
+            {detail}
+          </Txt>
+        ) : null}
+      </View>
+      {action}
+    </View>
+  );
+}
+
+/** Responsive grid: one column on phones, `columns` on wide screens. */
+export function Grid({ children, columns = 2, gap = 16 }: { children: ReactNode; columns?: number; gap?: number }) {
+  const { isWide } = useLayout();
+  if (!isWide || columns === 1) return <View style={{ gap }}>{children}</View>;
+  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>{children}</View>;
+}
+
+/** A grid cell; on wide screens takes 1/columns of the row (or `span` cells). */
+export function Cell({ children, columns = 2, span = 1 }: { children: ReactNode; columns?: number; span?: number }) {
+  const { isWide } = useLayout();
+  if (!isWide) return <>{children}</>;
+  // A basis a little under 1/columns leaves room for the gap, so exactly
+  // `columns` cells share a row and the rest wrap.
+  const basis = span >= columns ? "100%" : `${(100 * span) / columns - 4}%`;
+  return <View style={{ flexBasis: basis as `${number}%`, flexGrow: 1 }}>{children}</View>;
+}
+
+export function Divider({ inset = 0 }: { inset?: number }) {
+  const { c } = useTheme();
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.hairline, marginLeft: inset }} />;
+}
+
+export function Spacer({ size = SPACE.lg }: { size?: number }) {
+  return <View style={{ height: size }} />;
+}
+
+/** Frosted bar pinned to the bottom of a screen (above the tab bar). */
+export function StickyBar({ children }: { children: ReactNode }) {
+  const { c } = useTheme();
+  const { gutter } = useLayout();
+  return (
+    <View
+      style={[
+        styles.sticky,
+        {
+          backgroundColor: c.frosted,
+          borderTopColor: c.hairline,
+          paddingHorizontal: gutter,
+        },
+        Platform.OS === "web" && ({ backdropFilter: "saturate(180%) blur(20px)" } as ViewStyle),
+      ]}
+    >
+      <View style={[styles.column, { flexDirection: "row", alignItems: "center", gap: 12 }]}>{children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  column: { width: "100%", maxWidth: CONTENT_MAX, alignSelf: "center" },
+  header: { flexDirection: "row", alignItems: "flex-end", gap: 12, marginBottom: SPACE.lg },
+  sectionTitle: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: SPACE.md },
+  sticky: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
+});

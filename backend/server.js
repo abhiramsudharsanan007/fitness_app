@@ -1,4 +1,5 @@
-require('dotenv').config();
+// Load backend/.env no matter which folder the server is started from.
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -354,6 +355,43 @@ app.post('/api/ai/generate', authenticateToken, aiRateLimit, async (req, res) =>
     res.status(status).json({
       error: status === 429 ? 'AI is busy right now. Try again in a minute.' : 'AI request failed',
     });
+  }
+});
+
+// Parse a meal description into calories + macros. Stateless: the app stores
+// the result (local-first now, Supabase in Phase 2).
+app.post('/api/food/parse', authenticateToken, aiRateLimit, async (req, res) => {
+  const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+  if (!description) return res.status(400).json({ error: 'Describe what you ate.' });
+  if (description.length > 500) return res.status(413).json({ error: 'Keep the description under 500 characters.' });
+  const hour = new Date().getHours();
+  const prompt = `Estimate nutrition for this meal, item by item. Use typical Indian and international portion sizes when unspecified.
+Return JSON only: {"name": short title (max 5 words), "meal": "breakfast"|"lunch"|"dinner"|"snack", "items": [{"name": food, "qty": amount with unit e.g. "2 pieces" or "1 bowl (200 g)", "kcal": int, "protein": int g, "carbs": int g, "fat": int g, "fiber": int g}]}
+Current hour: ${hour}. Meal: ${description}`;
+  try {
+    const p = ai.parseJson(await ai.generate({ prompt, temperature: 0.2, maxTokens: 700, json: true }));
+    const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+    const meals = ['breakfast', 'lunch', 'dinner', 'snack'];
+    const items = (Array.isArray(p.items) ? p.items : [])
+      .filter((i) => i && typeof i === 'object')
+      .slice(0, 12)
+      .map((i) => ({
+        name: String(i.name || 'Item').slice(0, 50),
+        qty: String(i.qty || '').slice(0, 40),
+        kcal: num(i.kcal), protein: num(i.protein), carbs: num(i.carbs), fat: num(i.fat), fiber: num(i.fiber),
+      }));
+    if (items.length === 0) throw new Error('No items in the model reply');
+    // Totals are the sum of the items, so the breakdown always adds up.
+    const sum = (k) => items.reduce((a, i) => a + i[k], 0);
+    res.json({
+      name: String(p.name || description).slice(0, 60),
+      meal: meals.includes(p.meal) ? p.meal : 'snack',
+      items,
+      kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), fiber: sum('fiber'),
+    });
+  } catch (err) {
+    console.error('Food parse error:', err.message);
+    res.status(err.status === 429 ? 429 : 502).json({ error: "Couldn't read that meal. Try listing the items and amounts." });
   }
 });
 

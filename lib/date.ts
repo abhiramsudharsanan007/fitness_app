@@ -1,0 +1,59 @@
+// Dates are stored as LOCAL "YYYY-MM-DD" keys. (toISOString() is UTC, which
+// in India would file anything logged before 5:30 am under the previous day.)
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export const dateKey = (d: Date = new Date()) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+export const todayKey = () => dateKey();
+
+export const fromKey = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+export const addDays = (d: Date, n: number) => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+};
+
+/** Keys for the last `n` days, oldest first, ending today. */
+export const lastNDays = (n: number) =>
+  Array.from({ length: n }, (_, i) => dateKey(addDays(new Date(), i - (n - 1))));
+
+export const timeNow = () => {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+export const longDate = (d: Date = new Date()) =>
+  d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+
+export const shortDay = (key: string) =>
+  fromKey(key).toLocaleDateString(undefined, { weekday: "narrow" });
+
+export const relativeDay = (key: string) => {
+  if (key === todayKey()) return "Today";
+  if (key === dateKey(addDays(new Date(), -1))) return "Yesterday";
+  return fromKey(key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+};
+
+export const greeting = (d: Date = new Date()) => {
+  const h = d.getHours();
+  if (h < 5) return "Good evening";
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+};
+
+export const formatDuration = (sec: number) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+};
+
+export const formatNumber = (n: number, digits = 0) =>
+  n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });

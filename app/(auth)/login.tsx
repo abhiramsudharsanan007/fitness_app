@@ -1,197 +1,144 @@
-import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { getApiBaseUrl } from "../../constants/api";
-import { COLORS, RADIUS, SPACING } from "../../constants/theme";
-import { useStore } from "../store";
+import { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Button, Field, Segmented, Txt } from "@/components/ui";
+import { DATA, SPACE } from "@/constants/theme";
+import { useLayout, useTheme } from "@/hooks/use-theme";
+import { ApiError, login } from "@/lib/api";
+import { useStore } from "@/lib/store";
+
+const AREAS = [
+  { color: DATA.calories, label: "Meals" },
+  { color: DATA.training, label: "Training" },
+  { color: DATA.water, label: "Water" },
+  { color: DATA.sleep, label: "Sleep" },
+  { color: DATA.weight, label: "Weight" },
+];
 
 export default function LoginScreen() {
-  const [isLogin, setIsLogin] = useState(true);
+  const { c } = useTheme();
+  const { isWide } = useLayout();
+  const insets = useSafeAreaInsets();
+  const signIn = useStore((s) => s.signIn);
+
+  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const passwordRef = useRef<TextInput>(null);
 
-  const setToken = useStore((s) => s.setToken);
-  const initSync = useStore((s) => s.initSync);
+  const register = mode === "register";
+  const emailValid = /^\S+@\S+\.\S+$/.test(email.trim());
 
-  const handleSubmit = async () => {
-    if (!email || !password) {
-      setError("Please fill in all fields");
-      return;
-    }
-
-    setLoading(true);
+  const submit = async () => {
     setError("");
-
-    const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
-    const payload = isLogin ? { email, password } : { email, password, name };
-
-    const base = getApiBaseUrl();
+    if (!emailValid) return setError("Enter a valid email address.");
+    if (password.length < 6) return setError("Passwords are at least 6 characters.");
+    setLoading(true);
     try {
-      const res = await fetch(`${base}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const text = await res.text();
-      let data: { error?: string; token?: string } = {};
-      try {
-        data = text ? JSON.parse(text) : {};
-      } catch {
-        throw new Error("Invalid response from server. Is the API running on port 3000?");
-      }
-
-      if (!res.ok) {
-        throw new Error(data.error || "Authentication failed");
-      }
-
-      if (!data.token) {
-        throw new Error("Invalid server response: missing token");
-      }
-
-      setToken(data.token);
-      await initSync();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (message === "Failed to fetch" || message.includes("Network request failed")) {
-        setError(
-          `Cannot reach API at ${base}. Open a second terminal in the project folder and run: npm run api  (then try again; check http://localhost:3000/api/health in the browser)`,
-        );
-      } else {
-        setError(message);
-      }
+      const res = await login(email.trim().toLowerCase(), password, name.trim() || undefined, register);
+      signIn(res.token, res.user.email, res.user.profile?.name ?? (name.trim() || undefined));
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 0
+          ? "Can't reach the server. Start the API with “npm run api” and try again."
+          : e instanceof Error
+            ? e.message
+            : "Sign-in failed.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={s.container}>
-      <View style={s.header}>
-        <Text style={s.title}>FITNESS</Text>
-        <Text style={s.subtitle}>
-          {isLogin ? "Welcome back, athlete." : "Start your journey."}
-        </Text>
-      </View>
-
-      <View style={s.form}>
-        {!isLogin && (
-          <View style={s.inputWrap}>
-            <Text style={s.label}>NAME</Text>
-            <TextInput
-              style={s.input}
-              placeholder="How should we call you?"
-              placeholderTextColor={COLORS.textMuted}
-              value={name}
-              onChangeText={setName}
-            />
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xxl, paddingBottom: insets.bottom + SPACE.xl }]}
+      >
+        <View style={[styles.wrap, isWide && styles.wrapWide]}>
+          <View style={[styles.intro, isWide && { flex: 1 }]}>
+            <Txt variant="hero" style={isWide && { fontSize: 56, lineHeight: 60 }}>
+              Your health,{"\n"}in one place.
+            </Txt>
+            <Txt variant="lead" tone="muted" style={{ marginTop: SPACE.md, maxWidth: 440 }}>
+              Log meals in plain words, track workouts set by set, and see how water, sleep and weight move week to week.
+            </Txt>
+            <View style={styles.areas}>
+              {AREAS.map((a) => (
+                <View key={a.label} style={styles.area}>
+                  <View style={[styles.dot, { backgroundColor: a.color }]} />
+                  <Txt variant="caption" tone="muted">
+                    {a.label}
+                  </Txt>
+                </View>
+              ))}
+            </View>
           </View>
-        )}
 
-        <View style={s.inputWrap}>
-          <Text style={s.label}>EMAIL</Text>
-          <TextInput
-            style={s.input}
-            placeholder="Athlete email"
-            placeholderTextColor={COLORS.textMuted}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
+          <View style={[styles.form, { backgroundColor: c.surface, borderColor: c.hairline }, isWide && { width: 400 }]}>
+            <Segmented
+              value={mode}
+              onChange={(v) => {
+                setMode(v);
+                setError("");
+              }}
+              options={[
+                { value: "signin", label: "Sign in" },
+                { value: "register", label: "Create account" },
+              ]}
+            />
+            {register && (
+              <Field label="Name" value={name} onChangeText={setName} placeholder="What should we call you?" autoComplete="name" textContentType="name" />
+            )}
+            <Field
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
+            <Field
+              ref={passwordRef}
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="At least 6 characters"
+              secureTextEntry
+              autoComplete={register ? "new-password" : "current-password"}
+              textContentType={register ? "newPassword" : "password"}
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+            {error ? (
+              <Txt variant="caption" tone="danger" accessibilityLiveRegion="polite">
+                {error}
+              </Txt>
+            ) : null}
+            <Button label={register ? "Create account" : "Sign in"} onPress={submit} loading={loading} full size="lg" />
+          </View>
         </View>
-
-        <View style={s.inputWrap}>
-          <Text style={s.label}>PASSWORD</Text>
-          <TextInput
-            style={s.input}
-            placeholder="Secure password"
-            placeholderTextColor={COLORS.textMuted}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-        </View>
-
-        {error ? <Text style={s.error}>{error}</Text> : null}
-
-        <TouchableOpacity style={s.btn} onPress={handleSubmit} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color={COLORS.bg} />
-          ) : (
-            <Text style={s.btnTxt}>{isLogin ? "LOG IN" : "CREATE ACCOUNT"}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={s.footerBtn} onPress={() => setIsLogin(!isLogin)}>
-        <Text style={s.footerTxt}>
-          {isLogin ? "Need an account? " : "Already an athlete? "}
-          <Text style={{ color: COLORS.primary, fontWeight: "bold" }}>
-            {isLogin ? "Register" : "Log in"}
-          </Text>
-        </Text>
-      </TouchableOpacity>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
-const s = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.bg,
-    justifyContent: "center",
-    padding: SPACING.xl,
-  },
-  header: { marginBottom: 40, alignItems: "center" },
-  title: {
-    fontSize: 42,
-    fontWeight: "900",
-    color: COLORS.primary,
-    letterSpacing: 2,
-  },
-  subtitle: { fontSize: 16, color: COLORS.subtext, marginTop: 8 },
-  form: { width: "100%" },
-  inputWrap: { marginBottom: 20 },
-  label: {
-    color: COLORS.subtext,
-    fontSize: 12,
-    fontWeight: "800",
-    marginBottom: 8,
-    letterSpacing: 1,
-  },
-  input: {
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    padding: 16,
-    color: COLORS.text,
-    fontSize: 16,
-  },
-  btn: {
-    backgroundColor: COLORS.primary,
-    padding: 16,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
-    marginTop: 10,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  btnTxt: { color: COLORS.bg, fontSize: 16, fontWeight: "900", letterSpacing: 1 },
-  error: { color: COLORS.rose, marginBottom: 15, textAlign: "center", fontWeight: "600" },
-  footerBtn: { marginTop: 30, alignItems: "center" },
-  footerTxt: { color: COLORS.subtext, fontSize: 14 },
+const styles = StyleSheet.create({
+  scroll: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 20 },
+  wrap: { width: "100%", maxWidth: 440, alignSelf: "center", gap: SPACE.xl },
+  wrapWide: { maxWidth: 1000, flexDirection: "row", alignItems: "center", gap: SPACE.xxl },
+  intro: { gap: 0 },
+  areas: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: SPACE.lg },
+  area: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  form: { borderRadius: 18, borderWidth: 1, padding: SPACE.lg, gap: SPACE.md },
 });

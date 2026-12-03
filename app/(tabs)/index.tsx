@@ -1,1551 +1,350 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  Alert,
-  FlatList,
-  Modal,
-  SafeAreaView,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { COLORS, FONT, RADIUS, SHADOW, SPACING } from "../../constants/theme";
-import { useStore } from "../store";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { ComponentProps, useMemo, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 
-// ─────────────────────────────────────────────
-//  Types
-// ─────────────────────────────────────────────
-interface WSet {
-  id: number;
-  reps: string;
-  weight: string;
-}
-interface Exer {
-  id: number;
-  name: string;
-  sets: WSet[];
-}
+import { QuickKind, QuickLog } from "@/components/health/QuickLog";
+import { RingLegend, Rings } from "@/components/health/Rings";
+import { BarChart, Card, Cell, EmptyState, Grid, LineChart, Meter, Screen, SectionTitle, Stat, Txt, Button } from "@/components/ui";
+import { DATA, RADIUS, SPACE } from "@/constants/theme";
+import { useLayout, useTheme } from "@/hooks/use-theme";
+import { formatNumber, greeting, lastNDays, longDate, shortDay, todayKey } from "@/lib/date";
+import { dayRings, ringsClosed } from "@/lib/analytics";
+import { streak } from "@/lib/health";
+import { dayTotals, MEAL_TYPES, useStore } from "@/lib/store";
 
-const PRESETS = [
-  "Bench Press",
-  "Squat",
-  "Deadlift",
-  "Overhead Press",
-  "Barbell Row",
-  "Pull Up",
-  "Dumbbell Curl",
-  "Tricep Pushdown",
-  "Leg Press",
-  "Lat Pulldown",
-  "Cable Fly",
-  "Incline Press",
-  "Romanian Deadlift",
-  "Hip Thrust",
-  "Lunges",
-  "Lateral Raise",
-  "Face Pull",
-  "Chest Dip",
-  "Seated Row",
-  "Shrugs",
-];
+type IconName = ComponentProps<typeof Ionicons>["name"];
 
-// ─────────────────────────────────────────────
-//  Helpers
-// ─────────────────────────────────────────────
-const fmt = (s: number) => {
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  return h > 0
-    ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`
-    : `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-};
-
-// ─────────────────────────────────────────────
-//  Apple-style Activity Ring (SVG)
-// ─────────────────────────────────────────────
-const Ring = ({
-  pct,
-  color,
-  size = 90,
-  stroke = 10,
+function MeterRow({
   label,
   value,
+  target,
   unit,
+  color,
+  format = (n: number) => formatNumber(n),
 }: {
-  pct: number;
-  color: string;
-  size?: number;
-  stroke?: number;
   label: string;
-  value: number | string;
+  value: number;
+  target: number;
   unit: string;
-}) => {
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const dash = Math.min(pct, 1) * circ;
-  const gap = circ - dash;
-  const cx = size / 2;
-
-  // Use inline SVG via dangerouslySetInnerHTML on web
-  const svgHtml = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}22" stroke-width="${stroke}"/>
-    <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
-      stroke-dasharray="${dash} ${gap}" stroke-linecap="round"
-      transform="rotate(-90 ${cx} ${cx})"/>
-  </svg>`;
-
+  color: string;
+  format?: (n: number) => string;
+}) {
   return (
-    <View style={{ alignItems: "center", gap: 6 }}>
-      <View
-        style={{
-          width: size,
-          height: size,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {/* SVG ring rendered via dangerouslySetInnerHTML */}
-        <View
-          style={{ position: "absolute", width: size, height: size }}
-          // @ts-ignore — web only
-          dangerouslySetInnerHTML={{ __html: svgHtml }}
-        />
-        <View style={{ alignItems: "center" }}>
-          <Text
-            style={{
-              color,
-              fontSize: 14,
-              fontWeight: FONT.black,
-              lineHeight: 16,
-            }}
-          >
-            {typeof value === "number" ? value.toLocaleString() : value}
-          </Text>
-          <Text
-            style={{
-              color: COLORS.subtext,
-              fontSize: 8,
-              fontWeight: FONT.bold,
-              letterSpacing: 0.5,
-            }}
-          >
-            {unit}
-          </Text>
+    <View style={{ gap: 8 }}>
+      <View style={styles.meterHead}>
+        <View style={styles.meterLabel}>
+          <View style={[styles.dot, { backgroundColor: color }]} />
+          <Txt variant="bodyStrong" tone="onTile">
+            {label}
+          </Txt>
         </View>
+        <Txt variant="caption" tone="onTileMuted" num>
+          <Txt variant="captionStrong" tone="onTile" num>
+            {format(value)}
+          </Txt>{" "}
+          / {format(target)} {unit}
+        </Txt>
       </View>
-      <Text
-        style={{
-          color: COLORS.subtext,
-          fontSize: 9,
-          fontWeight: FONT.black,
-          letterSpacing: 1,
-        }}
-      >
-        {label}
-      </Text>
+      <Meter value={value} max={target} color={color} onTile height={12} />
     </View>
-  );
-};
-
-// ─────────────────────────────────────────────
-//  Rest Timer Modal
-// ─────────────────────────────────────────────
-const RestTimer = ({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-}) => {
-  const [secs, setSecs] = useState(90);
-  const [running, setRunning] = useState(false);
-  const [left, setLeft] = useState(90);
-  const iv = useRef<any>(null);
-
-  useEffect(() => {
-    if (visible) {
-      setLeft(secs);
-      setRunning(false);
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (running) {
-      iv.current = setInterval(() => {
-        setLeft((p) => {
-          if (p <= 1) {
-            clearInterval(iv.current);
-            setRunning(false);
-            return 0;
-          }
-          return p - 1;
-        });
-      }, 1000);
-    } else {
-      clearInterval(iv.current);
-    }
-    return () => clearInterval(iv.current);
-  }, [running]);
-
-  const pct = left / secs;
-  const OPTIONS = [30, 60, 90, 120, 180];
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={rt.overlay}>
-        <View style={rt.sheet}>
-          <Text style={rt.title}>⏱ Rest Timer</Text>
-
-          {/* Big ring */}
-          <View style={rt.ringWrap}>
-            <View
-              style={[
-                rt.ringOuter,
-                { borderColor: left === 0 ? COLORS.accent : COLORS.primary },
-              ]}
-            >
-              <Text
-                style={[
-                  rt.ringNum,
-                  { color: left === 0 ? COLORS.accent : COLORS.primary },
-                ]}
-              >
-                {fmt(left)}
-              </Text>
-              <Text style={rt.ringSub}>
-                {left === 0 ? "DONE!" : "remaining"}
-              </Text>
-            </View>
-          </View>
-
-          {/* Preset buttons */}
-          <View style={rt.presets}>
-            {OPTIONS.map((o) => (
-              <TouchableOpacity
-                key={o}
-                style={[rt.preset, secs === o && rt.presetActive]}
-                onPress={() => {
-                  setSecs(o);
-                  setLeft(o);
-                  setRunning(false);
-                }}
-              >
-                <Text style={[rt.presetTxt, secs === o && rt.presetTxtActive]}>
-                  {o}s
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Controls */}
-          <View style={rt.controls}>
-            <TouchableOpacity
-              style={rt.ctrlBtn}
-              onPress={() => {
-                setLeft(secs);
-                setRunning(false);
-              }}
-            >
-              <Text style={rt.ctrlTxt}>↺ Reset</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[rt.ctrlBtn, rt.ctrlPrimary]}
-              onPress={() => setRunning((r) => !r)}
-            >
-              <Text style={rt.ctrlPrimaryTxt}>
-                {running ? "⏸ Pause" : "▶ Start"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <TouchableOpacity style={rt.closeBtn} onPress={onClose}>
-            <Text style={rt.closeTxt}>Done</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-};
-
-const rt = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.8)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: SPACING.lg,
-  },
-  sheet: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    width: "100%",
-    maxWidth: 360,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: "center",
-    ...SHADOW.card,
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: FONT.xl,
-    fontWeight: FONT.black,
-    marginBottom: SPACING.lg,
-  },
-  ringWrap: { marginBottom: SPACING.lg },
-  ringOuter: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderWidth: 6,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: COLORS.surface,
-  },
-  ringNum: { fontSize: 40, fontWeight: FONT.black, letterSpacing: -1 },
-  ringSub: {
-    color: COLORS.subtext,
-    fontSize: FONT.xs,
-    fontWeight: FONT.bold,
-    letterSpacing: 1,
-  },
-  presets: { flexDirection: "row", gap: SPACING.sm, marginBottom: SPACING.lg },
-  preset: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: RADIUS.pill,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  presetActive: {
-    backgroundColor: COLORS.primaryDim,
-    borderColor: COLORS.primary + "60",
-  },
-  presetTxt: {
-    color: COLORS.subtext,
-    fontSize: FONT.xs,
-    fontWeight: FONT.bold,
-  },
-  presetTxtActive: { color: COLORS.primary },
-  controls: {
-    flexDirection: "row",
-    gap: SPACING.md,
-    marginBottom: SPACING.md,
-    width: "100%",
-  },
-  ctrlBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  ctrlPrimary: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  ctrlTxt: { color: COLORS.subtext, fontSize: FONT.md, fontWeight: FONT.bold },
-  ctrlPrimaryTxt: { color: "#fff", fontSize: FONT.md, fontWeight: FONT.black },
-  closeBtn: {
-    width: "100%",
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  closeTxt: { color: COLORS.subtext, fontSize: FONT.sm, fontWeight: FONT.bold },
-});
-
-// ─────────────────────────────────────────────
-//  Exercise Picker
-// ─────────────────────────────────────────────
-const Picker = ({
-  visible,
-  onSelect,
-  onClose,
-}: {
-  visible: boolean;
-  onSelect: (n: string) => void;
-  onClose: () => void;
-}) => {
-  const [q, setQ] = useState("");
-  const list = PRESETS.filter((p) => p.toLowerCase().includes(q.toLowerCase()));
-  const isCustom =
-    q.length > 0 && !PRESETS.some((p) => p.toLowerCase() === q.toLowerCase());
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <View style={pk.overlay}>
-        <View style={pk.sheet}>
-          <View style={pk.handle} />
-          <Text style={pk.title}>Add Exercise</Text>
-          <View style={pk.search}>
-            <Text style={pk.searchIco}>🔍</Text>
-            <TextInput
-              value={q}
-              onChangeText={setQ}
-              placeholder="Search or type name..."
-              placeholderTextColor={COLORS.subtext}
-              autoFocus
-              style={[pk.searchIn, { outlineStyle: "none" } as any]}
-            />
-          </View>
-          {isCustom && (
-            <TouchableOpacity
-              style={pk.custom}
-              onPress={() => {
-                onSelect(q);
-                setQ("");
-              }}
-            >
-              <Text style={pk.customIco}>＋</Text>
-              <Text style={pk.customTxt}>{`Add "${q}"`}</Text>
-            </TouchableOpacity>
-          )}
-          <FlatList
-            data={list}
-            keyExtractor={(i) => i}
-            style={{ maxHeight: 320 }}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={pk.row}
-                onPress={() => {
-                  onSelect(item);
-                  setQ("");
-                }}
-              >
-                <Text style={pk.rowTxt}>{item}</Text>
-                <Text style={pk.rowArr}>→</Text>
-              </TouchableOpacity>
-            )}
-          />
-          <TouchableOpacity style={pk.close} onPress={onClose}>
-            <Text style={pk.closeTxt}>Cancel</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-};
-const pk = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.75)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    backgroundColor: COLORS.card,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: SPACING.lg,
-    paddingBottom: 40,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.border,
-    alignSelf: "center",
-    marginBottom: SPACING.md,
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: FONT.xl,
-    fontWeight: FONT.black,
-    marginBottom: SPACING.md,
-  },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: SPACING.md,
-    marginBottom: SPACING.sm,
-    gap: 8,
-  },
-  searchIco: { fontSize: 14 },
-  searchIn: {
-    flex: 1,
-    color: COLORS.text,
-    fontSize: FONT.md,
-    paddingVertical: 12,
-  },
-  custom: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: COLORS.primaryDim,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.primary + "40",
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  customIco: {
-    color: COLORS.primary,
-    fontSize: FONT.lg,
-    fontWeight: FONT.black,
-  },
-  customTxt: {
-    color: COLORS.primary,
-    fontSize: FONT.md,
-    fontWeight: FONT.bold,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  rowTxt: { color: COLORS.text, fontSize: FONT.md, fontWeight: FONT.medium },
-  rowArr: { color: COLORS.subtext, fontSize: FONT.md },
-  close: {
-    marginTop: SPACING.md,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  closeTxt: { color: COLORS.subtext, fontSize: FONT.md, fontWeight: FONT.bold },
-});
-
-// ─────────────────────────────────────────────
-//  Set Row
-// ─────────────────────────────────────────────
-const SetRow = ({
-  set,
-  index,
-  onUpdate,
-}: {
-  set: WSet;
-  index: number;
-  onUpdate: (f: string, v: string) => void;
-}) => {
-  const vol =
-    (parseInt(set.reps || "0") || 0) * (parseFloat(set.weight || "0") || 0);
-  const ok = set.reps !== "" && set.weight !== "";
-  return (
-    <View style={sr.wrap}>
-      <View style={[sr.badge, ok && sr.badgeOn]}>
-        <Text style={[sr.badgeTxt, ok && sr.badgeTxtOn]}>{index + 1}</Text>
-      </View>
-      <View style={sr.inputs}>
-        <View style={sr.cell}>
-          <Text style={sr.lbl}>REPS</Text>
-          <TextInput
-            value={set.reps}
-            onChangeText={(v) => onUpdate("reps", v)}
-            placeholder="0"
-            placeholderTextColor={COLORS.subtext}
-            keyboardType="numeric"
-            style={[sr.inp, { outlineStyle: "none" }] as any}
-            textAlign="center"
-          />
-        </View>
-        <View style={sr.div} />
-        <View style={sr.cell}>
-          <Text style={sr.lbl}>KG</Text>
-          <TextInput
-            value={set.weight}
-            onChangeText={(v) => onUpdate("weight", v)}
-            placeholder="0"
-            placeholderTextColor={COLORS.subtext}
-            keyboardType="numeric"
-            style={[sr.inp, { outlineStyle: "none" }] as any}
-            textAlign="center"
-          />
-        </View>
-      </View>
-      <View style={[sr.vol, ok && sr.volOn]}>
-        <Text style={[sr.volN, ok && sr.volNOn]}>{vol > 0 ? vol : "—"}</Text>
-        <Text style={sr.volL}>kg</Text>
-      </View>
-    </View>
-  );
-};
-const sr = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    marginBottom: SPACING.sm,
-    padding: SPACING.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: SPACING.sm,
-  },
-  badge: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeOn: {
-    backgroundColor: COLORS.primaryDim,
-    borderColor: COLORS.primary + "60",
-  },
-  badgeTxt: { color: COLORS.subtext, fontSize: FONT.sm, fontWeight: FONT.bold },
-  badgeTxtOn: { color: COLORS.primary },
-  inputs: {
-    flex: 1,
-    flexDirection: "row",
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.sm,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  cell: { flex: 1, alignItems: "center", paddingVertical: 10 },
-  lbl: {
-    color: COLORS.subtext,
-    fontSize: 9,
-    fontWeight: FONT.black,
-    letterSpacing: 1.2,
-    marginBottom: 4,
-  },
-  inp: {
-    color: COLORS.text,
-    fontSize: FONT.lg,
-    fontWeight: FONT.black,
-    width: "100%",
-    padding: 0,
-  },
-  div: { width: 1, backgroundColor: COLORS.border, marginVertical: 8 },
-  vol: {
-    alignItems: "center",
-    minWidth: 52,
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.sm,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  volOn: {
-    backgroundColor: COLORS.accentDim,
-    borderColor: COLORS.accent + "50",
-  },
-  volN: { color: COLORS.subtext, fontSize: FONT.md, fontWeight: FONT.black },
-  volNOn: { color: COLORS.accent },
-  volL: {
-    color: COLORS.subtext,
-    fontSize: 9,
-    fontWeight: FONT.bold,
-    letterSpacing: 0.8,
-  },
-});
-
-// ─────────────────────────────────────────────
-//  Exercise Card
-// ─────────────────────────────────────────────
-const ExCard = ({
-  ex,
-  onUpdateSet,
-  onAddSet,
-  onRemove,
-  canRemove,
-}: {
-  ex: Exer;
-  onUpdateSet: (si: number, f: string, v: string) => void;
-  onAddSet: () => void;
-  onRemove: () => void;
-  canRemove: boolean;
-}) => {
-  const vol = ex.sets.reduce(
-    (a, s) =>
-      a + (parseInt(s.reps || "0") || 0) * (parseFloat(s.weight || "0") || 0),
-    0,
-  );
-  const done = ex.sets.filter((s) => s.reps !== "" && s.weight !== "").length;
-  return (
-    <View style={ec.wrap}>
-      <View style={ec.hdr}>
-        <View style={{ flex: 1 }}>
-          <Text style={ec.name}>{ex.name}</Text>
-          <Text style={ec.meta}>
-            {done} set{done !== 1 ? "s" : ""} · {vol}kg volume
-          </Text>
-        </View>
-        {canRemove && (
-          <TouchableOpacity onPress={onRemove} style={ec.del}>
-            <Text style={ec.delTxt}>✕</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-      <View style={ec.cols}>
-        <Text style={[ec.col, { width: 40 }]}>#</Text>
-        <Text style={[ec.col, { flex: 1, textAlign: "center" }]}>
-          REPS · WEIGHT
-        </Text>
-        <Text style={[ec.col, { width: 60, textAlign: "center" }]}>VOL</Text>
-      </View>
-      {ex.sets.map((s, i) => (
-        <SetRow
-          key={s.id}
-          set={s}
-          index={i}
-          onUpdate={(f, v) => onUpdateSet(i, f, v)}
-        />
-      ))}
-      <TouchableOpacity onPress={onAddSet} style={ec.add}>
-        <Text style={ec.addIco}>＋</Text>
-        <Text style={ec.addTxt}>Add Set</Text>
-      </TouchableOpacity>
-    </View>
-  );
-};
-const ec = StyleSheet.create({
-  wrap: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOW.card,
-  },
-  hdr: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: SPACING.sm,
-  },
-  name: { color: COLORS.text, fontSize: FONT.lg, fontWeight: FONT.black },
-  meta: { color: COLORS.subtext, fontSize: FONT.xs, marginTop: 2 },
-  del: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.roseDim,
-    borderWidth: 1,
-    borderColor: COLORS.rose + "40",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  delTxt: { color: COLORS.rose, fontSize: 11, fontWeight: FONT.black },
-  cols: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: SPACING.xs,
-    marginBottom: SPACING.sm,
-    gap: SPACING.sm,
-  },
-  col: {
-    color: COLORS.subtext,
-    fontSize: 9,
-    fontWeight: FONT.black,
-    letterSpacing: 1.2,
-  },
-  add: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: SPACING.xs,
-    paddingVertical: SPACING.md,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderStyle: "dashed" as any,
-    borderColor: COLORS.primary + "50",
-  },
-  addIco: { color: COLORS.primary, fontSize: FONT.lg, fontWeight: FONT.black },
-  addTxt: { color: COLORS.primary, fontSize: FONT.md, fontWeight: FONT.bold },
-});
-
-// ─────────────────────────────────────────────
-//  MAIN SCREEN
-// ─────────────────────────────────────────────
-export default function Home() {
-  const [exercises, setExercises] = useState<Exer[]>([
-    { id: 1, name: "Bench Press", sets: [{ id: 1, reps: "10", weight: "60" }] },
-  ]);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [restOpen, setRestOpen] = useState(false);
-  const [workoutActive, setWorkoutActive] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const timerRef = useRef<any>(null);
-
-  // Store — only primitive selectors, NO array selectors
-  const setTotalVolume = useStore((s: any) => s.setTotalVolume);
-  const logToday = useStore((s: any) => s.logToday);
-  const setStepsStore = useStore((s: any) => s.setSteps);
-  const setCalsStore = useStore((s: any) => s.setCalories);
-  const setProtStore = useStore((s: any) => s.setProtein);
-  const profile = useStore((s: any) => s.profile);
-  const aiTargets = useStore((s: any) => s.aiTargets);
-  const storeCals = useStore((s: any) => s.calories);
-  const storeProts = useStore((s: any) => s.protein);
-  const storeSteps = useStore((s: any) => s.steps);
-  // Select only the length and last entry volume — both are primitives
-  const logLength = useStore((s: any) => s.dailyLog?.length ?? 0);
-  const lastLogVol = useStore(
-    (s: any) => s.dailyLog?.[s.dailyLog.length - 1]?.volume ?? 0,
-  );
-
-  const [calsVal, setCalsVal] = useState(
-    storeCals > 0 ? String(storeCals) : "",
-  );
-  const [protVal, setProtVal] = useState(
-    storeProts > 0 ? String(storeProts) : "",
-  );
-  const [stepsVal, setStepsVal] = useState(
-    storeSteps > 0 ? String(storeSteps) : "",
-  );
-
-  // TDEE
-  const w = profile?.weight ?? 82;
-  const h = profile?.height ?? 187;
-  const age = profile?.age ?? 25;
-  const act = profile?.activityLevel ?? 1.55;
-  const tdee = Math.round((10 * w + 6.25 * h - 5 * age + 5) * act);
-
-  // Targets
-  const kcalTarget = aiTargets?.kcal ?? tdee;
-  const protTarget = aiTargets?.protein ?? Math.round(w * 1.8);
-  const stepsTarget = aiTargets?.steps ?? 10000;
-
-  const cals = parseInt(calsVal) || 0;
-  const prot = parseInt(protVal) || 0;
-  const steps = parseInt(stepsVal) || 0;
-
-  // Streak — computed once from stable primitives, no array in deps
-  const streak = useMemo(() => {
-    // Access store directly — not as a hook, just a one-time read for memo
-    const log = useStore.getState?.()?.dailyLog;
-    if (!Array.isArray(log)) return 0;
-    const rev = [...log].slice(-14).reverse();
-    let c = 0;
-    for (const d of rev) {
-      if ((d.volume ?? 0) > 0 || (d.steps ?? 0) > 3000) c++;
-      else break;
-    }
-    return c;
-  }, [logLength, lastLogVol]); // only re-runs when log grows or last entry changes
-
-  // Volume
-  const totalVolume = exercises.reduce(
-    (t, ex) =>
-      t +
-      ex.sets.reduce(
-        (a, s) =>
-          a +
-          (parseInt(s.reps || "0") || 0) * (parseFloat(s.weight || "0") || 0),
-        0,
-      ),
-    0,
-  );
-  const totalSets = exercises.reduce(
-    (t, ex) =>
-      t + ex.sets.filter((s) => s.reps !== "" && s.weight !== "").length,
-    0,
-  );
-
-  // ── Workout Timer (Manual) ─────────────────
-
-  const stopTimer = useCallback(() => {
-    clearInterval(timerRef.current);
-    timerRef.current = null;
-  }, []);
-
-  const toggleTimer = useCallback(() => {
-    if (workoutActive) {
-      stopTimer();
-      setWorkoutActive(false);
-    } else {
-      setWorkoutActive(true);
-      timerRef.current = setInterval(() => setElapsed((p) => p + 1), 1000);
-    }
-  }, [workoutActive]);
-
-  const resetTimer = useCallback(() => {
-    stopTimer();
-    setWorkoutActive(false);
-    setElapsed(0);
-  }, []);
-
-  // Cleanup on unmount
-  useEffect(() => () => stopTimer(), []);
-
-  // ── Handlers ──────────────────────────────
-  const addExercise = (name: string) => {
-    setExercises((p) => [
-      ...p,
-      {
-        id: Date.now(),
-        name,
-        sets: [{ id: Date.now() + 1, reps: "", weight: "" }],
-      },
-    ]);
-    setPickerOpen(false);
-  };
-  const removeExercise = (id: number) =>
-    setExercises((p) => p.filter((e) => e.id !== id));
-  const addSet = (id: number) =>
-    setExercises((p) =>
-      p.map((e) =>
-        e.id === id
-          ? {
-              ...e,
-              sets: [...e.sets, { id: Date.now(), reps: "", weight: "" }],
-            }
-          : e,
-      ),
-    );
-  const updateSet = (exId: number, si: number, f: string, v: string) =>
-    setExercises((p) =>
-      p.map((e) => {
-        if (e.id !== exId) return e;
-        const sets = [...e.sets];
-        (sets[si] as any)[f] = v;
-        return { ...e, sets };
-      }),
-    );
-
-  const finishWorkout = () => {
-    if (totalVolume === 0) {
-      Alert.alert("No Data", "Complete at least one set first.");
-      return;
-    }
-    stopTimer();
-    setWorkoutActive(false);
-
-    // Sync everything to store
-    setTotalVolume(totalVolume);
-    const todayCals = parseInt(calsVal) || 0;
-    const todayProt = parseInt(protVal) || 0;
-    const todaySteps = parseInt(stepsVal) || 0;
-    setCalsStore(todayCals);
-    setProtStore(todayProt);
-    setStepsStore(todaySteps);
-
-    logToday({
-      volume: totalVolume,
-      sets: totalSets,
-      duration: elapsed,
-      calories: todayCals,
-      protein: todayProt,
-      steps: todaySteps,
-    });
-
-    Alert.alert(
-      "🔥 Workout Complete!",
-      `${exercises.length} exercise${exercises.length !== 1 ? "s" : ""}\n${totalSets} sets · ${totalVolume}kg · ${fmt(elapsed)}\n✅ Synced to AI Coach & Calendar`,
-      [
-        {
-          text: "Let's go!",
-          onPress: () => {
-            setElapsed(0);
-            setExercises([
-              {
-                id: Date.now(),
-                name: "Bench Press",
-                sets: [{ id: Date.now() + 1, reps: "", weight: "" }],
-              },
-            ]);
-          },
-        },
-      ],
-    );
-  };
-
-  return (
-    <SafeAreaView style={s.container}>
-      <StatusBar barStyle="light-content" />
-      <ScrollView
-        contentContainerStyle={s.content}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* ── Header ── */}
-        <View style={s.header}>
-          <View>
-            <Text style={s.greeting}>Good Morning 👋</Text>
-            <Text style={s.name}>{profile?.name ?? "Athlete"}</Text>
-          </View>
-          <View
-            style={{
-              flexDirection: "row",
-              gap: SPACING.sm,
-              alignItems: "center",
-            }}
-          >
-            {/* Timer badge */}
-            {workoutActive && (
-              <View style={s.timerBadge}>
-                <Text style={s.timerDot}>●</Text>
-                <Text style={s.timerTxt}>{fmt(elapsed)}</Text>
-              </View>
-            )}
-            <View style={s.streakBadge}>
-              <Text style={s.streakFire}>🔥</Text>
-              <Text style={s.streakNum}>{streak}</Text>
-              <Text style={s.streakLbl}>day{streak !== 1 ? "s" : ""}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ── AI Targets banner ── */}
-        {aiTargets && (
-          <View style={s.targetBanner}>
-            <Text style={s.targetIco}>✦</Text>
-            <Text style={s.targetTxt}>
-              AI targets active · {aiTargets.kcal} kcal · {aiTargets.protein}g
-              protein · {aiTargets.steps.toLocaleString()} steps
-            </Text>
-          </View>
-        )}
-        {!aiTargets && (
-          <View
-            style={[
-              s.targetBanner,
-              {
-                borderColor: COLORS.amber + "40",
-                backgroundColor: COLORS.amberDim,
-              },
-            ]}
-          >
-            <Text style={s.targetIco}>⚡</Text>
-            <Text style={[s.targetTxt, { color: COLORS.amber }]}>
-              Set your goal in Stats tab to get AI targets
-            </Text>
-          </View>
-        )}
-
-        {/* ── Activity Rings ── */}
-        <View style={s.card}>
-          <Text style={s.cardLabel}>{`TODAY'S ACTIVITY`}</Text>
-          <View style={s.rings}>
-            <Ring
-              pct={cals / kcalTarget}
-              color={COLORS.amber}
-              label="CALORIES"
-              value={cals}
-              unit="kcal"
-              size={90}
-            />
-            <Ring
-              pct={prot / protTarget}
-              color={COLORS.accent}
-              label="PROTEIN"
-              value={prot}
-              unit="g"
-              size={90}
-            />
-            <Ring
-              pct={steps / stepsTarget}
-              color={COLORS.primary}
-              label="STEPS"
-              value={steps}
-              unit="steps"
-              size={90}
-            />
-          </View>
-        </View>
-
-        {/* ── Log Inputs ── */}
-        <Text style={s.hint}>{`Tap to log today's stats`}</Text>
-        <View style={s.statsRow}>
-          {[
-            {
-              lbl: "STEPS",
-              val: stepsVal,
-              set: (v: string) => {
-                setStepsVal(v);
-                setStepsStore(parseInt(v) || 0);
-              },
-              color: COLORS.primary,
-            },
-            {
-              lbl: "CALORIES",
-              val: calsVal,
-              set: (v: string) => {
-                setCalsVal(v);
-                setCalsStore(parseInt(v) || 0);
-              },
-              color: COLORS.amber,
-            },
-            {
-              lbl: "PROTEIN g",
-              val: protVal,
-              set: (v: string) => {
-                setProtVal(v);
-                setProtStore(parseInt(v) || 0);
-              },
-              color: COLORS.accent,
-            },
-          ].map((inp) => (
-            <View
-              key={inp.lbl}
-              style={[s.statCell, { borderColor: inp.color + "40" }]}
-            >
-              <TextInput
-                value={inp.val}
-                onChangeText={inp.set}
-                placeholder="0"
-                placeholderTextColor={COLORS.subtext}
-                keyboardType="numeric"
-                textAlign="center"
-                maxLength={6}
-                style={
-                  [
-                    s.statInput,
-                    { color: inp.color },
-                    { outlineStyle: "none" },
-                  ] as any
-                }
-              />
-              <Text style={s.statLbl}>{inp.lbl}</Text>
-              <View style={s.statBarBg}>
-                <View
-                  style={[
-                    s.statBarFill,
-                    {
-                      width: `${Math.min(
-                        ((parseInt(inp.val) || 0) /
-                          (inp.lbl === "STEPS"
-                            ? stepsTarget
-                            : inp.lbl === "CALORIES"
-                              ? kcalTarget
-                              : protTarget)) *
-                          100,
-                        100,
-                      )}%` as any,
-                      backgroundColor: inp.color,
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
-        </View>
-
-        {/* ── Volume Hero ── */}
-        <View style={[s.card, s.heroCard]}>
-          <View style={s.heroRow}>
-            <View>
-              <Text style={s.cardLabel}>SESSION VOLUME</Text>
-              <Text style={s.heroNum}>{totalVolume.toLocaleString()}</Text>
-              <Text style={s.heroSub}>kilograms lifted</Text>
-            </View>
-            <View style={{ alignItems: "center" }}>
-              <Text style={s.heroSets}>{totalSets}</Text>
-              <Text style={s.heroSetsLbl}>sets{"\n"}done</Text>
-            </View>
-          </View>
-
-          {/* ── Manual Timer Controls ── */}
-          <View style={s.timerRow}>
-            <Text style={s.timerRowIco}>⏱</Text>
-            <Text
-              style={[s.timerRowTxt, workoutActive && { color: COLORS.rose }]}
-            >
-              {fmt(elapsed)}
-            </Text>
-            <View style={{ flexDirection: "row", gap: SPACING.sm }}>
-              <TouchableOpacity
-                style={[
-                  s.timerCtrl,
-                  {
-                    backgroundColor: workoutActive
-                      ? COLORS.roseDim
-                      : COLORS.accentDim,
-                    borderColor: workoutActive
-                      ? COLORS.rose + "50"
-                      : COLORS.accent + "50",
-                  },
-                ]}
-                onPress={toggleTimer}
-              >
-                <Text
-                  style={[
-                    s.timerCtrlTxt,
-                    { color: workoutActive ? COLORS.rose : COLORS.accent },
-                  ]}
-                >
-                  {workoutActive
-                    ? "⏸ Pause"
-                    : elapsed > 0
-                      ? "▶ Resume"
-                      : "▶ Start"}
-                </Text>
-              </TouchableOpacity>
-              {elapsed > 0 && (
-                <TouchableOpacity
-                  style={[
-                    s.timerCtrl,
-                    {
-                      backgroundColor: COLORS.surface,
-                      borderColor: COLORS.border,
-                    },
-                  ]}
-                  onPress={resetTimer}
-                >
-                  <Text style={[s.timerCtrlTxt, { color: COLORS.subtext }]}>
-                    ↺
-                  </Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={s.restBtn}
-                onPress={() => setRestOpen(true)}
-              >
-                <Text style={s.restBtnTxt}>Rest</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-          <View style={s.glow} />
-        </View>
-
-        {/* ── Exercises ── */}
-        <View style={s.exHdr}>
-          <Text style={s.exTitle}>
-            {exercises.length} Exercise{exercises.length !== 1 ? "s" : ""}
-          </Text>
-          <TouchableOpacity
-            style={s.addExBtn}
-            onPress={() => setPickerOpen(true)}
-          >
-            <Text style={s.addExIco}>＋</Text>
-            <Text style={s.addExTxt}>Add Exercise</Text>
-          </TouchableOpacity>
-        </View>
-
-        {exercises.map((ex) => (
-          <ExCard
-            key={ex.id}
-            ex={ex}
-            onUpdateSet={(si, f, v) => updateSet(ex.id, si, f, v)}
-            onAddSet={() => addSet(ex.id)}
-            onRemove={() => removeExercise(ex.id)}
-            canRemove={exercises.length > 1}
-          />
-        ))}
-
-        {/* ── Finish ── */}
-        <TouchableOpacity
-          style={[s.finishBtn, totalVolume === 0 && s.disabled]}
-          onPress={finishWorkout}
-          activeOpacity={0.85}
-        >
-          <Text style={{ fontSize: 18 }}>⚡</Text>
-          <Text style={s.finishTxt}>Finish Workout</Text>
-          {workoutActive && <Text style={s.finishTime}>{fmt(elapsed)}</Text>}
-        </TouchableOpacity>
-
-        <View style={{ height: 100 }} />
-      </ScrollView>
-
-      <Picker
-        visible={pickerOpen}
-        onSelect={addExercise}
-        onClose={() => setPickerOpen(false)}
-      />
-      <RestTimer visible={restOpen} onClose={() => setRestOpen(false)} />
-    </SafeAreaView>
   );
 }
 
-// ─────────────────────────────────────────────
-//  Styles
-// ─────────────────────────────────────────────
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: SPACING.lg, paddingTop: SPACING.md },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: SPACING.md,
-  },
-  greeting: {
-    color: COLORS.subtext,
-    fontSize: FONT.sm,
-    fontWeight: FONT.semibold,
-    letterSpacing: 0.5,
-  },
-  name: {
-    color: COLORS.text,
-    fontSize: FONT.xxl,
-    fontWeight: FONT.black,
-    marginTop: 2,
-  },
-  timerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: COLORS.roseDim,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: COLORS.rose + "50",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  timerDot: { color: COLORS.rose, fontSize: 8 },
-  timerTxt: { color: COLORS.rose, fontSize: FONT.sm, fontWeight: FONT.black },
-  streakBadge: {
-    backgroundColor: COLORS.amberDim,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.amber + "40",
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    alignItems: "center",
-  },
-  streakFire: { fontSize: 16 },
-  streakNum: {
-    color: COLORS.amber,
-    fontSize: FONT.xl,
-    fontWeight: FONT.black,
-    lineHeight: 26,
-  },
-  streakLbl: {
-    color: COLORS.amber + "99",
-    fontSize: FONT.xs,
-    fontWeight: FONT.bold,
-  },
-  targetBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: COLORS.violetDim,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.violet + "40",
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-  },
-  targetIco: { color: COLORS.violet, fontSize: 14 },
-  targetTxt: {
-    color: COLORS.violet,
-    fontSize: FONT.xs,
-    fontWeight: FONT.semibold,
-    flex: 1,
-    flexWrap: "wrap",
-  },
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...SHADOW.card,
-  },
-  cardLabel: {
-    color: COLORS.subtext,
-    fontSize: 10,
-    fontWeight: FONT.black,
-    letterSpacing: 1.5,
-    marginBottom: SPACING.sm,
-  },
-  rings: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: SPACING.sm,
-  },
-  hint: {
-    color: COLORS.subtext,
-    fontSize: FONT.xs,
-    fontWeight: FONT.medium,
-    marginBottom: SPACING.sm,
-    letterSpacing: 0.3,
-  },
-  statsRow: { flexDirection: "row", gap: SPACING.sm, marginBottom: SPACING.md },
-  statCell: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: 4,
-    alignItems: "center",
-    minHeight: 80,
-  },
-  statInput: {
-    fontSize: FONT.xl,
-    fontWeight: FONT.black,
-    letterSpacing: -0.5,
-    width: "100%",
-    padding: 4,
-    textAlign: "center",
-  },
-  statLbl: {
-    color: COLORS.subtext,
-    fontSize: 9,
-    fontWeight: FONT.medium,
-    letterSpacing: 0.8,
-    marginTop: 2,
-  },
-  statBarBg: {
-    width: "80%",
-    height: 3,
-    backgroundColor: COLORS.border,
-    borderRadius: 2,
-    marginTop: 4,
-    overflow: "hidden",
-  },
-  statBarFill: { height: "100%" as any, borderRadius: 2 },
-  heroCard: {
-    overflow: "hidden",
-    borderColor: COLORS.primary + "30",
-    ...SHADOW.primary,
-  },
-  heroRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-  heroNum: {
-    color: COLORS.text,
-    fontSize: 56,
-    fontWeight: FONT.black,
-    letterSpacing: -2,
-    lineHeight: 56,
-  },
-  heroSub: {
-    color: COLORS.subtext,
-    fontSize: FONT.sm,
-    fontWeight: FONT.medium,
-    marginTop: 4,
-  },
-  heroSets: {
-    color: COLORS.primary,
-    fontSize: 36,
-    fontWeight: FONT.black,
-    lineHeight: 40,
-  },
-  heroSetsLbl: {
-    color: COLORS.subtext,
-    fontSize: FONT.xs,
-    fontWeight: FONT.bold,
-    textAlign: "center",
-    lineHeight: 15,
-  },
-  timerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.sm,
-    marginTop: SPACING.md,
-    paddingTop: SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  timerRowIco: { fontSize: 14 },
-  timerRowTxt: {
-    color: COLORS.subtext,
-    fontSize: FONT.md,
-    fontWeight: FONT.black,
-    flex: 1,
-  },
-  timerCtrl: {
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  timerCtrlTxt: { fontSize: FONT.xs, fontWeight: FONT.black },
-  restBtn: {
-    backgroundColor: COLORS.primaryDim,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: COLORS.primary + "50",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  restBtnTxt: {
-    color: COLORS.primary,
-    fontSize: FONT.xs,
-    fontWeight: FONT.black,
-  },
-  glow: {
-    position: "absolute",
-    bottom: -30,
-    left: -30,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: COLORS.primaryGlow,
-  },
-  exHdr: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: SPACING.sm,
-  },
-  exTitle: { color: COLORS.text, fontSize: FONT.lg, fontWeight: FONT.black },
-  addExBtn: {
+function QuickAction({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.quick,
+        { backgroundColor: c.surface, borderColor: c.hairline },
+        pressed && { transform: [{ scale: 0.95 }] },
+      ]}
+    >
+      <Ionicons name={icon} size={18} color={c.primary} />
+      <Txt variant="caption" tone="primary">
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+export default function Today() {
+  const { c } = useTheme();
+  const { isWide, width } = useLayout();
+  const today = todayKey();
+
+  const name = useStore((s) => s.profile.name);
+  const targets = useStore((s) => s.targets);
+  const meals = useStore((s) => s.meals);
+  const days = useStore((s) => s.days);
+  const workouts = useStore((s) => s.workouts);
+  const weights = useStore((s) => s.weights);
+  const goalWeight = useStore((s) => s.profile.goalWeight);
+  const activeWorkout = useStore((s) => s.activeWorkout);
+  const addWater = useStore((s) => s.addWater);
+
+  const [quick, setQuick] = useState<QuickKind | null>(null);
+
+  const todayMeals = useMemo(() => meals.filter((m) => m.date === today), [meals, today]);
+  const totals = useMemo(() => dayTotals(todayMeals), [todayMeals]);
+  const day = days[today] ?? {};
+  const remaining = targets.kcal - totals.kcal;
+
+  const logs = { meals, days, workouts, weights, targets };
+  const rings = dayRings(today, logs);
+  const closed = ringsClosed(rings);
+  const ringsHeadline = closed === 3 ? "All rings closed today" : closed > 0 ? `${closed} of 3 rings closed` : "Today’s rings";
+
+  const week = lastNDays(7);
+  const weekWorkouts = useMemo(() => workouts.filter((w) => week.includes(w.date)), [workouts, week]);
+  const volumeByDay = week.map((k) => ({
+    key: k,
+    label: shortDay(k),
+    value: weekWorkouts.filter((w) => w.date === k).reduce((a, w) => a + w.volume, 0),
+  }));
+  const sleepByDay = week.map((k) => ({ key: k, label: shortDay(k), value: days[k]?.sleepHours ?? 0 }));
+  const weekRings = week.map((k) => ({ key: k, rings: dayRings(k, logs) }));
+  const ringSize = isWide ? 196 : Math.min(200, Math.round((width - 48) * 0.6));
+
+  const loggedStreak = useMemo(() => {
+    const keys = lastNDays(120);
+    const mealDays = new Set(meals.map((m) => m.date));
+    const workoutDays = new Set(workouts.map((w) => w.date));
+    return streak(keys, (k) => mealDays.has(k) || workoutDays.has(k) || !!days[k]?.waterMl || !!days[k]?.steps);
+  }, [meals, workouts, days]);
+
+  const recentWeights = weights.slice(-30);
+  const latestWeight = weights[weights.length - 1]?.kg;
+  const firstWeight = weights[0]?.kg;
+  const weightChange = latestWeight && firstWeight ? latestWeight - firstWeight : 0;
+
+  return (
+    <Screen title={`${greeting()}, ${name}`} subtitle={longDate()}>
+      <View style={{ gap: SPACE.lg }}>
+        {/* ── Your day: the one feature tile on this screen ── */}
+        <View style={[styles.hero, { backgroundColor: c.tile }, isWide && styles.heroWide]}>
+          {/* Rings */}
+          {isWide ? (
+            <View style={[styles.ringsBlock, { flex: 1 }]}>
+              <Rings rings={rings} size={ringSize} label="Today’s rings" />
+              <View style={{ flex: 1, gap: SPACE.sm }}>
+                <Txt variant="captionStrong" tone="onTileMuted">
+                  {ringsHeadline}
+                </Txt>
+                <RingLegend rings={rings} onTile />
+              </View>
+            </View>
+          ) : (
+            <View style={{ gap: SPACE.md }}>
+              <Txt variant="captionStrong" tone="onTileMuted">
+                {ringsHeadline}
+              </Txt>
+              <View style={{ alignItems: "center" }}>
+                <Rings rings={rings} size={ringSize} label="Today’s rings" />
+              </View>
+              <RingLegend rings={rings} onTile columns />
+            </View>
+          )}
+
+          <View style={[styles.heroDivider, { backgroundColor: c.trackOnTile }, isWide && styles.heroDividerWide]} />
+
+          {/* Calories + meters */}
+          <View style={[{ gap: SPACE.md }, isWide && { flex: 0.9 }]}>
+            <View>
+              <Txt variant="captionStrong" tone="onTileMuted">
+                {remaining >= 0 ? "Calories left today" : "Over today’s calories by"}
+              </Txt>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+                <Txt variant="display" tone="onTile" num>
+                  {formatNumber(Math.abs(remaining))}
+                </Txt>
+                <Txt variant="lead" tone="onTileMuted">
+                  kcal
+                </Txt>
+              </View>
+              <Txt variant="caption" tone="onTileMuted" style={{ marginTop: 2 }}>
+                {todayMeals.length === 0
+                  ? "Nothing logged yet. Describe your first meal in Eat."
+                  : `${formatNumber(totals.kcal)} eaten across ${todayMeals.length} ${todayMeals.length === 1 ? "entry" : "entries"}${loggedStreak > 1 ? `. ${loggedStreak}-day logging streak.` : "."}`}
+              </Txt>
+            </View>
+            <MeterRow label="Food" value={totals.kcal} target={targets.kcal} unit="kcal" color={DATA.calories} />
+            <MeterRow
+              label="Water"
+              value={(day.waterMl ?? 0) / 1000}
+              target={targets.waterMl / 1000}
+              unit="L"
+              color={DATA.water}
+              format={(n) => formatNumber(n, 2)}
+            />
+            <MeterRow
+              label="Sleep"
+              value={day.sleepHours ?? 0}
+              target={targets.sleepHours}
+              unit="h"
+              color={DATA.sleep}
+              format={(n) => formatNumber(n, 2)}
+            />
+          </View>
+        </View>
+
+        {/* ── Quick actions ── */}
+        <View style={styles.quickRow}>
+          <QuickAction icon="water-outline" label="Add 250 ml water" onPress={() => addWater(250)} />
+          <QuickAction icon="add-circle-outline" label="Log a meal" onPress={() => router.navigate("/food")} />
+          <QuickAction
+            icon="barbell-outline"
+            label={activeWorkout ? "Resume workout" : "Start workout"}
+            onPress={() => router.navigate("/train")}
+          />
+          <QuickAction icon="footsteps-outline" label="Log steps" onPress={() => setQuick("steps")} />
+          <QuickAction icon="bicycle-outline" label="Log activity" onPress={() => setQuick("active")} />
+          <QuickAction icon="moon-outline" label="Log sleep" onPress={() => setQuick("sleep")} />
+          <QuickAction icon="scale-outline" label="Log weight" onPress={() => setQuick("weight")} />
+          <QuickAction icon="beaker-outline" label="Other amount of water" onPress={() => setQuick("water")} />
+        </View>
+
+        <Grid>
+          {/* ── Rings this week ── */}
+          <Cell>
+            <Card>
+              <SectionTitle
+                title="Rings this week"
+                detail={`${weekRings.filter((d) => ringsClosed(d.rings) === 3).length} of 7 days with all three closed`}
+                action={<Button label="Trends" variant="plain" onPress={() => router.navigate("/trends")} />}
+              />
+              <View style={styles.weekRings}>
+                {weekRings.map((d) => (
+                  <View key={d.key} style={{ alignItems: "center", gap: 6, flex: 1 }}>
+                    <Rings rings={d.rings} size={isWide ? 44 : 38} label={d.key} />
+                    <Txt variant="footnote" tone={d.key === today ? "ink" : "subtle"}>
+                      {shortDay(d.key)}
+                    </Txt>
+                  </View>
+                ))}
+              </View>
+            </Card>
+          </Cell>
+
+          {/* ── Training ── */}
+          <Cell>
+            <Card>
+              <SectionTitle
+                title="Training"
+                detail={
+                  weekWorkouts.length
+                    ? `${weekWorkouts.length} ${weekWorkouts.length === 1 ? "workout" : "workouts"} in the last 7 days`
+                    : "No workouts in the last 7 days"
+                }
+              />
+              <BarChart data={volumeByDay} color={DATA.training} format={(v) => `${formatNumber(v)} kg lifted`} />
+            </Card>
+          </Cell>
+
+          {/* ── Meals ── */}
+          <Cell>
+            <Card>
+              <SectionTitle
+                title="Meals"
+                detail={`${formatNumber(totals.protein)} g protein, ${formatNumber(totals.carbs)} g carbs, ${formatNumber(totals.fat)} g fat`}
+                action={<Button label="Add" variant="plain" icon="add" onPress={() => router.navigate("/food")} />}
+              />
+              {todayMeals.length === 0 ? (
+                <EmptyState icon="restaurant-outline" title="No meals yet" body="Type what you ate, like “2 idlis with sambar”, and the calories are worked out for you." />
+              ) : (
+                <View style={{ gap: 12 }}>
+                  {MEAL_TYPES.map((type) => {
+                    const list = todayMeals.filter((m) => m.meal === type);
+                    if (!list.length) return null;
+                    const kcal = list.reduce((a, m) => a + m.kcal, 0);
+                    return (
+                      <View key={type} style={styles.mealRow}>
+                        <View style={{ flex: 1 }}>
+                          <Txt variant="bodyStrong" style={{ textTransform: "capitalize" }}>
+                            {type}
+                          </Txt>
+                          <Txt variant="caption" tone="muted" numberOfLines={1}>
+                            {list.map((m) => m.name).join(", ")}
+                          </Txt>
+                        </View>
+                        <Txt variant="bodyStrong" num>
+                          {formatNumber(kcal)}
+                          <Txt variant="caption" tone="muted">
+                            {" "}
+                            kcal
+                          </Txt>
+                        </Txt>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </Card>
+          </Cell>
+
+          {/* ── Sleep ── */}
+          <Cell>
+            <Card>
+              <SectionTitle
+                title="Sleep"
+                detail={day.sleepHours ? `${formatNumber(day.sleepHours, 2)} hours last night` : "Not logged for last night"}
+                action={<Button label={day.sleepHours ? "Edit" : "Log"} variant="plain" onPress={() => setQuick("sleep")} />}
+              />
+              <BarChart data={sleepByDay} color={DATA.sleep} goal={targets.sleepHours} format={(v) => `${formatNumber(v, 2)} h`} height={110} />
+            </Card>
+          </Cell>
+
+          {/* ── Weight ── */}
+          <Cell>
+            <Card>
+              <SectionTitle
+                title="Weight"
+                detail={
+                  latestWeight
+                    ? weights.length > 1
+                      ? `${weightChange <= 0 ? "Down" : "Up"} ${formatNumber(Math.abs(weightChange), 1)} kg since you started`
+                      : `Goal ${formatNumber(goalWeight, 1)} kg`
+                    : "Add your first weigh-in"
+                }
+                action={<Button label="Log" variant="plain" onPress={() => setQuick("weight")} />}
+              />
+              {latestWeight ? (
+                <View style={{ gap: SPACE.sm }}>
+                  <Stat value={formatNumber(latestWeight, 1)} unit="kg" label="Latest" color={DATA.weight} />
+                  <LineChart points={recentWeights.map((w) => w.kg)} color={DATA.weight} goal={goalWeight} height={96} />
+                </View>
+              ) : null}
+            </Card>
+          </Cell>
+        </Grid>
+      </View>
+      <QuickLog kind={quick} onClose={() => setQuick(null)} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { borderRadius: RADIUS.xl, padding: SPACE.lg, gap: SPACE.lg },
+  heroWide: { flexDirection: "row", padding: SPACE.xl, gap: SPACE.xl },
+  ringsBlock: { flexDirection: "row", alignItems: "center", gap: SPACE.lg },
+  heroDivider: { height: StyleSheet.hairlineWidth },
+  heroDividerWide: { height: "auto", width: StyleSheet.hairlineWidth },
+  weekRings: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
+  meterHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  meterLabel: { flexDirection: "row", alignItems: "center", gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  quick: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: COLORS.primaryDim,
+    paddingHorizontal: 14,
+    minHeight: 40,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
-    borderColor: COLORS.primary + "50",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
   },
-  addExIco: {
-    color: COLORS.primary,
-    fontSize: FONT.md,
-    fontWeight: FONT.black,
-  },
-  addExTxt: { color: COLORS.primary, fontSize: FONT.sm, fontWeight: FONT.bold },
-  finishBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.lg,
-    paddingVertical: SPACING.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    ...SHADOW.primary,
-  },
-  disabled: { opacity: 0.4 },
-  finishTxt: {
-    color: "#fff",
-    fontSize: FONT.lg,
-    fontWeight: FONT.black,
-    letterSpacing: 0.3,
-  },
-  finishTime: {
-    color: "#ffffff99",
-    fontSize: FONT.sm,
-    fontWeight: FONT.semibold,
-  },
+  mealRow: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

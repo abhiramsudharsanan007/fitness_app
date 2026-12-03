@@ -3,7 +3,7 @@
 //  No third-party API keys ever live in the app bundle.
 // ─────────────────────────────────────────────
 import { getApiBaseUrl } from "../constants/api";
-import { useStore } from "../app/store";
+import { useStore } from "./store";
 
 export class ApiError extends Error {
   constructor(
@@ -32,7 +32,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) useStore.getState().logout();
+    if (res.status === 401 || res.status === 403) useStore.getState().signOut();
     throw new ApiError((body as { error?: string }).error ?? `Request failed (${res.status})`, res.status);
   }
   return body as T;
@@ -66,8 +66,56 @@ export function parseAIJson<T>(raw: string): T {
   return JSON.parse(cleaned.slice(s, e + 1)) as T;
 }
 
+export interface Exercise {
+  id: string;
+  name: string;
+  target: string;
+  bodyPart: string;
+  equipment: string;
+  level?: string;
+  category?: string;
+  secondaryMuscles: string[];
+  instructions: string[];
+  gifUrl: string | null;
+  images?: string[];
+}
+
 export const searchExercises = (name: string) =>
-  apiRequest<unknown[]>(`/api/exercises?name=${encodeURIComponent(name)}`);
+  apiRequest<Exercise[]>(`/api/exercises?name=${encodeURIComponent(name)}`);
 
 export const getExercisesByMuscle = (muscle: string) =>
-  apiRequest<unknown[]>(`/api/exercises?muscle=${encodeURIComponent(muscle)}`);
+  apiRequest<Exercise[]>(`/api/exercises?muscle=${encodeURIComponent(muscle)}`);
+
+export interface ParsedFoodItem {
+  name: string;
+  qty: string;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber: number;
+}
+
+export interface ParsedFood {
+  name: string;
+  meal: "breakfast" | "lunch" | "dinner" | "snack";
+  items: ParsedFoodItem[];
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber: number;
+}
+
+/** Turn "2 eggs and toast" into calories and macros (AI on the server). */
+export const parseFood = (description: string) =>
+  apiRequest<ParsedFood>("/api/food/parse", {
+    method: "POST",
+    body: JSON.stringify({ description }),
+  });
+
+export const login = (email: string, password: string, name?: string, register = false) =>
+  apiRequest<{ token: string; user: { email: string; profile?: { name?: string } } }>(
+    register ? "/api/auth/register" : "/api/auth/login",
+    { method: "POST", body: JSON.stringify(register ? { email, password, name } : { email, password }) },
+  );
