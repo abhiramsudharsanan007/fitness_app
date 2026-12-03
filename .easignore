@@ -1,0 +1,13 @@
+node_modules/
+backend/node_modules/
+.git/
+.expo/
+.github/
+.vscode/
+npm-debug.log
+yarn-error.log
+dist/
+build/
+*.tar.gz
+*.apk
+*.aab
