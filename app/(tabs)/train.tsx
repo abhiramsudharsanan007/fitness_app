@@ -23,7 +23,7 @@ import {
 import { DATA, font, RADIUS, SPACE, TABULAR, TYPE } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
 import { useLayout, useTheme } from "@/hooks/use-theme";
-import { formatDuration, formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
+import { formatDuration, formatLength, formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
 import { completedSets, workoutVolume } from "@/lib/health";
 import { LiftRecord, newRecords, personalRecords } from "@/lib/records";
 import { ExerciseEntry, useStore, Workout } from "@/lib/store";
@@ -163,7 +163,7 @@ function HistoryItem({ w }: { w: Workout }) {
             {w.exercises.map((e) => e.name).join(", ")}
           </Txt>
           <Txt variant="caption" tone="muted" num>
-            {relativeDay(w.date)}, {formatDuration(w.durationSec)}, {completedSets(w.exercises)} sets
+            {relativeDay(w.date)}, {formatLength(w.durationSec)}, {completedSets(w.exercises)} sets
           </Txt>
         </View>
         <Txt variant="bodyStrong" num>
@@ -437,7 +437,7 @@ export default function Train() {
 
   return (
     <Screen title="Train" action={isWide ? <Button label="Start workout" icon="play" onPress={startWorkout} /> : undefined}>
-      <View style={{ gap: SPACE.lg }}>
+      <View style={{ gap: SPACE.stack }}>
         {saved && (
           <Card tone="pearl">
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -464,12 +464,12 @@ export default function Train() {
               <View style={{ flexDirection: "row", gap: SPACE.xl, flexWrap: "wrap", marginBottom: SPACE.lg }}>
                 <Stat value={String(weekWorkouts.length)} label="Workouts" />
                 <Stat value={formatNumber(weekVolume)} unit="kg" label="Volume" color={DATA.training} />
-                <Stat value={formatDuration(weekTime)} label="Time" />
+                <Stat value={formatLength(weekTime)} label="Time" />
               </View>
               <BarChart data={volumeByDay} color={DATA.training} format={(v) => `${formatNumber(v)} kg`} height={120} />
             </Card>
             {records.length > 0 && (
-              <View style={{ marginTop: SPACE.lg }}>
+              <View style={{ marginTop: isWide ? SPACE.stack : 0 }}>
                 <Records records={records} />
               </View>
             )}

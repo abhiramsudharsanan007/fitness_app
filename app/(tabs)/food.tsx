@@ -33,7 +33,7 @@ const MEAL_OPTIONS = MEAL_TYPES.map((m) => ({ value: m, label: m.charAt(0).toUpp
 
 function Macro({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   return (
-    <View style={{ flex: 1, minWidth: 90, gap: 6 }}>
+    <View style={{ flex: 1, minWidth: 84, gap: 6 }}>
       <Stat value={formatNumber(value)} unit={`/ ${formatNumber(target)} g`} label={label} color={color} size="metricSm" />
       <Meter value={value} max={target} color={color} height={6} />
     </View>
@@ -79,7 +79,7 @@ export default function Eat() {
     >
       <Grid>
         <Cell>
-          <View style={{ gap: SPACE.lg }}>
+          <View style={{ gap: SPACE.stack }}>
             {/* ── Totals ── */}
             <Card>
               <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: SPACE.sm }}>
@@ -218,7 +218,7 @@ export default function Eat() {
 }
 
 const styles = StyleSheet.create({
-  macros: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.lg, marginTop: SPACE.lg },
+  macros: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.md, marginTop: SPACE.md },
   draft: { borderRadius: 14, padding: SPACE.md, gap: 8 },
   draftStats: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.lg, marginTop: 4 },
   examples: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

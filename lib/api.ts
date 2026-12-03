@@ -3,6 +3,7 @@
 //  No third-party API keys ever live in the app bundle.
 // ─────────────────────────────────────────────
 import { getApiBaseUrl } from "../constants/api";
+import { accessToken, signOut } from "./auth";
 import { useStore } from "./store";
 
 export class ApiError extends Error {
@@ -15,7 +16,14 @@ export class ApiError extends Error {
 }
 
 async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = useStore.getState().token;
+  if (useStore.getState().demo) {
+    throw new ApiError("Create a free account to use AI, food search and scanning. The demo only has sample data.", 403);
+  }
+  // The GitHub Pages preview has no server behind it (EXPO_PUBLIC_API_URL=none).
+  if (process.env.EXPO_PUBLIC_API_URL === "none") {
+    throw new ApiError("AI, food search and scanning need the app's server, which this preview doesn't have yet. Everything else works and is saved to your account.", 503);
+  }
+  const token = await accessToken();
   let res: Response;
   try {
     res = await fetch(`${getApiBaseUrl()}${path}`, {
@@ -32,7 +40,7 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) useStore.getState().signOut();
+    if (res.status === 401) void signOut();
     throw new ApiError((body as { error?: string }).error ?? `Request failed (${res.status})`, res.status);
   }
   return body as T;
@@ -136,12 +144,6 @@ export type FoodResult = BarcodeProduct & { id: string };
 /** Generic foods (USDA) and branded products (Open Food Facts). No AI. */
 export const searchFoods = (q: string) =>
   apiRequest<{ results: FoodResult[]; partial: boolean }>(`/api/food/search?q=${encodeURIComponent(q.trim())}`);
-
-export const login = (email: string, password: string, name?: string, register = false) =>
-  apiRequest<{ token: string; user: { email: string; profile?: { name?: string } } }>(
-    register ? "/api/auth/register" : "/api/auth/login",
-    { method: "POST", body: JSON.stringify(register ? { email, password, name } : { email, password }) },
-  );
 
 export interface ServerStatus {
   ok: boolean;

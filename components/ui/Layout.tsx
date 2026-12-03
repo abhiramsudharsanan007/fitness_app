@@ -36,8 +36,8 @@ export function Screen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingTop: insets.top + (isWide ? SPACE.xxl : SPACE.lg),
-          paddingBottom: SPACE.xxl + (footer ? 0 : insets.bottom),
+          paddingTop: insets.top + (isWide ? SPACE.xl : SPACE.md),
+          paddingBottom: SPACE.xl + (footer ? 0 : insets.bottom),
           paddingHorizontal: gutter,
         }}
         {...scrollProps}
@@ -46,7 +46,7 @@ export function Screen({
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
               {subtitle ? <Txt variant="captionStrong" tone="muted">{subtitle}</Txt> : null}
-              <Txt variant="display" accessibilityRole="header">
+              <Txt variant={isWide ? "display" : "title"} accessibilityRole="header">
                 {title}
               </Txt>
             </View>
@@ -84,7 +84,7 @@ export function Card({
           borderRadius: tone === "tile" ? RADIUS.xl : RADIUS.lg,
           borderWidth: tone === "tile" ? 0 : 1,
           borderColor: c.hairline,
-          padding: padded ? (isWide ? SPACE.lg : 20) : 0,
+          padding: padded ? (isWide ? 20 : 16) : 0,
           overflow: "hidden",
         },
         style,
@@ -125,7 +125,7 @@ export function SectionTitle({
 }
 
 /** Responsive grid: one column on phones, `columns` on wide screens. */
-export function Grid({ children, columns = 2, gap = 16 }: { children: ReactNode; columns?: number; gap?: number }) {
+export function Grid({ children, columns = 2, gap = SPACE.stack }: { children: ReactNode; columns?: number; gap?: number }) {
   const { isWide } = useLayout();
   if (!isWide || columns === 1) return <View style={{ gap }}>{children}</View>;
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>{children}</View>;
@@ -173,7 +173,7 @@ export function StickyBar({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: CONTENT_MAX, alignSelf: "center" },
-  header: { flexDirection: "row", alignItems: "flex-end", gap: 12, marginBottom: SPACE.lg },
+  header: { flexDirection: "row", alignItems: "flex-end", gap: 12, marginBottom: SPACE.md },
   sectionTitle: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: SPACE.md },
   sticky: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
 });

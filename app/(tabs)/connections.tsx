@@ -503,7 +503,7 @@ export default function Connections() {
         />
       }
     >
-      <View style={{ gap: SPACE.lg }}>
+      <View style={{ gap: SPACE.stack }}>
         {/* ── Hero ── */}
         <View style={[styles.hero, { backgroundColor: c.tile }]}>
           <View style={styles.heroIcons}>

@@ -4,6 +4,9 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import type { PropsWithChildren } from "react";
 
+// "/fitness_app" on GitHub Pages, "" everywhere else (see app.config.js).
+const BASE = process.env.EXPO_PUBLIC_BASE_URL ?? "";
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="en">
@@ -13,20 +16,20 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
         <title>Fitness Hub</title>
         <meta name="description" content="Log food, workouts, steps, sleep and weight, with AI meal photos and coaching." />
-        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="manifest" href={`${BASE}/manifest.webmanifest`} />
         {/* One 48 KB variable font for every weight. "swap" shows text at once in the system font. */}
-        <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/ionicons-subset.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href={`${BASE}/fonts/inter-var-latin.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href={`${BASE}/fonts/ionicons-subset.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
         <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
         <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" href={`${BASE}/apple-touch-icon.png`} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Fitness" />
         {/* Stops the page bouncing behind scroll views, as native apps do. */}
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: `@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/fonts/inter-var-latin.woff2) format("woff2")}@font-face{font-family:ionicons-subset;font-display:block;src:url(/fonts/ionicons-subset.woff2) format("woff2")}body{background-color:#000;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}@media (prefers-color-scheme: light){body{background-color:#f5f5f7}}[tabindex]:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=switch]:focus-visible{outline:2px solid #0a84ff!important;outline-offset:2px}@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(${BASE}/fonts/inter-var-latin.woff2) format("woff2")}@font-face{font-family:ionicons-subset;font-display:block;src:url(${BASE}/fonts/ionicons-subset.woff2) format("woff2")}body{background-color:#000;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}@media (prefers-color-scheme: light){body{background-color:#f5f5f7}}[tabindex]:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=switch]:focus-visible{outline:2px solid #0a84ff!important;outline-offset:2px}@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}` }} />
       </head>
       <body>
         {children}
@@ -35,7 +38,7 @@ export default function Root({ children }: PropsWithChildren) {
         {process.env.NODE_ENV === "production" ? (
           <script
             dangerouslySetInnerHTML={{
-              __html: `if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}`,
+              __html: `if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("${BASE}/sw.js").catch(function(){})})}`,
             }}
           />
         ) : null}

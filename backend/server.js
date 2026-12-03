@@ -1,23 +1,12 @@
 // Load backend/.env no matter which folder the server is started from.
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 
 const ai = require('./lib/ai');
 const exercises = require('./lib/exercises');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
-if (IS_PROD && !process.env.JWT_SECRET) {
-  console.error('FATAL: JWT_SECRET must be set in production.');
-  process.exit(1);
-}
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_only_insecure_secret';
-// Offline "mock" auth exists only so the app can be tried locally without MongoDB.
-// It is never allowed in production.
-const ALLOW_OFFLINE_AUTH = !IS_PROD;
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -83,8 +72,7 @@ function rateLimit({ windowMs, max, key = (req) => req.ip, message }) {
     next();
   };
 }
-// Slows down password guessing: 20 sign-in or sign-up tries per 15 minutes per address.
-app.use('/api/auth', rateLimit({ windowMs: 15 * 60_000, max: 20, message: 'Too many sign-in attempts. Try again in 15 minutes.' }));
+// (Password guessing is limited by Supabase Auth itself.)
 // A ceiling for everything else, against runaway loops and scrapers.
 app.use('/api', rateLimit({ windowMs: 60_000, max: 300, message: 'Too many requests. Please slow down.' }));
 
@@ -92,287 +80,70 @@ app.use('/api', rateLimit({ windowMs: 60_000, max: 300, message: 'Too many reque
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
-    mongo: mongoose.connection.readyState === 1,
     aiModel: ai.GEMINI_MODEL,
     aiReady: Boolean(process.env.GEMINI_API_KEY),
     aiFallback: Boolean(process.env.GROQ_API_KEY),
   });
 });
 
+// ─────────────────────────────────────────────
+//  Sign-in: the app signs in with Supabase Auth and sends its access token.
+//  We ask Supabase whether the token is valid (no shared secret needed here)
+//  and remember the answer for a few minutes, so most requests cost nothing.
+// ─────────────────────────────────────────────
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  console.error('FATAL: set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in backend/.env (see .env.example).');
+  process.exit(1);
+}
 
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/fitness')
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('MongoDB connection error:', err));
+const tokenCache = new Map(); // token -> { user, until }
+const TOKEN_TTL = 5 * 60_000;
 
-// MongoDB Schemas
-const FoodLogSchema = new mongoose.Schema({
-  userId: String,
-  date: String, // YYYY-MM-DD
-  time: String,
-  meal: String,
-  description: String,
-  parsed: {
-    calories: Number,
-    protein: Number,
-    carbs: Number,
-    fat: Number,
-    items: [String],
-  },
-  loggedAt: { type: Date, default: Date.now }
-});
+/** Seconds-since-1970 expiry inside a JWT, without trusting anything else in it. */
+function tokenExpiry(token) {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+    return Number(payload.exp) * 1000 || 0;
+  } catch {
+    return 0;
+  }
+}
 
-const DailySummarySchema = new mongoose.Schema({
-  userId: String,
-  date: String, // YYYY-MM-DD
-  calories: { type: Number, default: 0 },
-  protein: { type: Number, default: 0 },
-  carbs: { type: Number, default: 0 },
-  fat: { type: Number, default: 0 },
-  steps: { type: Number, default: 0 },
-  volume: { type: Number, default: 0 }
-});
+async function verifySupabaseToken(token) {
+  const now = Date.now();
+  const cached = tokenCache.get(token);
+  if (cached && cached.until > now) return cached.user;
+  const expires = tokenExpiry(token);
+  if (!expires || expires <= now) return null;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`Supabase auth answered ${res.status}`);
+  const u = await res.json();
+  const user = { userId: u.id, email: u.email };
+  if (tokenCache.size > 5000) tokenCache.clear();
+  tokenCache.set(token, { user, until: Math.min(now + TOKEN_TTL, expires) });
+  return user;
+}
 
-const UserSchema = new mongoose.Schema({
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
-  profile: {
-    name: { type: String, default: "User" },
-    weight: { type: Number, default: 75 },
-    height: { type: Number, default: 175 },
-    age: { type: Number, default: 25 },
-    goalWeight: { type: Number, default: 70 },
-    activityLevel: { type: Number, default: 1.55 },
-    goalDeadlineDays: { type: Number, default: 90 }
-  },
-  createdAt: { type: Date, default: Date.now }
-});
-
-const FoodLog = mongoose.model('food_logs', FoodLogSchema);
-const DailySummary = mongoose.model('daily_summaries', DailySummarySchema);
-const User = mongoose.model('users', UserSchema);
-
-const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Access denied' });
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: 'Invalid token' });
+const authenticateToken = async (req, res, next) => {
+  const header = req.headers['authorization'] || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!token) return res.status(401).json({ error: 'Please sign in.' });
+  try {
+    const user = await verifySupabaseToken(token);
+    if (!user) return res.status(401).json({ error: 'Your session has ended. Please sign in again.' });
     req.user = user;
     next();
-  });
+  } catch (err) {
+    console.error('Auth check failed:', err.message);
+    res.status(503).json({ error: 'Sign-in service is unreachable. Try again in a moment.' });
+  }
 };
-
-// Auth Endpoints
-app.post('/api/auth/register', async (req, res) => {
-  try {
-    const { email, password, name } = req.body;
-    let user;
-    
-    if (mongoose.connection.readyState === 1) {
-      const existing = await User.findOne({ email });
-      if (existing) return res.status(400).json({ error: 'Email already exists' });
-      const hashedPassword = await bcrypt.hash(password, 10);
-      user = new User({ email, password: hashedPassword, profile: { name: name || email.split("@")[0] } });
-      await user.save();
-    } else if (ALLOW_OFFLINE_AUTH) {
-      console.warn("⚠️ MONGODB OFFLINE: Fallback Mock Registration (dev only)");
-      user = { _id: "offline_user", email, profile: { name: name || email.split("@")[0] } };
-    } else {
-      return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
-    }
-    
-    const token = jwt.sign({ userId: user._id, email: user.email }, JWT_SECRET, { expiresIn: '30d' });
-    res.json({ token, user: { email: user.email, profile: user.profile } });
-  } catch (err) {
-    console.error("Auth error:", err);
-    res.status(500).json({ error: 'Registration failed. Check network connection.' });
-  }
-});
-
-app.post('/api/auth/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    let profile = { name: email.split("@")[0], weight: 0, height: 0, age: 0, goalWeight: 0, activityLevel: 1.55, goalDeadlineDays: 90 };
-    let userId = "offline_user";
-    
-    if (mongoose.connection.readyState === 1) {
-      const user = await User.findOne({ email });
-      if (!user) return res.status(400).json({ error: 'User not found' });
-      const valid = await bcrypt.compare(password, user.password);
-      if (!valid) return res.status(400).json({ error: 'Invalid password' });
-      profile = user.profile;
-      userId = user._id;
-    } else if (ALLOW_OFFLINE_AUTH) {
-      console.warn("⚠️ MONGODB OFFLINE: Fallback Mock Login (dev only)");
-    } else {
-      return res.status(503).json({ error: 'Database unavailable. Try again shortly.' });
-    }
-    
-    const token = jwt.sign({ userId, email }, JWT_SECRET, { expiresIn: '30d' });
-    res.json({ token, user: { email, profile } });
-  } catch (err) {
-    console.error("Login error:", err);
-    res.status(500).json({ error: 'Login failed. Check network connection.' });
-  }
-});
-
-app.post('/api/user/update', authenticateToken, async (req, res) => {
-  try {
-    let profile = req.body.profile;
-    if (mongoose.connection.readyState === 1) {
-      const user = await User.findById(req.user.userId);
-      if (!user) return res.status(404).json({ error: 'Not found' });
-      if (req.body.profile) {
-        user.profile = { ...user.profile, ...req.body.profile };
-        await user.save();
-        profile = user.profile;
-      }
-    }
-    res.json({ success: true, profile });
-  } catch (err) {
-    console.error("Update error:", err);
-    res.status(500).json({ error: 'Failed to update user' });
-  }
-});
-
-app.get('/api/user/sync', authenticateToken, async (req, res) => {
-  try {
-    let profile = { name: req.user.email ? req.user.email.split("@")[0] : "Athlete", weight: 0, height: 0, age: 0, goalWeight: 0, activityLevel: 1.55, goalDeadlineDays: 90 };
-    let summaries = [];
-    
-    if (mongoose.connection.readyState === 1) {
-      const userId = req.user.userId;
-      const user = await User.findById(userId);
-      if (user && user.profile) profile = user.profile;
-      summaries = await DailySummary.find({ userId }).sort({ date: 1 }).limit(30);
-    }
-    
-    res.json({ success: true, profile, dailyLog: summaries });
-  } catch (err) {
-    console.error("Sync error:", err);
-    res.status(500).json({ error: 'Sync failed' });
-  }
-});
-
-// Endpoint to log food using Gemini APIs
-app.post('/api/food/log', authenticateToken, async (req, res) => {
-  const userId = req.user.userId;
-  const { description, date = new Date().toISOString().split('T')[0] } = req.body;
-
-  if (!description) {
-    return res.status(400).json({ error: 'Description is required' });
-  }
-
-  try {
-    const prompt = `You are a strict AI nutrition expert. Parse the user's food description, estimate the calories and macros, and return purely in JSON format.
-    Required JSON schema:
-    {
-      "meal": "breakfast, lunch, dinner, or snack",
-      "time": "HH:mm",
-      "calories": 400,
-      "protein": 20,
-      "carbs": 30,
-      "fat": 15,
-      "items": ["2 eggs", "toast"]
-    }
-    
-    User Input: ${description}`;
-
-    const parsedData = ai.parseJson(
-      await ai.generate({ prompt, temperature: 0.2, maxTokens: 300, json: true }),
-    );
-
-
-    const log = new FoodLog({
-      userId,
-      date,
-      time: parsedData.time,
-      meal: parsedData.meal,
-      description,
-      parsed: {
-        calories: parsedData.calories,
-        protein: parsedData.protein,
-        carbs: parsedData.carbs,
-        fat: parsedData.fat,
-        items: parsedData.items,
-      }
-    });
-
-    let summary;
-    try {
-      await log.save();
-
-      // Update Daily Summary
-      summary = await DailySummary.findOneAndUpdate(
-        { userId, date },
-        { 
-          $inc: { 
-            calories: parsedData.calories,
-            protein: parsedData.protein,
-            carbs: parsedData.carbs,
-            fat: parsedData.fat
-          }
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true, maxTimeMS: 2000 }
-      );
-    } catch (dbErr) {
-      console.warn("MongoDB offline or blocked. Bypassing DB save to prevent freezing...");
-      summary = {
-        userId, date,
-        calories: parsedData.calories,
-        protein: parsedData.protein,
-        carbs: parsedData.carbs,
-        fat: parsedData.fat
-      };
-    }
-
-    res.json({ success: true, log, summary });
-  } catch (error) {
-    console.error('Error logging food:', error);
-    res.status(500).json({ error: 'Failed to log food' });
-  }
-});
-
-// Endpoint to sync workouts (steps, volume, duration, sets)
-app.post('/api/workout/log', authenticateToken, async (req, res) => {
-  const userId = req.user.userId;
-  const { date = new Date().toISOString().split('T')[0], volume, steps } = req.body;
-  try {
-    const summary = await DailySummary.findOneAndUpdate(
-      { userId, date },
-      { 
-        $inc: { 
-          ...(volume !== undefined && { volume }),
-          ...(steps !== undefined && { steps })
-        }
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    res.json({ success: true, summary });
-  } catch (error) {
-    console.error('Error syncing workout:', error);
-    res.status(500).json({ error: 'Failed' });
-  }
-});
-
-// Endpoint to get logs for a specific day
-app.get('/api/food/summary/:date', authenticateToken, async (req, res) => {
-  const { date } = req.params;
-  const userId = req.user.userId;
-
-  try {
-    const logs = await FoodLog.find({ userId, date }).sort({ time: 1 });
-    let summary = await DailySummary.findOne({ userId, date });
-    
-    if (!summary) {
-        summary = { userId, date, calories: 0, protein: 0, carbs: 0, fat: 0, steps: 0, volume: 0 };
-    }
-
-    res.json({ logs, summary });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch summary' });
-  }
-});
 
 // ─────────────────────────────────────────────
 //  AI endpoints (keys stay on the server) + local exercise library

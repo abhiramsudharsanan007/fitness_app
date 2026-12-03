@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
-import { useTheme } from "@/hooks/use-theme";
+import { useLayout, useTheme } from "@/hooks/use-theme";
 import {
   BarChart,
   Button,
@@ -26,7 +26,10 @@ import {
 import { DATA, DataKey, SPACE } from "@/constants/theme";
 import { formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
 import { ACTIVITY_LEVELS, bmi, bmiCategory, bmr, computeTargets, Sex, tdee } from "@/lib/health";
+import { AccountSheet, syncLine } from "@/components/account/AccountSheet";
 import { dayTotals, useStore } from "@/lib/store";
+import { syncNow, useSync } from "@/lib/sync";
+
 
 type Metric = "kcal" | "protein" | "water" | "steps" | "sleep";
 const METRICS: { value: Metric; label: string; color: DataKey; unit: string; digits?: number }[] = [
@@ -47,13 +50,27 @@ export default function Body() {
   const setSettings = useStore((s) => s.setSettings);
   const updateProfile = useStore((s) => s.updateProfile);
   const setTargets = useStore((s) => s.setTargets);
-  const signOut = useStore((s) => s.signOut);
+  const email = useStore((s) => s.email);
+  const sync = useSync();
+  const demo = useStore((s) => s.demo);
+  const { isWide } = useLayout();
+  const [account, setAccount] = useState(false);
 
   const [quick, setQuick] = useState<QuickKind | null>(null);
   const [metric, setMetric] = useState<Metric>("kcal");
   const [editProfile, setEditProfile] = useState(false);
   const [editTargets, setEditTargets] = useState(false);
   const [range, setRange] = useState<7 | 14>(7);
+  const rangePicker = (
+    <Segmented
+      value={range}
+      onChange={setRange}
+      options={[
+        { value: 7, label: "7 days" },
+        { value: 14, label: "14 days" },
+      ]}
+    />
+  );
 
   // ── Body numbers ───────────────────────────
   const bmiValue = bmi(profile.weight, profile.height);
@@ -85,7 +102,7 @@ export default function Body() {
 
   return (
     <Screen title="Body">
-      <View style={{ gap: SPACE.lg }}>
+      <View style={{ gap: SPACE.stack }}>
         <ConnectionsLink />
         <Grid>
           {/* ── Weight ── */}
@@ -178,19 +195,11 @@ export default function Body() {
                     ? `Average ${formatNumber(average, meta.digits ?? 0)} ${meta.unit} on ${logged.length} logged ${logged.length === 1 ? "day" : "days"}, target ${formatNumber(goal, meta.digits ?? 0)}`
                     : `Nothing logged in the last ${range} days`
                 }
-                action={
-                  <Segmented
-                    value={range}
-                    onChange={setRange}
-                    options={[
-                      { value: 7, label: "7 days" },
-                      { value: 14, label: "14 days" },
-                    ]}
-                  />
-                }
+                action={isWide ? rangePicker : undefined}
               />
-              <View style={{ marginBottom: SPACE.lg }}>
+              <View style={{ marginBottom: SPACE.md, gap: SPACE.sm }}>
                 <Segmented value={metric} onChange={setMetric} options={METRICS.map((m) => ({ value: m.value, label: m.label }))} />
+                {!isWide && rangePicker}
               </View>
               <BarChart data={series} color={DATA[meta.color]} goal={goal} height={160} format={(v) => `${formatNumber(v, meta.digits ?? 0)} ${meta.unit}`} />
             </Card>
@@ -247,8 +256,15 @@ export default function Body() {
                   ]}
                 />
               </View>
-              <View style={{ marginTop: SPACE.lg }}>
-                <Button label="Sign out" variant="plain" destructive onPress={signOut} />
+              <View style={{ marginTop: SPACE.lg, gap: 4 }}>
+                <Txt variant="bodyStrong">{email}</Txt>
+                <Txt variant="caption" tone={sync.phase === "error" ? "danger" : "muted"} accessibilityLiveRegion="polite">
+                  {demo ? "Sample data on this device only." : syncLine(sync.phase, sync.lastSyncedAt, sync.error)}
+                </Txt>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: SPACE.xs }}>
+                  <Button label="Account and settings" icon="settings-outline" variant="secondary" size="sm" onPress={() => setAccount(true)} />
+                  {!demo && <Button label="Sync now" icon="sync" variant="plain" size="sm" onPress={() => void syncNow("full")} loading={sync.phase === "syncing"} />}
+                </View>
               </View>
             </Card>
           </Cell>
@@ -256,6 +272,7 @@ export default function Body() {
       </View>
 
       <QuickLog kind={quick} onClose={() => setQuick(null)} />
+      <AccountSheet visible={account} onClose={() => setAccount(false)} />
       {editProfile && <ProfileSheet onClose={() => setEditProfile(false)} onSave={updateProfile} />}
       {editTargets && <TargetsSheet onClose={() => setEditTargets(false)} onSave={setTargets} />}
     </Screen>

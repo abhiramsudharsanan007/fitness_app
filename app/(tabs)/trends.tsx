@@ -215,10 +215,11 @@ export default function Trends() {
   const period = range === 7 ? "week" : range === 30 ? "month" : "three months";
 
   const nothing = now.loggedDays === 0;
+  const { isWide: wide } = useLayout();
 
   return (
     <Screen title="Trends" subtitle={`Last ${RANGES.find((r) => r.value === range)!.label}, compared with the ${range} days before`}>
-      <View style={{ gap: SPACE.lg }}>
+      <View style={{ gap: SPACE.stack }}>
         <Segmented value={range} onChange={setRange} options={RANGES} />
 
         {/* ── Summary tile ── */}
@@ -226,7 +227,7 @@ export default function Trends() {
           <Txt variant="captionStrong" tone="onTileMuted">
             Your {period}
           </Txt>
-          <Txt variant="title" tone="onTile" style={{ maxWidth: 640 }}>
+          <Txt variant={wide ? "title" : "tagline"} tone="onTile" style={{ maxWidth: 640 }}>
             {nothing
               ? "Nothing logged in this period yet. Log meals, steps or a workout and your trends build up here."
               : `You logged ${now.loggedDays} of ${range} days, trained ${now.workouts} ${now.workouts === 1 ? "time" : "times"} and ${now.perfectDays === 0 ? "haven't closed all three rings on a day yet" : `closed all three rings on ${now.perfectDays} ${now.perfectDays === 1 ? "day" : "days"}`}.`}
@@ -238,7 +239,7 @@ export default function Trends() {
               { label: "On calorie target", value: `${now.daysOnKcalTarget}/${now.foodDays || 0}`, color: DATA.calories },
               { label: "Active days", value: String(now.activeDays), color: DATA.training },
             ].map((s) => (
-              <View key={s.label} style={{ minWidth: 120, flexGrow: 1 }}>
+              <View key={s.label} style={{ minWidth: 120, flexGrow: 1, flexBasis: wide ? 120 : "40%" }}>
                 <Txt variant="metric" tone="onTile" num>
                   {s.value}
                 </Txt>
@@ -498,7 +499,7 @@ export default function Trends() {
 
 const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
-  summary: { borderRadius: RADIUS.xl, padding: SPACE.lg, gap: SPACE.md },
+  summary: { borderRadius: RADIUS.xl, padding: SPACE.md + 4, gap: SPACE.md },
   summaryStats: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.lg, marginTop: SPACE.sm },
   kpis: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   kpi: { borderWidth: 1, borderRadius: RADIUS.lg, padding: 14, gap: 4, flexGrow: 1, minWidth: 0 },

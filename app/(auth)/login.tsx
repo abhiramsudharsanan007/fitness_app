@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Field, Segmented, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
-import { ApiError, login } from "@/lib/api";
-import { useStore } from "@/lib/store";
+import { CREDIT } from "@/components/account/AccountSheet";
+import { signInWithEmail, signUpWithEmail, startDemo } from "@/lib/auth";
 
 const AREAS = [
   { color: DATA.calories, label: "Meals" },
@@ -20,7 +20,6 @@ export default function LoginScreen() {
   const { c } = useTheme();
   const { isWide } = useLayout();
   const insets = useSafeAreaInsets();
-  const signIn = useStore((s) => s.signIn);
 
   const [mode, setMode] = useState<"signin" | "register">("signin");
   const [name, setName] = useState("");
@@ -28,6 +27,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const passwordRef = useRef<TextInput>(null);
 
   const register = mode === "register";
@@ -35,20 +35,23 @@ export default function LoginScreen() {
 
   const submit = async () => {
     setError("");
+    setNotice("");
     if (!emailValid) return setError("Enter a valid email address.");
     if (password.length < 6) return setError("Passwords are at least 6 characters.");
     setLoading(true);
+    const address = email.trim().toLowerCase();
     try {
-      const res = await login(email.trim().toLowerCase(), password, name.trim() || undefined, register);
-      signIn(res.token, res.user.email, res.user.profile?.name ?? (name.trim() || undefined));
+      if (register) {
+        const result = await signUpWithEmail(address, password, name.trim() || undefined);
+        if (result === "confirm") {
+          setMode("signin");
+          setNotice(`We sent a confirmation link to ${address}. Open it, then sign in here.`);
+        }
+      } else {
+        await signInWithEmail(address, password);
+      }
     } catch (e) {
-      setError(
-        e instanceof ApiError && e.status === 0
-          ? "Can't reach the server. Start the API with “npm run api” and try again."
-          : e instanceof Error
-            ? e.message
-            : "Sign-in failed.",
-      );
+      setError(e instanceof Error ? e.message : "Sign-in failed.");
     } finally {
       setLoading(false);
     }
@@ -124,9 +127,18 @@ export default function LoginScreen() {
                 {error}
               </Txt>
             ) : null}
+            {notice ? (
+              <Txt variant="caption" tone="muted" accessibilityLiveRegion="polite">
+                {notice}
+              </Txt>
+            ) : null}
             <Button label={register ? "Create account" : "Sign in"} onPress={submit} loading={loading} full size="lg" />
+            <Button label="Explore with sample data" icon="eye-outline" variant="plain" full onPress={() => void startDemo()} />
           </View>
         </View>
+        <Txt variant="footnote" tone="muted" center style={{ marginTop: SPACE.xl, fontSize: 11 }}>
+          {CREDIT}
+        </Txt>
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -15,12 +15,14 @@
 - Expo / React Native app (Expo SDK 54, expo-router, TypeScript, Zustand for state). Builds for web (`web.output: "static"`) and Android/iOS.
 - Backend: Node.js/Express in `backend/server.js` (run with `npm run api`).
 - **All AI and third-party API calls go through the backend.** The app must never contain API keys. Frontend calls go via `lib/api.ts`.
+  - The one exception is Supabase's **publishable** key (`EXPO_PUBLIC_SUPABASE_KEY` in the root `.env`): it is public by design, because row-level security lets each signed-in user reach only their own rows. The secret/service_role key must never be in the app or in Git.
 - AI layer: `backend/lib/ai.js`. Primary Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`; 2.5 models are retired for new users), optional free Groq fallback (`GROQ_API_KEY`, `GROQ_MODEL`). Keep `maxTokens` small; do maths (BMI/BMR/TDEE) locally, not with APIs.
 - Free data integrations (no AI tokens): Open Food Facts (barcode via product API, name search via search.openfoodfacts.org), USDA FoodData Central (`USDA_API_KEY`, falls back to `DEMO_KEY`), ~100 built-in foods in `lib/foods.ts`. Samsung Health and Apple Health come in as on-device export imports (`lib/importers/`); live sync waits for Health Connect in the Android app.
 - Meal ideas (`lib/meals.ts`, `components/food/MealIdeas.tsx`): local, no AI. About 60 meal combinations, filtered by the user's food preferences (diet, meats, cuisines), sized to the calories and protein left today. The coach also gets the diet.
 - Barcode scanning: native BarcodeDetector where available, else ZXing (`@zxing/browser`) on web; `expo-camera` on Android/iOS.
 - Secrets live in `backend/.env` (template: `backend/.env.example`). Never print them, and never commit `.env` to Git.
 - Useful scripts: `npm run typecheck`, `npm test` (vitest unit tests in `tests/`), `npm run build:web`, `npm run lint`.
+- Public preview (decided 2026-12-03): GitHub Pages at https://abhiramsudharsanan007.github.io/fitness_app/, published with `npm run deploy:pages` (builds for the `/fitness_app` sub-path via `EXPO_PUBLIC_BASE_URL` + `app.config.js`, force-pushes `dist-pages/` to the `gh-pages` branch). Frontend only: `EXPO_PUBLIC_API_URL=none` makes AI/food search/scanning explain they need the server. Demo mode ("Explore with sample data", `lib/demo.ts`) works there with no account. The real home stays the Oracle VM.
 
 ## Hosting plan (decided)
 - **Server:** Oracle Cloud Always Free, Ubuntu VM.
@@ -41,12 +43,16 @@
 - After this, the same setup will host my next project, OpsLens (mini Discovery + AI incident triage feeding a ServiceNow CMDB).
 
 ## Database (decided 2026-12-03)
-- **Supabase** (Postgres + Auth) replaces the current MongoDB + hand-made JWT login. Free tier: 500 MB DB, 1 GB storage; pauses when inactive.
+- **Supabase** (Postgres + Auth) replaced MongoDB and the hand-made JWT login. Free tier: 500 MB DB, 1 GB storage; pauses when inactive.
+  - Project `fitness`, ref `fxtvjdwwgvomdlynxkpf`, region ap-south-1 (Mumbai).
+  - Schema lives in `supabase/migrations/` (profiles, meals, day_logs, weights, workouts; RLS "own rows only" on all).
+  - App is local-first: the Zustand store saves on the device; `lib/sync.ts` uploads changed rows and merges other devices' changes (three-way merge in `lib/sync-rows.ts`). Chat and the workout in progress stay on the device.
+  - Sign-in: `lib/auth.ts` (Supabase email + password). The backend checks the Supabase access token against `/auth/v1/user` (cached 5 min); it needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`.
 - Optional later learning step: self-hosted Postgres in Docker on the Oracle VM.
 
 ## App rework phases
 1. ✅ Foundation: moved out of OneDrive, Git, keys out of the frontend, template leftovers removed.
-2. Data + auth on Supabase (profiles, workouts, sets, food logs, body metrics, daily summaries), session persistence.
+2. ✅ Data + auth on Supabase (profiles, workouts, food logs, weights, daily logs), session persistence, sync.
 3. Backend: purpose-built AI endpoints with server-side prompts (replace the temporary `/api/ai/generate`), validation, rate limits.
 4. UI rebuild: design system, then each screen rebuilt from small components, responsive on phone + desktop.
 5. Ship: web build + PWA on Oracle (see roadmap above).

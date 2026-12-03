@@ -6,8 +6,10 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
 import { useTheme } from "@/hooks/use-theme";
+import { startAuth } from "@/lib/auth";
 import { APP_FONTS } from "@/lib/fonts";
 import { useStore } from "@/lib/store";
+import { useSync } from "@/lib/sync";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -27,6 +29,9 @@ export default function RootLayout() {
   const hydrated = useHydrated();
   const token = useStore((s) => s.token);
   const onboarded = useStore((s) => s.onboarded);
+  // After signing in, wait for the account's data before choosing a screen,
+  // so a returning user on a new device isn't sent through setup again.
+  const synced = useSync((s) => s.ready);
   const { c, scheme } = useTheme();
 
   // The web build is pre-rendered empty (saved data lives in the browser), so
@@ -34,8 +39,11 @@ export default function RootLayout() {
   // away the page and redo it. Render the app from the second pass on.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (hydrated) startAuth();
+  }, [hydrated]);
 
-  const ready = mounted && (fontsLoaded || !!fontError) && hydrated;
+  const ready = mounted && (fontsLoaded || !!fontError) && hydrated && (!token || synced);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

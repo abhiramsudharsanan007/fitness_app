@@ -1,0 +1,117 @@
+// Demo mode: realistic sample data so anyone can explore the app without an
+// account (e.g. from a shared link). It stays on that device, is never
+// synced, and the AI features ask the visitor to create an account.
+import { addDays, dateKey } from "./date";
+import { computeTargets, workoutVolume } from "./health";
+import { buildSuggestion, MEAL_IDEAS } from "./meals";
+import type { DayLog, FoodEntry, MealType, Profile, WeightEntry, Workout } from "./store";
+
+/** Same sequence every time, so the demo looks the same on every phone. */
+function random(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const LIFTS: [string, number][] = [
+  ["Bench press", 60],
+  ["Squat", 80],
+  ["Deadlift", 100],
+  ["Overhead press", 40],
+  ["Lat pulldown", 55],
+  ["Barbell row", 55],
+  ["Dumbbell curl", 12],
+  ["Leg press", 120],
+];
+
+const TIMES: Record<MealType, string> = { breakfast: "08:30", lunch: "13:15", dinner: "20:00", snack: "17:00" };
+
+export function demoData(today = new Date()) {
+  const rnd = random(20261203);
+  const pick = <T>(list: T[]) => list[Math.floor(rnd() * list.length)];
+  const between = (a: number, b: number) => a + (b - a) * rnd();
+
+  const profile: Profile = { name: "Alex", sex: "male", age: 29, height: 176, weight: 76.4, goalWeight: 72, goalDays: 120, activityLevel: 1.55 };
+  const t = computeTargets(profile);
+  const targets = { kcal: t.kcal, protein: t.protein, carbs: t.carbs, fat: t.fat, waterMl: t.waterMl, steps: 9000, sleepHours: 8, activeMinutes: 30 };
+
+  const days: Record<string, DayLog> = {};
+  const meals: FoodEntry[] = [];
+  const weights: WeightEntry[] = [];
+  const workouts: Workout[] = [];
+
+  for (let ago = 34; ago >= 0; ago--) {
+    const date = addDays(today, -ago);
+    const key = dateKey(date);
+    const isToday = ago === 0;
+
+    days[key] = isToday
+      ? { steps: 4280, waterMl: 1250, sleepHours: 7.5 }
+      : {
+          steps: Math.round(between(5200, 12400)),
+          waterMl: Math.round(between(1800, 3200) / 250) * 250,
+          sleepHours: Math.round(between(6, 8.5) * 4) / 4,
+          activeMinutes: Math.round(between(18, 60)),
+        };
+
+    // Meals for the last two weeks; today only breakfast and lunch so far.
+    if (ago <= 14) {
+      const types: MealType[] = isToday ? ["breakfast", "lunch"] : rnd() > 0.35 ? ["breakfast", "lunch", "snack", "dinner"] : ["breakfast", "lunch", "dinner"];
+      for (const meal of types) {
+        const options = MEAL_IDEAS.filter((i) => i.meals.includes(meal) && !i.items.some(([n]) => /Mutton|Prawn/.test(n)));
+        const s = buildSuggestion(pick(options), between(1.15, 1.45));
+        meals.push({
+          id: `demo-${key}-${meal}`,
+          date: key,
+          time: TIMES[meal],
+          meal,
+          name: s.idea.name,
+          items: s.items,
+          kcal: s.kcal,
+          protein: s.protein,
+          carbs: s.carbs,
+          fat: s.fat,
+          fiber: s.fiber,
+          source: "suggestion",
+        });
+      }
+    }
+
+    // A weigh-in every few days, trending down towards the goal.
+    if (ago % 3 === 0) weights.push({ date: key, kg: Math.round((76.4 + ago * 0.07 + between(-0.3, 0.3)) * 10) / 10 });
+
+    // Training three or four times a week.
+    if (!isToday && [1, 3, 5, 6].includes(date.getDay()) && rnd() > 0.15) {
+      const lifts = [...LIFTS].sort(() => rnd() - 0.5).slice(0, 3);
+      const exercises = lifts.map(([name, base], n) => {
+        const weight = Math.round((base + (34 - ago) * 0.25) / 2.5) * 2.5;
+        return {
+          id: `demo-${key}-${n}`,
+          name,
+          sets: [0, 1, 2].map(() => ({ reps: Math.round(between(6, 11)), weight, done: true })),
+        };
+      });
+      const startedAt = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 7, 0).getTime();
+      workouts.push({ id: `demo-${key}`, date: key, startedAt, durationSec: Math.round(between(40, 70)) * 60, exercises, volume: workoutVolume(exercises) });
+    }
+  }
+  profile.weight = weights[weights.length - 1].kg;
+
+  return {
+    profile,
+    onboarded: true,
+    targets,
+    foodPrefs: { diet: "nonveg" as const, meats: ["chicken" as const, "fish" as const], cuisines: ["south" as const, "north" as const], hidden: [] },
+    favorites: [],
+    days,
+    daySources: {},
+    meals,
+    weights,
+    workouts,
+  };
+}

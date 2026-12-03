@@ -9,6 +9,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { todayKey } from "./date";
 import type { FoodPrefs } from "./meals";
+import type { Snapshot } from "./sync-rows";
 import { computeTargets, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
 
 export interface Profile {
@@ -123,13 +124,23 @@ const DEFAULT_TARGETS: Targets = {
   sleepHours: 8,
 };
 
-interface State {
+export interface State {
   // session
+  /** Supabase access token, sent to our backend for AI and food lookups. */
   token: string | null;
   email: string | null;
+  /** Supabase user id; the device's data belongs to this account. */
+  userId: string | null;
   onboarded: boolean;
-  signIn: (token: string, email: string, name?: string) => void;
+  signIn: (session: { token: string; email: string; userId: string; name?: string }) => void;
+  /** A refreshed access token for the same account. */
+  setToken: (token: string) => void;
   signOut: () => void;
+  /** Wipe every log, goal and preference on this device; stay signed in. */
+  resetData: () => void;
+  /** Exploring with sample data (lib/demo.ts): nothing is synced or sent. */
+  demo: boolean;
+  startDemo: (data: Partial<State>) => void;
 
   // profile & goals
   profile: Profile;
@@ -198,6 +209,13 @@ interface State {
 
   settings: Settings;
   setSettings: (s: Partial<Settings>) => void;
+
+  /**
+   * What the server held at the last sync (lib/sync.ts). Kept with the data
+   * it describes, so wiping the data (another account signing in) always
+   * wipes this too and can never be mistaken for deletions.
+   */
+  syncSnap: Snapshot | null;
 }
 
 const EMPTY_PROFILE: Profile = {
@@ -226,6 +244,7 @@ const initialData = {
   workouts: [] as Workout[],
   activeWorkout: null as ActiveWorkout | null,
   chat: [] as ChatMessage[],
+  syncSnap: null as Snapshot | null,
 };
 
 const mapExercise = (
@@ -240,23 +259,32 @@ export const useStore = create<State>()(
     (set, get) => ({
       token: null,
       email: null,
+      userId: null,
       ...initialData,
       settings: { appearance: "system" },
 
-      signIn: (token, email, name) =>
+      signIn: ({ token, email, userId, name }) =>
         set((s) => {
           // A different account on this device starts with a clean slate.
-          const switching = s.email !== null && s.email !== email;
+          // (Data saved before accounts moved to Supabase has no user id yet:
+          // it stays if the email matches, and is uploaded on the first sync.)
+          const switching = (s.userId !== null && s.userId !== userId) || (s.email !== null && s.email !== email);
           const base = switching ? { ...initialData } : {};
           const profile = switching ? EMPTY_PROFILE : s.profile;
           return {
             ...base,
             token,
             email,
+            userId,
             profile: { ...profile, name: profile.name || name || email.split("@")[0] },
           };
         }),
-      signOut: () => set({ token: null }),
+      setToken: (token) => set({ token }),
+      resetData: () => set({ ...initialData, activeWorkout: null }),
+      demo: false,
+      startDemo: (data) => set({ ...initialData, ...data, token: "demo", email: "Sample data", userId: null, demo: true }),
+      // Leaving the demo also clears its sample data.
+      signOut: () => set((s) => (s.demo ? { ...initialData, token: null, email: null, demo: false } : { token: null })),
 
       completeOnboarding: (p) =>
         set({

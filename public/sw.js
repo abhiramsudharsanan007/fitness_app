@@ -9,12 +9,14 @@
 // - Fonts, icons and images: shown from the cache, refreshed in the background.
 // - API calls (/api/...) and other sites are never cached: your data and the
 //   AI always come fresh from the server.
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `pages-${VERSION}`;
 const STATIC = `static-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 
-const PRECACHE = ["/", "/manifest.webmanifest", "/fonts/inter-var-latin.woff2", "/fonts/ionicons-subset.woff2", "/icon-192.png"];
+// The folder the app is served from: "/" on its own server, "/fitness_app/" on GitHub Pages.
+const BASE = new URL("./", self.location).pathname;
+const PRECACHE = ["", "manifest.webmanifest", "fonts/inter-var-latin.woff2", "fonts/ionicons-subset.woff2", "icon-192.png"].map((p) => BASE + p);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -43,7 +45,7 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(networkFirst(req));
-  } else if (url.pathname.startsWith("/_expo/static/")) {
+  } else if (url.pathname.startsWith(`${BASE}_expo/static/`)) {
     event.respondWith(cacheFirst(req, STATIC));
   } else {
     event.respondWith(staleWhileRevalidate(req, ASSETS));
@@ -59,7 +61,7 @@ async function networkFirst(req) {
   } catch {
     // Offline: this page as last seen, else the app's start page (the app
     // routes on the device, so any page can start from there).
-    return (await cache.match(req)) || (await cache.match("/")) || Response.error();
+    return (await cache.match(req)) || (await cache.match(BASE)) || Response.error();
   }
 }
 

@@ -91,6 +91,8 @@ export const SPACE = {
   xl: 32,
   xxl: 48,
   section: 80,
+  /** Space between cards and tiles on a page. */
+  stack: 12,
 } as const;
 
 export const RADIUS = {

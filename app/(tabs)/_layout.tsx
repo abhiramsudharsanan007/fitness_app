@@ -1,10 +1,11 @@
 import { Ionicons } from "@/components/ui/Icon";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Tabs } from "expo-router";
-import { ComponentProps } from "react";
+import { ComponentProps, useState } from "react";
 import { Platform, Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AccountSheet, Avatar, CREDIT } from "@/components/account/AccountSheet";
 import { Txt } from "@/components/ui";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
@@ -72,6 +73,8 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
   const { isWide } = useLayout();
   const insets = useSafeAreaInsets();
   const name = useStore((s) => s.profile.name);
+  const email = useStore((s) => s.email);
+  const [account, setAccount] = useState(false);
   const workoutLive = useStore((s) => !!s.activeWorkout);
 
   const items = state.routes.map((route, index) => {
@@ -122,14 +125,32 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
           })}
         </View>
         <View style={{ flex: 1 }} />
-        <View style={[styles.profile, { borderTopColor: c.hairline }]}>
-          <View style={[styles.avatar, { backgroundColor: c.chip }]}>
-            <Txt variant="captionStrong">{(name || "?").slice(0, 1).toUpperCase()}</Txt>
-          </View>
-          <Txt variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-            {name}
+        <View style={[styles.profileWrap, { borderTopColor: c.hairline }]}>
+          <Pressable
+            onPress={() => setAccount(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`Account and settings for ${name || email}`}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.profile,
+              (hovered || pressed) && { backgroundColor: c.surface, borderColor: c.hairline },
+            ]}
+          >
+            <Avatar />
+            <View style={{ flex: 1 }}>
+              <Txt variant="captionStrong" numberOfLines={1}>
+                {name || "You"}
+              </Txt>
+              <Txt variant="footnote" tone="muted" numberOfLines={1}>
+                {email}
+              </Txt>
+            </View>
+            <Ionicons name="settings-outline" size={18} color={c.inkSubtle} />
+          </Pressable>
+          <Txt variant="footnote" tone="muted" style={{ fontSize: 11, opacity: 0.8, paddingHorizontal: 8, marginTop: 6 }}>
+            {CREDIT}
           </Txt>
         </View>
+        <AccountSheet visible={account} onClose={() => setAccount(false)} />
       </View>
     );
   }
@@ -178,6 +199,15 @@ const styles = StyleSheet.create({
   },
   sideDivider: { height: StyleSheet.hairlineWidth, marginVertical: SPACE.md, marginHorizontal: 14 },
   badge: { position: "absolute", top: -2, right: -4, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5 },
-  profile: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: SPACE.md, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 6 },
-  avatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  profileWrap: { paddingTop: SPACE.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  profile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 8,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
 });

@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { ComponentProps, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { AccountSheet, Avatar } from "@/components/account/AccountSheet";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { RingLegend, Rings } from "@/components/health/Rings";
 import { BarChart, Card, Cell, EmptyState, Grid, LineChart, Meter, Screen, SectionTitle, Stat, Txt, Button } from "@/components/ui";
@@ -74,6 +75,7 @@ function QuickAction({ icon, label, onPress }: { icon: IconName; label: string; 
 export default function Today() {
   const { c } = useTheme();
   const { isWide, width } = useLayout();
+  const [account, setAccount] = useState(false);
   const today = todayKey();
 
   const name = useStore((s) => s.profile.name);
@@ -134,8 +136,20 @@ export default function Today() {
   const weightChange = latestWeight && firstWeight ? latestWeight - firstWeight : 0;
 
   return (
-    <Screen title={`${greeting()}, ${name}`} subtitle={longDate()}>
-      <View style={{ gap: SPACE.lg }}>
+    <Screen
+      title={`${greeting()}, ${name}`}
+      subtitle={longDate()}
+      action={
+        // Phones have no sidebar, so the account lives on the avatar here.
+        isWide ? undefined : (
+          <Pressable onPress={() => setAccount(true)} accessibilityRole="button" accessibilityLabel="Account and settings" hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <Avatar size={36} />
+          </Pressable>
+        )
+      }
+    >
+      <AccountSheet visible={account} onClose={() => setAccount(false)} />
+      <View style={{ gap: SPACE.stack }}>
         {/* ── Your day: the one feature tile on this screen ── */}
         <View style={[styles.hero, { backgroundColor: c.tile }, isWide && styles.heroWide]}>
           {/* Rings */}

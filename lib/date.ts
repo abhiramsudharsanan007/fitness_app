@@ -55,5 +55,14 @@ export const formatDuration = (sec: number) => {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 };
 
+/** A length of time for reading, not a running clock: "43 min", "1 h 5 min". */
+export const formatLength = (sec: number) => {
+  const total = Math.max(0, Math.round(sec / 60));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
+
 export const formatNumber = (n: number, digits = 0) =>
   n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
