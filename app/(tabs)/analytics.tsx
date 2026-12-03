@@ -608,7 +608,7 @@ Athlete: ${profile.weight}kg→${gw}kg in ${days}d. TDEE: ${tdee}. Deficit neede
           </View>
         </View>
 
-        {/* ── Body Metrics (RapidAPI) ── */}
+        {/* ── Body Metrics (calculated locally) ── */}
         <View style={s.card}>
           <View style={s.cardHdr}>
             <Text style={s.cardLbl}>📊 BODY METRICS</Text>
@@ -635,7 +635,7 @@ Athlete: ${profile.weight}kg→${gw}kg in ${days}d. TDEE: ${tdee}. Deficit neede
                   fontSize: FONT.sm,
                 }}
               >
-                Fetching from RapidAPI...
+                Calculating...
               </Text>
             </View>
           ) : (

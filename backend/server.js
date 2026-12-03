@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const ai = require('./lib/ai');
+const exercises = require('./lib/exercises');
 
 const IS_PROD = process.env.NODE_ENV === 'production';
 if (IS_PROD && !process.env.JWT_SECRET) {
@@ -304,7 +305,7 @@ app.get('/api/food/summary/:date', authenticateToken, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-//  AI + exercise proxy endpoints (keys stay on the server)
+//  AI endpoints (keys stay on the server) + local exercise library
 // ─────────────────────────────────────────────
 
 /** Tiny in-memory per-user limiter: protects the free AI quota from abuse/bugs. */
@@ -356,23 +357,11 @@ app.post('/api/ai/generate', authenticateToken, aiRateLimit, async (req, res) =>
   }
 });
 
-app.get('/api/exercises', authenticateToken, async (req, res) => {
-  const key = process.env.RAPIDAPI_KEY;
-  if (!key) return res.status(503).json({ error: 'Exercise search not configured' });
-  const name = typeof req.query.name === 'string' ? req.query.name.trim().toLowerCase() : '';
-  const muscle = typeof req.query.muscle === 'string' ? req.query.muscle.trim().toLowerCase() : '';
-  if (!name && !muscle) return res.status(400).json({ error: 'name or muscle is required' });
-  const path = name ? `name/${encodeURIComponent(name)}` : `target/${encodeURIComponent(muscle)}`;
-  try {
-    const r = await fetch(`https://exercisedb.p.rapidapi.com/exercises/${path}?limit=10&offset=0`, {
-      headers: { 'x-rapidapi-host': 'exercisedb.p.rapidapi.com', 'x-rapidapi-key': key },
-    });
-    if (!r.ok) return res.status(502).json({ error: `Exercise API HTTP ${r.status}` });
-    res.json(await r.json());
-  } catch (err) {
-    console.error('Exercise API error:', err.message);
-    res.status(502).json({ error: 'Exercise API unavailable' });
-  }
+app.get('/api/exercises', authenticateToken, (req, res) => {
+  const name = typeof req.query.name === 'string' ? req.query.name.slice(0, 60) : '';
+  const muscle = typeof req.query.muscle === 'string' ? req.query.muscle.slice(0, 40) : '';
+  if (!name.trim() && !muscle.trim()) return res.status(400).json({ error: 'name or muscle is required' });
+  res.json(name.trim() ? exercises.searchByName(name) : exercises.byMuscle(muscle));
 });
 
 app.listen(port, "0.0.0.0", () => {

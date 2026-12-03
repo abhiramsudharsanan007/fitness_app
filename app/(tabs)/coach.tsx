@@ -622,7 +622,7 @@ export default function Coach() {
       }
     } catch {
       setExError(
-        "Live exercise data unavailable — showing offline list.",
+        "Exercise library unavailable — showing offline list.",
       );
     } finally {
       setExLoading(false);
