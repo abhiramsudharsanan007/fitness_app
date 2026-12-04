@@ -1,6 +1,6 @@
 import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps } from "react";
-import { ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 import { font, RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -71,21 +71,14 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
+      style={({ pressed }: { pressed: boolean }) => [
         styles.base,
         variant !== "plain" && pad,
-        variant === "plain" && { minHeight: 44, paddingHorizontal: 4 },
+        variant === "plain" && { minHeight: 44, paddingHorizontal: 8, borderRadius: RADIUS.sm },
         box,
         full && { alignSelf: "stretch" },
         // The system-wide press micro-interaction.
         pressed && { transform: [{ scale: 0.95 }] },
-        focused &&
-          Platform.OS === "web" && {
-            outlineColor: c.primaryFocus,
-            outlineWidth: 2,
-            outlineStyle: "solid",
-            outlineOffset: 2,
-          },
         inactive && { opacity: 0.4 },
         style,
       ]}

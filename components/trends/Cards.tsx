@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { BarChart, Card, Divided, Dot, EmptyState, LineChart, Meter, Row, SectionTitle, Segmented, SplitBar, Txt } from "@/components/ui";
-import { DATA, SPACE } from "@/constants/theme";
+import { DATA, SPACE, TABULAR } from "@/constants/theme";
 import { exerciseMinutes, series, topExercises, topFoods } from "@/lib/analytics";
-import { formatNumber } from "@/lib/date";
+import { formatNumber, relativeDay } from "@/lib/date";
 import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { macroSplit, MEAL_TYPES, useStore } from "@/lib/store";
 import { useWeightUnit } from "@/lib/units";
@@ -230,15 +230,42 @@ export function WeightCard({ t }: { t: Trends }) {
         detail={
           rangeWeights.length > 1 && weightDelta !== null
             ? `${Math.abs(weightDelta) < 0.05 ? "No change" : `${weightDelta < 0 ? "Down" : "Up"} ${u.fmt(Math.abs(weightDelta))}`} this ${t.period}. Goal ${u.fmt(goal)}.`
-            : "Log at least two weigh-ins in this period to see a trend"
+            : rangeWeights.length === 1
+              ? "One more weigh-in in this period draws your trend"
+              : "Log at least two weigh-ins in this period to see a trend"
         }
       />
-      {rangeWeights.length > 0 ? (
+      {rangeWeights.length > 1 ? (
         <LineChart points={rangeWeights.map((w) => u.show(w.kg))} color={DATA.weight} height={140} />
+      ) : rangeWeights.length === 1 ? (
+        <OneWeighIn kg={rangeWeights[0].kg} date={rangeWeights[0].date} goal={goal} />
       ) : (
         <EmptyState icon="scale-outline" title="No weigh-ins" body="Log your weight from Today or Body." />
       )}
     </Card>
+  );
+}
+
+/** A single reading: the number and how far it is from the goal, instead of a lone dot on an empty chart. */
+function OneWeighIn({ kg, date, goal }: { kg: number; date: string; goal: number }) {
+  const u = useWeightUnit();
+  const gap = kg - goal;
+  return (
+    <View style={styles.oneWeight}>
+      <View>
+        <Txt variant="metric" style={TABULAR}>
+          {u.fmt(kg)}
+        </Txt>
+        <Txt variant="footnote" tone="muted">
+          {relativeDay(date)}
+        </Txt>
+      </View>
+      {goal > 0 && (
+        <Txt variant="caption" tone="muted" style={{ flexShrink: 1, textAlign: "right" }}>
+          {Math.abs(gap) < 0.05 ? "Right at your goal" : `${u.fmt(Math.abs(gap))} ${gap > 0 ? "above" : "below"} your goal of ${u.fmt(goal)}`}
+        </Txt>
+      )}
+    </View>
   );
 }
 
@@ -259,4 +286,5 @@ export function FoodsCard({ t }: { t: Trends }) {
 
 const styles = StyleSheet.create({
   listRow: { paddingVertical: 10 },
+  oneWeight: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: SPACE.md, paddingTop: SPACE.sm },
 });

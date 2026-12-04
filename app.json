@@ -39,7 +39,7 @@
       "backgroundColor": "#000000"
     },
     "plugins": [
-      ["expo-router", { "asyncRoutes": { "web": true, "default": "development" } }],
+      ["expo-router", { "asyncRoutes": { "web": "production" } }],
       ["expo-notifications", { "color": "#5a4ad6" }],
       [
         "expo-camera",

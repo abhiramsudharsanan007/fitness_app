@@ -84,7 +84,7 @@ export function Awards() {
       <View style={styles.grid} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {w > 0 && shown.map((a) => <Medal key={a.id} a={a} width={itemW} />)}
       </View>
-      {awards.length > first && <Button label={all ? "Show fewer" : `Show all ${awards.length}`} variant="plain" onPress={() => setAll(!all)} />}
+      {awards.length > first && <Button label={all ? "Show fewer" : `Show all ${awards.length}`} variant="plain" style={styles.more} onPress={() => setAll(!all)} />}
     </Card>
   );
 }
@@ -92,4 +92,5 @@ export function Awards() {
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.md, rowGap: SPACE.lg },
   medal: { alignItems: "center", gap: 6 },
+  more: { alignSelf: "center", marginTop: SPACE.md },
 });
