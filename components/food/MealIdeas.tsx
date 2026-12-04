@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Card, IconBadge, IconButton, Notice, Segmented, Sheet, Txt } from "@/components/ui";
-import { DATA, SPACE } from "@/constants/theme";
+import { DATA, readableOnLight, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { addDays, dateKey, formatNumber, fromKey, timeNow } from "@/lib/date";
 import { CUISINES, defaultPrefs, Diet, DIETS, FoodPrefs, mealBudget, MEATS, suggestMeals, Suggestion } from "@/lib/meals";
@@ -106,7 +106,9 @@ function PrefsSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
 }
 
 function IdeaRow({ s, onLog, onHide }: { s: Suggestion; onLog: () => void; onHide: () => void }) {
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
+  // The soft chart colours are too pale for small text on white.
+  const tint = (color: string) => (scheme === "dark" ? color : readableOnLight(color, 4.6));
   return (
     <View style={[styles.idea, { borderTopColor: c.hairline }]}>
       <View style={{ flex: 1, gap: 3 }}>
@@ -115,10 +117,10 @@ function IdeaRow({ s, onLog, onHide }: { s: Suggestion; onLog: () => void; onHid
           {s.items.map((i) => `${i.name.replace(/, .*$/, "")} ${i.qty}`).join(", ")}
         </Txt>
         <View style={{ flexDirection: "row", gap: 12, marginTop: 2 }}>
-          <Txt variant="captionStrong" num style={{ color: DATA.calories }}>
+          <Txt variant="captionStrong" num style={{ color: tint(DATA.calories) }}>
             {formatNumber(s.kcal)} kcal
           </Txt>
-          <Txt variant="captionStrong" num style={{ color: DATA.protein }}>
+          <Txt variant="captionStrong" num style={{ color: tint(DATA.protein) }}>
             {s.protein} g protein
           </Txt>
         </View>

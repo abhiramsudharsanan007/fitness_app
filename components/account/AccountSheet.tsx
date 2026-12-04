@@ -129,7 +129,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
     setError("");
     onClose();
   };
-  const go = (path: "/trends?view=body" | "/connections" | "/legal") => {
+  const go = (path: "/trends?view=body" | "/connections" | "/legal" | "/help") => {
     close();
     router.navigate(path);
   };
@@ -256,6 +256,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
           <Group>
             <LinkRow icon="person" color="#7364e8" label="Profile and goals" onPress={() => go("/trends?view=body")} />
             <LinkRow icon="git-network" color="#3b9fd8" label="Connections and imports" onPress={() => go("/connections")} />
+            <LinkRow icon="help-circle" color="#d08a3c" label="Help and how it works" onPress={() => go("/help")} />
             <LinkRow icon="shield-checkmark" color="#5b8f7e" label="Privacy and terms" onPress={() => go("/legal")} />
             {!demo && <LinkRow icon="sync" color="#2fb39a" label="Sync now" chevron={false} loading={sync.phase === "syncing"} onPress={() => void syncNow("full")} />}
           </Group>

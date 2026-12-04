@@ -10,3 +10,4 @@ export * from "./Backdrop";
 export * from "./TabSpace";
 export * from "./Brand";
 export * from "./GradientFill";
+export * from "./HelpLink";

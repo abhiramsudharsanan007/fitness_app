@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Card, Meter, SectionTitle, Sheet, Txt } from "@/components/ui";
+import { Button, Card, HelpLink, Meter, SectionTitle, Sheet, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { tapeHistory } from "@/lib/body";
@@ -121,6 +121,9 @@ export function GoalCard() {
           <Meter value={done} max={1} color={c.primary} height={6} label={`${Math.round(done * 100)}% of this phase`} />
         </View>
       )}
+      <View style={{ flexDirection: "row", marginTop: SPACE.xs }}>
+        <HelpLink topic="goal" />
+      </View>
       {editing && <GoalSheet onClose={() => setEditing(false)} />}
     </Card>
   );

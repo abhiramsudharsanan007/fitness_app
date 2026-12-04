@@ -203,12 +203,12 @@ const lum = (hex: string) => {
 
 /**
  * A data colour made dark enough to read as large text on white (3:1, WCAG
- * AA for big numbers). Dark mode keeps the colour as it is.
+ * AA for big numbers; pass 4.6 for small text). Dark mode keeps the colour as it is.
  */
-export function readableOnLight(hex: string): string {
+export function readableOnLight(hex: string, min = 3.2): string {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
   let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  for (let i = 0; i < 20 && 1.05 / (lum(`#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`) + 0.05) < 3.2; i++) {
+  for (let i = 0; i < 20 && 1.05 / (lum(`#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`) + 0.05) < min; i++) {
     [r, g, b] = [r, g, b].map((v) => Math.round(v * 0.9));
   }
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;

@@ -157,6 +157,25 @@ test("the body goal can be changed to another look", async ({ page }) => {
   await expect(page.getByText(/^Muscular: about/)).toBeVisible();
 });
 
+test("telling the coach about water offers to log it", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/coach");
+  await page.getByRole("textbox", { name: "Ask your coach" }).fill("drank 2 glasses of water");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Log 500 ml of water for today?")).toBeVisible();
+  await page.getByRole("button", { name: "Log 500 ml of water" }).click();
+  await expect(page.getByText(/^Logged today: 500 ml of water/)).toBeVisible();
+});
+
+test("help opens from the account menu and searches", async ({ page }) => {
+  await startDemo(page);
+  await page.getByRole("button", { name: "Account and settings" }).click();
+  await page.getByRole("button", { name: "Help and how it works" }).click();
+  await expect(page.getByRole("heading", { name: "Help" })).toBeVisible();
+  await page.getByLabel("Search help").fill("barcode");
+  await expect(page.getByText(/Scan from a photo/).first()).toBeVisible();
+});
+
 test("marking a period day starts cycle predictions", async ({ page }) => {
   await startDemo(page);
   await page.goto("/trends?view=health");

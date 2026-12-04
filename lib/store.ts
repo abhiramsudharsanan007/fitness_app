@@ -109,12 +109,22 @@ export interface WeightEntry {
   kg: number;
 }
 
+/** Something a chat message offers to log, waiting for the user's tap (components/coach/LogCard.tsx). */
+export type ChatAction = (
+  | { kind: "water"; ml: number }
+  | { kind: "weight"; kg: number }
+  | { kind: "steps"; steps: number }
+  | { kind: "sleep"; hours: number }
+  | { kind: "food"; meal: MealType; name: string; items: FoodItem[]; kcal: number; protein: number; carbs: number; fat: number; fiber?: number }
+) & { status: "pending" | "logged" | "dismissed"; date: string };
+
 export interface ChatMessage {
   id: string;
   role: "user" | "coach";
   text: string;
   imageUri?: string;
   at: number;
+  action?: ChatAction;
 }
 
 export interface WeeklyReview {
@@ -274,6 +284,8 @@ export interface State {
   // coach
   chat: ChatMessage[];
   addChat: (m: Omit<ChatMessage, "id" | "at">) => void;
+  /** Change a chat message's log action (logged, dismissed, a different meal). */
+  updateChatAction: (id: string, patch: Partial<ChatAction>) => void;
   clearChat: () => void;
 
   settings: Settings;
@@ -574,6 +586,10 @@ export const useStore = create<State>()(
 
       addChat: (m) =>
         set((s) => ({ chat: [...s.chat, { ...m, id: uid(), at: Date.now() }].slice(-60) })),
+      updateChatAction: (id, patch) =>
+        set((s) => ({
+          chat: s.chat.map((m) => (m.id === id && m.action ? { ...m, action: { ...m.action, ...patch } as ChatAction } : m)),
+        })),
       clearChat: () => set({ chat: [] }),
 
       setFoodPrefs: (foodPrefs) => set({ foodPrefs }),

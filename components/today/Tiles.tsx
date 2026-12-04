@@ -47,10 +47,11 @@ function Tile({
   return (
     <View style={{ flexGrow: 1 }}>
       <TapCard label={label} onPress={onPress} style={[styles.tile, style]}>
+        {/* Above the scene art, which fills the tile behind everything. */}
         <Txt
-          variant="body"
+          variant={onArt ? "bodyStrong" : "body"}
           color={onArt ? "#ffffff" : undefined}
-          style={{ marginBottom: SPACE.sm }}
+          style={{ marginBottom: SPACE.sm, position: "relative", zIndex: 2 }}
         >
           {title}
         </Txt>

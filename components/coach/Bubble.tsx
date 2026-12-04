@@ -8,6 +8,7 @@ import { GradientFill, Row, Txt } from "@/components/ui";
 import { RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { ChatMessage } from "@/lib/store";
+import { LogCard } from "./LogCard";
 
 /** Light formatting for model replies: bullets and bold markers. */
 export function Reply({ text }: { text: string }) {
@@ -53,6 +54,7 @@ export function Bubble({ m }: { m: ChatMessage }) {
       <CoachBubble>
         {image}
         <Reply text={m.text} />
+        {m.action ? <LogCard m={m} /> : null}
       </CoachBubble>
     );
   }

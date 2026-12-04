@@ -4,17 +4,22 @@ import * as ImagePicker from "expo-image-picker";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { Notice, Txt } from "@/components/ui";
+import { HelpLink, Notice, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
-import { coachChat } from "@/lib/api";
+import { coachChat, parseFood } from "@/lib/api";
+import { detectIntent } from "@/lib/chat-intent";
+import { useWeightUnit } from "@/lib/units";
+import { todayKey } from "@/lib/date";
+import { mealForNow } from "@/components/food/meal-time";
 import { coachContext } from "@/lib/coach";
 import { useStore } from "@/lib/store";
 import { Bubble, Thinking } from "./Bubble";
 import { Attachment, Composer } from "./Composer";
 
 const SUGGESTIONS = [
+  "Had 2 idli and sambar for breakfast",
   "How did my last 7 days go?",
   "What should I eat tonight to hit my protein?",
   "Plan a 45-minute upper-body workout",
@@ -29,7 +34,8 @@ function Suggestions({ onPick }: { onPick: (s: string) => void }) {
   return (
     <View style={{ gap: SPACE.md, paddingTop: SPACE.sm }}>
       <Txt variant="lead" tone="muted" style={{ maxWidth: 520 }}>
-        Ask about your meals, training or progress. The coach sees a short summary of what you’ve logged, so answers fit you.
+        Ask about your meals, training or progress, or just tell it what you ate, drank or weighed and it offers to log it. The
+        coach sees a short summary of what you’ve logged, so answers fit you.
       </Txt>
       <View style={{ gap: 8 }}>
         {SUGGESTIONS.map((s) => (
@@ -47,6 +53,9 @@ function Suggestions({ onPick }: { onPick: (s: string) => void }) {
           </Pressable>
         ))}
       </View>
+      <View style={{ flexDirection: "row" }}>
+        <HelpLink topic="coach" label="What the coach can do" />
+      </View>
     </View>
   );
 }
@@ -55,6 +64,7 @@ export function Chat() {
   const { gutter } = useLayout();
   const chat = useStore((s) => s.chat);
   const addChat = useStore((s) => s.addChat);
+  const { fmt: fmtWeight } = useWeightUnit();
   const [input, setInput] = useState("");
   const [image, setImage] = useState<Attachment | null>(null);
   const [thinking, setThinking] = useState(false);
@@ -87,6 +97,40 @@ export function Chat() {
       .getState()
       .chat.slice(-6)
       .map((m) => ({ role: m.role === "user" ? ("user" as const) : ("coach" as const), text: m.text }));
+    // "Had 2 idli for breakfast", "drank 500 ml water": offer to log it instead of asking the coach.
+    const intent = !image ? detectIntent(text) : null;
+    if (intent) {
+      addChat({ role: "user", text });
+      setInput("");
+      const date = todayKey();
+      if (intent.kind !== "food") {
+        const line =
+          intent.kind === "water"
+            ? `Log ${intent.ml} ml of water for today?`
+            : intent.kind === "weight"
+              ? `Save a weigh-in of ${fmtWeight(intent.kg)} for today?`
+              : intent.kind === "steps"
+                ? `Set today’s steps to ${intent.steps.toLocaleString()}?`
+                : `Log ${intent.hours} hours as last night’s sleep?`;
+        addChat({ role: "coach", text: line, action: { ...intent, status: "pending", date } });
+        return;
+      }
+      setThinking(true);
+      try {
+        const parsed = await parseFood(intent.text);
+        const { name, items, kcal, protein, carbs, fat, fiber } = parsed;
+        addChat({
+          role: "coach",
+          text: items.length > 1 ? "Here’s what I read. Check the items, then log it." : "Here’s my estimate. Log it?",
+          action: { kind: "food", meal: intent.meal ?? mealForNow(), name, items, kcal, protein, carbs, fat, fiber, status: "pending", date },
+        });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Couldn't read that meal. Try describing it in Eat.");
+      } finally {
+        setThinking(false);
+      }
+      return;
+    }
     const question = text || "What do you see in this photo?";
     // Data-URL images are too big to keep in saved chat history.
     const keepUri = image && !image.uri.startsWith("data:") ? image.uri : undefined;

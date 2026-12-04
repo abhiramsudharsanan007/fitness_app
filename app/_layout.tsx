@@ -90,6 +90,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="metric/[kind]" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="report" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="help" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
         {/* Open to everyone. Kept last: when a guard redirects, the router falls back to the first screen it may show. */}
         <Stack.Screen name="legal" options={{ animation: "slide_from_right" }} />

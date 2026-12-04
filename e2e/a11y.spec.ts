@@ -18,7 +18,7 @@ for (const scheme of ["light", "dark"] as const) {
     await audit(page, "sign-in");
     await page.getByRole("button", { name: "Explore with sample data" }).click();
     await expect(page.getByRole("heading", { name: /Alex/ })).toBeVisible();
-    for (const path of ["/", "/trends", "/trends?view=body", "/trends?view=health", "/report", "/train", "/food", "/coach", "/metric/weight"]) {
+    for (const path of ["/", "/trends", "/trends?view=body", "/trends?view=health", "/report", "/help", "/train", "/food", "/coach", "/metric/weight"]) {
       await page.goto(path);
       // Screens load on demand; audit once everything has arrived.
       await page.waitForLoadState("networkidle");
