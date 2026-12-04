@@ -7,9 +7,12 @@ const LAN_FALLBACK = "192.168.1.109";
 
 /**
  * Base URL for the Express API. Override with `EXPO_PUBLIC_API_URL` in `.env`.
+ * "same-origin" (the website on the server): the API is on the site's own
+ * address under /api, passed on by Nginx, so requests go to "/api/...".
  */
 export function getApiBaseUrl(): string {
   const env = process.env.EXPO_PUBLIC_API_URL;
+  if (env === "same-origin") return "";
   if (env && env.trim().length > 0) {
     return env.trim().replace(/\/$/, "");
   }

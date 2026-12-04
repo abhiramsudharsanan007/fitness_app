@@ -26,8 +26,12 @@ type DetectorCtor = new (opts: { formats: string[] }) => {
 
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code"];
 
-export const scannerSupported = () =>
-  typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+/** Always offer the scanner on the web: without a live camera (plain http, or
+ * no camera at all) it falls back to decoding a photo from the phone's camera. */
+export const scannerSupported = () => typeof window !== "undefined";
+
+/** Browsers only give pages a live camera on https or localhost. */
+const liveCamera = () => !!navigator.mediaDevices?.getUserMedia;
 
 /** A part of the picture to decode: fractions of the frame, and how wide to draw it. */
 interface Crop {
@@ -165,7 +169,13 @@ async function decodeStill(file: File): Promise<string | null> {
 }
 
 type Status =
-  "starting" | "scanning" | "found" | "blocked" | "nocamera" | "noscanner";
+  | "starting"
+  | "scanning"
+  | "found"
+  | "blocked"
+  | "nocamera"
+  | "insecure"
+  | "noscanner";
 type Caps = {
   torch?: boolean;
   zoom?: { min: number; max: number };
@@ -202,6 +212,10 @@ export function BarcodeScanner({ onCode }: { onCode: (code: string) => void }) {
     const slowTimer = setTimeout(() => setSlow(true), 8000);
 
     (async () => {
+      if (!liveCamera()) {
+        setStatus(window.isSecureContext ? "nocamera" : "insecure");
+        return;
+      }
       try {
         const decoderP = getDecoder();
         decoderP.catch(() => {}); // handled below, after the camera starts
@@ -346,7 +360,12 @@ export function BarcodeScanner({ onCode }: { onCode: (code: string) => void }) {
       </Txt>
     ) : null;
 
-  if (status === "blocked" || status === "nocamera" || status === "noscanner") {
+  if (
+    status === "blocked" ||
+    status === "nocamera" ||
+    status === "insecure" ||
+    status === "noscanner"
+  ) {
     return (
       <View style={{ gap: 10 }}>
         <View
@@ -356,12 +375,14 @@ export function BarcodeScanner({ onCode }: { onCode: (code: string) => void }) {
             alignItems: "flex-start",
             padding: 14,
             borderRadius: RADIUS.lg,
-            backgroundColor: c.canvas,
+            backgroundColor: c.raised,
           }}
         >
           <Ionicons name="videocam-off-outline" size={20} color={c.inkMuted} />
           <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
-            {status === "noscanner"
+            {status === "insecure"
+              ? "Live scanning needs a secure (https) address. Take a photo of the barcode instead, or type the number printed under it."
+              : status === "noscanner"
               ? "The scanner didn't load. Check your connection and reopen this, or type the number printed under the barcode."
               : status === "nocamera"
                 ? "No live camera here. Scan from a photo, or type the number printed under the barcode."

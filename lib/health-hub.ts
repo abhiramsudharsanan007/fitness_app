@@ -3,6 +3,7 @@
 // (soreness, stress), caffeine and alcohol, a Medical ID and fasting.
 // Daily values sit on each day's log; the rest on the profile. The cleaners
 // here are used by sync (lib/sync-rows.ts) so only believable values travel.
+import { cleanPhysique, Physique } from "./physique";
 
 export type GlucoseWhen = "fasting" | "after-meal" | "random";
 
@@ -73,6 +74,8 @@ export interface HealthProfile {
   meds: Medication[];
   medical: MedicalId;
   fasting: Fasting;
+  /** The body goal (lib/physique.ts), when one was chosen. */
+  physique?: Physique;
 }
 
 export const EMPTY_HEALTH: HealthProfile = { meds: [], medical: {}, fasting: { start: null, goalHours: 16, history: [] } };
@@ -138,7 +141,8 @@ export function cleanHealth(v: unknown): HealthProfile {
     goalHours: num(f.goalHours, 8, 72) ?? 16,
     history: Array.isArray(f.history) ? f.history.filter((x) => x && x.end > x.start).slice(-60) : [],
   };
-  return { meds, medical, fasting };
+  const physique = cleanPhysique(h.physique);
+  return physique ? { meds, medical, fasting, physique } : { meds, medical, fasting };
 }
 
 /** Blood pressure category (ACC/AHA 2017), for a gentle label, not a diagnosis. */

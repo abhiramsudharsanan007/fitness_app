@@ -143,6 +143,20 @@ test("Body shows tape measurements and logs new ones", async ({ page }) => {
   await expect(page.getByText("35.5").first()).toBeVisible();
 });
 
+test("the body goal can be changed to another look", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/trends?view=body");
+  await expect(page.getByText(/^Athletic: about/)).toBeVisible();
+  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("radio", { name: /About 15% body fat/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /^Muscular/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText(/^Goal weight about/)).toBeVisible();
+  await page.getByRole("button", { name: "Save goal" }).click();
+  await expect(page.getByText(/^Muscular: about/)).toBeVisible();
+});
+
 test("marking a period day starts cycle predictions", async ({ page }) => {
   await startDemo(page);
   await page.goto("/trends?view=health");

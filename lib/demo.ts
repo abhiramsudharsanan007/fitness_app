@@ -139,6 +139,8 @@ export function demoData(today = new Date()) {
     ],
     medical: { bloodGroup: "B+", allergies: "Penicillin", contactName: "Sam (brother)", contactPhone: "+91 98765 43210" },
     fasting: { start: null, goalHours: 16, history: [1, 3, 5, 8].map((ago) => ({ start: at(ago + 1, 20), end: at(ago, ago === 5 ? 10 : 12) + 30 * 60000 })) },
+    // A body goal set when the sample data starts, so Progress → Body shows its card.
+    physique: { goal: "athletic", bodyFat: 21, bfSource: "picked", experience: "some", pace: "steady", setOn: weights[0].date, startKg: weights[0].kg },
   };
 
   return {

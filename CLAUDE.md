@@ -33,6 +33,8 @@
 - Units: everything is stored metric. Body weight can be shown and entered in lb (`settings.weightUnit`, helpers in `lib/units.ts`); lifting weights are still kg only.
 - Public preview (decided 2026-12-03): GitHub Pages at https://abhiramsudharsanan007.github.io/fitness_app/, published with `npm run deploy:pages` (builds for the `/fitness_app` sub-path via `EXPO_PUBLIC_BASE_URL` + `app.config.js`, force-pushes `dist-pages/` to the `gh-pages` branch). Frontend only: `EXPO_PUBLIC_API_URL=none` makes AI/food search/scanning explain they need the server. Demo mode ("Explore with sample data", `lib/demo.ts`) works there with no account. The real home stays the Oracle VM.
 
+- Body goal (Phase 1 of the "personal assistant" plan, 2026-12-04): setup is 4 screens (you, your body now, the look you're aiming for, your path). `lib/physique.ts` (tested) turns a look (Lean, Athletic, Muscular, Toned, Strong, Healthier) plus body fat (picked from figures, typed, or estimated from BMI) into a goal-weight range from lean mass and phases (lose fat / recomposition / build muscle / keep it), with pace and lifting experience; safety: never below BMI 18.5, no cut when underweight, gentle pace under 18, natural FFMI ceiling. The first phase's end weight and length become `profile.goalWeight/goalDays`, so `computeTargets` is unchanged. Saved as `health.physique` (no migration; cleaned by `cleanPhysique`). One parametric SVG figure (`components/goal/BodyFigure.tsx`, fat/muscle 0–1, male/female, glides between shapes) draws every picture; pickers and the path view in `components/goal/GoalParts.tsx`; the Progress → Body card and change sheet in `components/goal/GoalCard.tsx`. "I'd rather set a goal weight" keeps the old flow. Next phases: training plan from the goal, morning plan + weekly check-in, progress photos (device only), meal plan, stall detection.
+
 ## Hosting plan (decided)
 - **Server:** Oracle Cloud Always Free, Ubuntu VM.
   - Prefer an Arm Ampere A1 VM; fall back to the AMD micro VM if Arm capacity is unavailable.
@@ -71,7 +73,7 @@
   - Usual meals (`lib/usual.ts`): eaten on 3+ days in the last 14, per meal type; shown in the Insight and first in Eat's Quick add.
   - Eat → Search shows recent foods before anything is typed (tap logs the same portion).
   - Check-in sheet (`components/health/CheckIn.tsx`, QuickKind "checkin"): sleep, mood, weight, water in one sheet, asking only for what's missing. In Quick add too.
-  - Onboarding is 3 screens (activity on screen 1, kg/lb on the goal screen).
+  - Onboarding is 4 screens since the body goal (activity on screen 1, kg/lb on "your body now").
   - Trends and Body are one "Progress" tab (`app/(tabs)/trends.tsx`, `?view=body`); views in `components/progress/`. `/body` redirects there.
 - Phase B "coach and smart target" (done 2026-12-04; free features first: no paid services, local maths before AI):
   - Lifting coach (`lib/overload.ts`, tested): double progression (8–12 reps, then add 2.5 kg, 5 kg for legs, 2 kg for dumbbells; under 8 reps = strength, repeat the reps then add weight), a 10% lighter session after 3 sessions with no progress (not twice in a row), bodyweight +1 rep. New exercises start at the target; repeated workouts and routines show "Use these". Barbell lifts get warm-ups and plates per side (20 kg bar). A set beating the best e1RM gets a trophy.

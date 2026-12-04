@@ -1,6 +1,8 @@
-// First run: three short screens (you, your goal, your plan) and you're in.
-// Activity sits on the first screen as a quick choice; weight can be typed in
-// kg or lb. Everything here can be changed later in Progress, under Body.
+// First run: four short screens and you're in. You (sex, age, height,
+// activity), your body now (weight and the figure that looks closest), the
+// look you're aiming for, and your path: the goal weight and phases worked
+// out from that (lib/physique.ts). People who already know their goal weight
+// can type it instead. Everything can be changed later in Progress → Body.
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,10 +11,12 @@ import { Button, Field, Meter, Segmented, Stat, Txt } from "@/components/ui";
 import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { APP_NAME } from "@/constants/brand";
 import { useLayout, useTheme } from "@/hooks/use-theme";
-import { formatNumber } from "@/lib/date";
+import { formatNumber, todayKey } from "@/lib/date";
 import { ACTIVITY_LEVELS, computeTargets, Sex } from "@/lib/health";
 import { useStore } from "@/lib/store";
 import { formatWeight, fromKg, toKg, WeightUnit, weightRange } from "@/lib/units";
+import { BodyNowPicker, GoalPicker, PathView } from "@/components/goal/GoalParts";
+import { BodyGoal, estimateBodyFat, Experience, nearestLevel, Pace, phaseGoal, planPhysique } from "@/lib/physique";
 
 const TIMELINES = [
   { value: 56, label: "8 weeks" },
@@ -34,6 +38,7 @@ export default function Onboarding() {
   const complete = useStore((s) => s.completeOnboarding);
   const unit = useStore((s) => s.settings.weightUnit ?? "kg");
   const setSettings = useStore((s) => s.setSettings);
+  const setHealth = useStore((s) => s.setHealth);
 
   const [step, setStep] = useState(0);
   const [sex, setSex] = useState<Sex>("male");
@@ -43,24 +48,47 @@ export default function Onboarding() {
   const [goal, setGoal] = useState("");
   const [days, setDays] = useState(84);
   const [activity, setActivity] = useState(1.55);
+  // Body goal: the figure picked (body fat %), a typed body fat, the look, pace and training age.
+  const [picked, setPicked] = useState<number | null>(null);
+  const [knownBf, setKnownBf] = useState("");
+  const [mode, setMode] = useState<"body" | "weight">("body");
+  const [bodyGoal, setBodyGoal] = useState<BodyGoal | null>(null);
+  const [pace, setPace] = useState<Pace>("steady");
+  const [experience, setExperience] = useState<Experience>("new");
   const [error, setError] = useState("");
 
-  const profile = useMemo(
-    () => ({
+  const ageN = Math.round(num(age));
+  const heightN = num(height);
+  const weightKg = toKg(num(weight), unit);
+  const estimated = estimateBodyFat(sex, ageN, weightKg, heightN);
+  const typedBf = num(knownBf);
+  const bodyFat = typedBf > 0 ? typedBf : picked ?? estimated ?? 0;
+  const bfSource = typedBf > 0 ? "measured" : picked !== null ? "picked" : "estimated";
+
+  const physique = useMemo(
+    () =>
+      mode === "body" && bodyGoal && weightKg > 0 && bodyFat > 0
+        ? planPhysique({ sex, age: ageN, heightCm: heightN, weightKg, bodyFat, goal: bodyGoal, pace, experience })
+        : null,
+    [mode, bodyGoal, weightKg, bodyFat, sex, ageN, heightN, pace, experience],
+  );
+
+  const profile = useMemo(() => {
+    const fromBody = physique ? phaseGoal(physique.phases[0]) : null;
+    return {
       name,
       sex,
-      age: Math.round(num(age)),
-      height: num(height),
-      weight: toKg(num(weight), unit),
-      goalWeight: toKg(num(goal) || num(weight), unit),
-      goalDays: days,
+      age: ageN,
+      height: heightN,
+      weight: weightKg,
+      goalWeight: fromBody ? fromBody.goalWeight : toKg(num(goal) || num(weight), unit),
+      goalDays: fromBody ? fromBody.goalDays : days,
       activityLevel: activity,
-    }),
-    [name, sex, age, height, weight, goal, days, activity, unit],
-  );
+    };
+  }, [physique, name, sex, ageN, heightN, weightKg, goal, weight, unit, days, activity]);
   const plan = useMemo(() => computeTargets(profile), [profile]);
 
-  const steps = ["About you", "Your goal", "Your daily plan"];
+  const steps = ["About you", "Your body now", "What are you aiming for?", mode === "body" ? "Your path" : "Your daily plan"];
   const range = weightRange(unit);
 
   // Switching kg/lb converts what's already typed.
@@ -74,17 +102,24 @@ export default function Onboarding() {
 
   const next = () => {
     setError("");
+    const inRange = (v: string) => num(v) >= range.min && num(v) <= range.max;
     if (step === 0) {
       if (profile.age < 13 || profile.age > 100) return setError("Enter an age between 13 and 100.");
       if (profile.height < 120 || profile.height > 230) return setError("Enter your height in centimetres, e.g. 175.");
     }
     if (step === 1) {
-      const inRange = (v: string) => num(v) >= range.min && num(v) <= range.max;
       if (!inRange(weight)) return setError(`Enter your weight in ${unit === "lb" ? "pounds, e.g. 160" : "kilograms, e.g. 72.5"}.`);
-      if (goal && !inRange(goal)) return setError(`Enter a goal weight between ${range.min} and ${range.max} ${unit}.`);
+      if (knownBf && !(typedBf >= 3 && typedBf <= 60)) return setError("Enter a body fat between 3 and 60%, or leave it empty.");
     }
-    if (step < steps.length - 1) setStep(step + 1);
-    else complete(profile);
+    if (step === 2) {
+      if (mode === "body" && !bodyGoal) return setError("Choose the look you're aiming for, or set a goal weight instead.");
+      if (mode === "weight" && goal && !inRange(goal)) return setError(`Enter a goal weight between ${range.min} and ${range.max} ${unit}.`);
+    }
+    if (step < steps.length - 1) return setStep(step + 1);
+    complete(profile);
+    if (physique && bodyGoal) {
+      setHealth({ physique: { goal: bodyGoal, bodyFat: Math.round(bodyFat * 10) / 10, bfSource, experience, pace, setOn: todayKey(), startKg: weightKg } });
+    }
   };
 
   const change = profile.goalWeight - profile.weight;
@@ -187,32 +222,78 @@ export default function Onboarding() {
                   ]}
                 />
               </View>
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Weight now" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={unit === "lb" ? "172" : "78"} unit={unit} autoFocus />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Field label="Goal weight" value={goal} onChangeText={setGoal} keyboardType="decimal-pad" placeholder={unit === "lb" ? "160" : "72"} unit={unit} hint="Leave empty to maintain" />
-                </View>
-              </View>
+              <Field label="Weight now" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={unit === "lb" ? "172" : "78"} unit={unit} autoFocus />
               <View style={{ gap: 6 }}>
-                <Txt variant="captionStrong" tone="muted">
-                  Timeline
+                <Txt variant="bodyStrong">Which looks closest to you?</Txt>
+                <Txt variant="caption" tone="muted">
+                  {picked === null && estimated
+                    ? `Not sure? Skip it and we'll estimate about ${estimated}% body fat from your height and weight.`
+                    : "Roughly is fine. The numbers are body fat."}
                 </Txt>
-                <Segmented value={days} onChange={setDays} options={TIMELINES} />
               </View>
-              {profile.weight > 0 && (
-                <Txt variant="bodyStrong" accessibilityLiveRegion="polite">
-                  {goalSummary}
-                </Txt>
-              )}
+              <BodyNowPicker sex={sex} value={picked ?? (typedBf > 0 ? nearestLevel(sex, typedBf) : null)} onChange={(bf) => { setPicked(bf); setKnownBf(""); }} />
+              <Field
+                label="Or type your body fat"
+                value={knownBf}
+                onChangeText={(t) => {
+                  setKnownBf(t);
+                  if (t) setPicked(null);
+                }}
+                keyboardType="decimal-pad"
+                placeholder="From a smart scale or caliper"
+                unit="%"
+              />
             </View>
           )}
 
           {step === 2 && (
             <View style={styles.body}>
+              {mode === "body" ? (
+                <>
+                  <Txt tone="muted">Pick a look. We&apos;ll work out the goal weight and the steps to get there.</Txt>
+                  <GoalPicker sex={sex} value={bodyGoal} onChange={setBodyGoal} />
+                  <Button label="I'd rather set a goal weight" variant="plain" onPress={() => { setMode("weight"); setError(""); }} />
+                </>
+              ) : (
+                <>
+                  <View style={styles.row}>
+                    <View style={{ flex: 1 }}>
+                      <Field label="Goal weight" value={goal} onChangeText={setGoal} keyboardType="decimal-pad" placeholder={unit === "lb" ? "160" : "72"} unit={unit} hint="Leave empty to maintain" autoFocus />
+                    </View>
+                  </View>
+                  <View style={{ gap: 6 }}>
+                    <Txt variant="captionStrong" tone="muted">
+                      Timeline
+                    </Txt>
+                    <Segmented value={days} onChange={setDays} options={TIMELINES} />
+                  </View>
+                  {profile.weight > 0 && (
+                    <Txt variant="bodyStrong" accessibilityLiveRegion="polite">
+                      {goalSummary}
+                    </Txt>
+                  )}
+                  <Button label="Choose a look instead" variant="plain" onPress={() => { setMode("body"); setError(""); }} />
+                </>
+              )}
+            </View>
+          )}
+
+          {step === 3 && (
+            <View style={styles.body}>
+              {physique && bodyGoal ? (
+                <PathView
+                  sex={sex}
+                  bodyFat={bodyFat}
+                  plan={physique}
+                  unit={unit}
+                  pace={pace}
+                  onPace={setPace}
+                  experience={experience}
+                  onExperience={setExperience}
+                />
+              ) : null}
               <Txt tone="muted">
-                {goalSummary}. Your body burns about {formatNumber(plan.tdee)} kcal a day, so this plan
+                {physique ? "For the first phase, your" : `${goalSummary}. Your`} body burns about {formatNumber(plan.tdee)} kcal a day, so this plan
                 {plan.dailyDelta < 0 ? ` eats ${formatNumber(-plan.dailyDelta)} kcal below that.` : plan.dailyDelta > 0 ? ` adds ${formatNumber(plan.dailyDelta)} kcal on top.` : " matches it."}{" "}
                 You can change any of this later in Progress, under Body.
               </Txt>

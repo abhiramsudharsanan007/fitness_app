@@ -91,6 +91,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Something went wrong' });
 });
 
-app.listen(port, '0.0.0.0', () => {
-  console.log(`Server running on port ${port} (http://localhost:${port})`);
+// HOST=127.0.0.1 on the server: only Nginx on the same machine can reach the
+// API; the internet goes through Nginx. Unset (development): the whole Wi-Fi,
+// so a phone can reach it.
+const host = process.env.HOST || '0.0.0.0';
+app.listen(port, host, () => {
+  console.log(`Server running on ${host}:${port} (http://localhost:${port})`);
 });
