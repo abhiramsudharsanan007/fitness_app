@@ -1,5 +1,6 @@
 // Search foods by name: built-in common foods first (instant, offline), then
-// USDA and Open Food Facts through the backend. No AI tokens at all.
+// USDA and Open Food Facts through the backend. No AI tokens at all. Before
+// anything is typed, the foods logged most recently are one tap away.
 import { Ionicons } from "@/components/ui/Icon";
 import { Image } from "expo-image";
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,52 @@ import { useTheme } from "@/hooks/use-theme";
 import { BarcodeProduct, FoodResult, searchFoods } from "@/lib/api";
 import { formatNumber } from "@/lib/date";
 import { LocalFood, searchLocalFoods } from "@/lib/foods";
+import { FoodItem, useStore } from "@/lib/store";
+
+/** The last few different foods logged, newest first, with the portion used. */
+function recentItems(meals: { date: string; time: string; items: FoodItem[] }[], limit = 8): FoodItem[] {
+  const seen = new Set<string>();
+  const out: FoodItem[] = [];
+  const sorted = [...meals].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  for (const m of sorted) {
+    for (const it of m.items) {
+      const k = it.name.trim().toLowerCase();
+      if (!k || seen.has(k) || !(it.kcal > 0)) continue;
+      seen.add(k);
+      out.push(it);
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+function RecentRow({ item, onPress }: { item: FoodItem; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Log ${item.name}, ${item.qty}, ${Math.round(item.kcal)} kcal again`}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.row, { borderColor: c.hairline }, (pressed || hovered) && { backgroundColor: c.chip }]}
+    >
+      <View style={[styles.thumb, { backgroundColor: c.raised, alignItems: "center", justifyContent: "center" }]}>
+        <Ionicons name="time-outline" size={18} color={c.inkMuted} />
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt variant="caption" numberOfLines={2}>
+          {item.name}
+        </Txt>
+        <Txt variant="footnote" tone="muted" numberOfLines={1}>
+          {[item.qty, `${Math.round(item.protein)} g protein`].filter(Boolean).join(", ")}
+        </Txt>
+      </View>
+      <Txt variant="captionStrong" num>
+        {formatNumber(Math.round(item.kcal))} kcal
+      </Txt>
+      <Ionicons name="add-circle" size={22} color={c.primary} />
+    </Pressable>
+  );
+}
 
 export const localToProduct = (f: LocalFood): BarcodeProduct => ({
   code: "",
@@ -68,8 +115,10 @@ function Row({ p, onPress }: { p: BarcodeProduct; onPress: () => void }) {
   );
 }
 
-export function FoodSearch({ onPick }: { onPick: (p: BarcodeProduct) => void }) {
+export function FoodSearch({ onPick, onRecent }: { onPick: (p: BarcodeProduct) => void; onRecent?: (item: FoodItem) => void }) {
   const [q, setQ] = useState("");
+  const meals = useStore((s) => s.meals);
+  const recent = useMemo(() => (onRecent ? recentItems(meals) : []), [meals, onRecent]);
   const [online, setOnline] = useState<FoodResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -106,9 +155,21 @@ export function FoodSearch({ onPick }: { onPick: (p: BarcodeProduct) => void }) 
     <View style={{ gap: SPACE.md }}>
       <Field value={q} onChangeText={setQ} icon="search" pill placeholder="Search foods, e.g. idli, paneer, oats" autoCorrect={false} returnKeyType="search" />
       {!term ? (
-        <Txt variant="caption" tone="muted">
-          Exact numbers without AI: about 100 everyday Indian and international foods built in, plus USDA&apos;s food database and Open Food Facts for branded products.
-        </Txt>
+        <View style={{ gap: SPACE.sm }}>
+          {recent.length > 0 && onRecent && (
+            <View>
+              <Txt variant="captionStrong" tone="muted" style={styles.head}>
+                Recent foods
+              </Txt>
+              {recent.map((it) => (
+                <RecentRow key={it.name} item={it} onPress={() => onRecent(it)} />
+              ))}
+            </View>
+          )}
+          <Txt variant="caption" tone="muted">
+            Exact numbers without AI: about 100 everyday Indian and international foods built in, plus USDA&apos;s food database and Open Food Facts for branded products.
+          </Txt>
+        </View>
       ) : (
         <View style={{ gap: SPACE.sm }}>
           {local.length > 0 && (

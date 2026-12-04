@@ -5,10 +5,13 @@ import { Button, Field, Segmented, Sheet, Txt } from "@/components/ui";
 import { hoursBetween, parseTime, relativeDay, todayKey } from "@/lib/date";
 import { useStore } from "@/lib/store";
 import { useWeightUnit, weightRange } from "@/lib/units";
+import { CheckIn } from "./CheckIn";
 
-export type QuickKind = "steps" | "sleep" | "weight" | "water" | "active";
+/** One value to log, or "checkin": sleep, mood, weight and water in one sheet. */
+export type QuickKind = "steps" | "sleep" | "weight" | "water" | "active" | "checkin";
+type ValueKind = Exclude<QuickKind, "checkin">;
 
-const CONFIG: Record<QuickKind, { title: string; label: string; unit: string; placeholder: string; keyboard: "number-pad" | "decimal-pad"; min: number; max: number }> = {
+const CONFIG: Record<ValueKind, { title: string; label: string; unit: string; placeholder: string; keyboard: "number-pad" | "decimal-pad"; min: number; max: number }> = {
   steps: { title: "Log steps", label: "Steps today", unit: "steps", placeholder: "6500", keyboard: "number-pad", min: 0, max: 100000 },
   sleep: { title: "Log sleep", label: "Hours slept last night", unit: "hours", placeholder: "7.5", keyboard: "decimal-pad", min: 0, max: 24 },
   weight: { title: "Log weight", label: "Weight this morning", unit: "kg", placeholder: "72.4", keyboard: "decimal-pad", min: 30, max: 300 },
@@ -16,8 +19,8 @@ const CONFIG: Record<QuickKind, { title: string; label: string; unit: string; pl
   water: { title: "Add water", label: "Amount", unit: "ml", placeholder: "500", keyboard: "number-pad", min: 1, max: 5000 },
 };
 
-const EDIT_TITLE: Record<QuickKind, string> = { steps: "Steps", sleep: "Sleep", weight: "Weight", active: "Exercise", water: "Water" };
-const EDIT_LABEL: Record<QuickKind, string> = { steps: "Steps", sleep: "Hours slept", weight: "Weight", active: "Active minutes", water: "Total for the day" };
+const EDIT_TITLE: Record<ValueKind, string> = { steps: "Steps", sleep: "Sleep", weight: "Weight", active: "Exercise", water: "Water" };
+const EDIT_LABEL: Record<ValueKind, string> = { steps: "Steps", sleep: "Hours slept", weight: "Weight", active: "Active minutes", water: "Total for the day" };
 
 /** "Sleep today", "Sleep yesterday", "Sleep on Wed, Dec 2". */
 const editTitle = (what: string, day: string) => (day === "Today" || day === "Yesterday" ? `${what} ${day.toLowerCase()}` : `${what} on ${day}`);
@@ -63,6 +66,7 @@ export function QuickLog({ kind, onClose, date }: { kind: QuickKind | null; onCl
   }, [kind]);
 
   if (!kind) return null;
+  if (kind === "checkin") return <CheckIn visible onClose={onClose} />;
   const cfg = kind === "weight" ? { ...CONFIG.weight, unit: w.unit, placeholder: w.unit === "lb" ? "160" : "72.4", ...weightRange(w.unit) } : CONFIG[kind];
   const bedT = parseTime(bed);
   const wakeT = parseTime(wake);

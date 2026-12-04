@@ -24,7 +24,7 @@ export default function Connections() {
   const active = 3 + (server?.aiReady ? 1 : 0) + (server?.aiFallback ? 1 : 0) + (imported ? 1 : 0) + (linked ? 1 : 0);
 
   return (
-    <Screen title="Connections" subtitle="Everything that feeds your health data" action={<Button label="Done" variant="plain" onPress={() => router.navigate("/body")} />}>
+    <Screen title="Connections" subtitle="Everything that feeds your health data" action={<Button label="Done" variant="plain" onPress={() => router.navigate("/trends?view=body")} />}>
       <View style={{ gap: SPACE.stack }}>
         <ConnectionsHero active={active} />
         {/* On the phone, automatic sync comes first; on the web it's the explainer after the imports. */}

@@ -29,6 +29,38 @@ test("mood check-in toggles", async ({ page }) => {
   await expect(page.getByText("How are you feeling today?")).toBeVisible();
 });
 
+test("check-in saves mood and water in one go", async ({ page }) => {
+  await startDemo(page);
+  const water = page.getByRole("button", { name: /^Water: / });
+  const before = await water.getAttribute("aria-label");
+  await page.getByRole("button", { name: "Quick add" }).first().click();
+  await page.getByRole("button", { name: "Log check-in" }).click();
+  // The sheet's faces come after the Mood tile's on the page.
+  await page.getByRole("radio", { name: "Good" }).last().click();
+  await page.getByRole("button", { name: "+250 ml" }).click();
+  await page.getByRole("button", { name: "Save check-in" }).click();
+  await expect(page.getByText("Feeling good today")).toBeVisible();
+  await expect(water).not.toHaveAttribute("aria-label", before ?? "");
+});
+
+test("Progress switches between Trends and Body, and /body still works", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/body");
+  await expect(page).toHaveURL(/\/trends\?view=body/);
+  await expect(page.getByRole("button", { name: "Log weight" })).toBeVisible();
+  await page.getByRole("tab", { name: "Trends" }).click();
+  await expect(page.getByText(/^Last 7 days, compared/)).toBeVisible();
+});
+
+test("search shows recent foods before typing, one tap logs one", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/food");
+  await page.getByRole("tab", { name: "Search" }).click();
+  await expect(page.getByText("Recent foods")).toBeVisible();
+  await page.getByRole("button", { name: /^Log .* kcal again$/ }).first().click();
+  await expect(page.getByText(/ added to (breakfast|lunch|dinner|snack)\.$/)).toBeVisible();
+});
+
 test("sleep from bed and wake times", async ({ page }) => {
   await startDemo(page);
   await page.goto("/metric/sleep");
@@ -44,8 +76,8 @@ test("every tab opens", async ({ page }) => {
   for (const [path, title] of [
     ["/train", "Train"],
     ["/food", "Eat"],
-    ["/trends", "Trends"],
-    ["/body", "Body"],
+    ["/trends", "Progress"],
+    ["/body", "Progress"],
     ["/coach", "Coach"],
   ] as const) {
     await page.goto(path);

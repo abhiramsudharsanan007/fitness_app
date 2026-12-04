@@ -129,7 +129,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
     setError("");
     onClose();
   };
-  const go = (path: "/body" | "/connections" | "/legal") => {
+  const go = (path: "/trends?view=body" | "/connections" | "/legal") => {
     close();
     router.navigate(path);
   };
@@ -181,7 +181,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
         <View style={{ gap: SPACE.md }}>
           {/* Who's signed in; tapping goes to the profile. */}
           <Pressable
-            onPress={() => go("/body")}
+            onPress={() => go("/trends?view=body")}
             accessibilityRole="button"
             accessibilityLabel={`${name || "You"}, ${email}. Open profile and goals`}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
@@ -254,7 +254,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
 
           <SectionLabel>Settings</SectionLabel>
           <Group>
-            <LinkRow icon="person" color="#7364e8" label="Profile and goals" onPress={() => go("/body")} />
+            <LinkRow icon="person" color="#7364e8" label="Profile and goals" onPress={() => go("/trends?view=body")} />
             <LinkRow icon="git-network" color="#3b9fd8" label="Connections and imports" onPress={() => go("/connections")} />
             <LinkRow icon="shield-checkmark" color="#5b8f7e" label="Privacy and terms" onPress={() => go("/legal")} />
             {!demo && <LinkRow icon="sync" color="#2fb39a" label="Sync now" chevron={false} loading={sync.phase === "syncing"} onPress={() => void syncNow("full")} />}

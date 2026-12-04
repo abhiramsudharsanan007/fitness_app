@@ -12,6 +12,7 @@ import type { QuickKind } from "./QuickLog";
 type Item = { label: string; icon: IconName; color: string; run: "food" | "workout" | QuickKind | "water250" };
 
 const ITEMS: Item[] = [
+  { label: "Check-in", icon: "sunny", color: DATA.sleep, run: "checkin" },
   { label: "Food", icon: "restaurant", color: DATA.calories, run: "food" },
   { label: "Workout", icon: "barbell", color: DATA.training, run: "workout" },
   { label: "Glass of water", icon: "water", color: DATA.water, run: "water250" },
@@ -51,9 +52,9 @@ export function QuickAddSheet({ visible, onClose, onLog }: { visible: boolean; o
               <Txt variant="bodyStrong" numberOfLines={1}>
                 {item.label === "Workout" && workoutLive ? "Resume workout" : item.label}
               </Txt>
-              {item.run === "water250" ? (
+              {item.run === "water250" || item.run === "checkin" ? (
                 <Txt variant="footnote" tone="muted">
-                  250 ml, added at once
+                  {item.run === "checkin" ? "Sleep, mood, weight, water" : "250 ml, added at once"}
                 </Txt>
               ) : null}
             </View>

@@ -1,4 +1,4 @@
-// Entry to Connections from Body (on phones it isn't in the tab bar).
+// Entry to Connections from Progress → Body (on phones it isn't in the tab bar).
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 

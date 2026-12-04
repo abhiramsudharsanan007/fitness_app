@@ -17,6 +17,6 @@
   "shortcuts": [
     { "name": "Log a meal", "url": "food", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "Start a workout", "url": "train", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "Trends", "url": "trends", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "Progress", "url": "trends", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

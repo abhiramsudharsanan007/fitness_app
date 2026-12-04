@@ -64,6 +64,13 @@
 3. ✅ Backend: purpose-built AI endpoints (`/api/coach/chat`, `/api/insights/weekly-review`, `/api/food/parse`) with prompts in `backend/lib/prompts.js`, zod validation in `backend/lib/schemas.js`, per-feature AI limits plus a server-wide daily budget in `backend/lib/limits.js`. The app sends only a short numeric summary (`lib/coach.ts`). Routes live in `backend/routes/`.
 4. ✅ UI rebuild (done 2026-12-04): design system in `components/ui/` (incl. `Bits.tsx`: Row, Notice, IconBadge, Pill, Dot, Divided, StepList). Screens in `app/(tabs)/` are thin and compose cards from `components/<screen>/` (today, train, trends, body, connections, food, coach). Each card reads the store itself and owns its own edit sheet. Eat's "Log a meal" card (`components/food/MealComposer.tsx`) holds shared state; each way in (describe, photo, scan, review) lives in `components/food/composer/`. The Coach chat lives in `components/coach/` (Chat, Bubble, Composer).
 5. Ship: web build + PWA on Oracle (see roadmap above).
+- Phase A "less effort" upgrade (done 2026-12-04):
+  - Today's Insight is the "next best action" (`lib/insight.ts`, rules in priority order, "Not now" skips to the next one): morning/evening check-in, "your usual" meal in one tap, protein, steps, water, short sleep, streak, nothing logged by midday, workout gap.
+  - Usual meals (`lib/usual.ts`): eaten on 3+ days in the last 14, per meal type; shown in the Insight and first in Eat's Quick add.
+  - Eat → Search shows recent foods before anything is typed (tap logs the same portion).
+  - Check-in sheet (`components/health/CheckIn.tsx`, QuickKind "checkin"): sleep, mood, weight, water in one sheet, asking only for what's missing. In Quick add too.
+  - Onboarding is 3 screens (activity on screen 1, kg/lb on the goal screen).
+  - Trends and Body are one "Progress" tab (`app/(tabs)/trends.tsx`, `?view=body`); views in `components/progress/`. `/body` redirects there.
 
 ## Housekeeping
 - Project lives at `C:\Users\abhir\projects\FITNESS` (moved out of OneDrive on 2026-12-03; the old OneDrive copy is only a backup).

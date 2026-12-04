@@ -9,7 +9,7 @@ import { SPACE } from "@/constants/theme";
 import { BarcodeProduct, parseFood } from "@/lib/api";
 import { timeNow } from "@/lib/date";
 import { PreparedPhoto } from "@/lib/photo";
-import { FoodEntry, useStore } from "@/lib/store";
+import { FoodEntry, FoodItem, useStore } from "@/lib/store";
 import { DescribeMeal } from "./composer/DescribeMeal";
 import { Draft, DraftReview } from "./composer/DraftReview";
 import { Loading } from "./composer/Loading";
@@ -75,6 +75,14 @@ export function MealComposer({ date, isToday, onManual }: { date: string; isToda
     reset();
   };
 
+  // A recent food from Search, logged again with the same portion.
+  const addRecent = (it: FoodItem) => {
+    const meal = mealForNow();
+    const { name, kcal, protein, carbs, fat, fiber } = it;
+    addMeal({ date, time: timeNow(), meal, name, items: [it], kcal, protein, carbs, fat, fiber, source: "search" });
+    setAdded(`${name} added to ${meal}.`);
+  };
+
   const addFromBarcode = (e: Omit<FoodEntry, "id" | "date" | "time">) => {
     addMeal({ ...e, date, time: timeNow() });
     setAdded(`${e.name} added to ${e.meal}.`);
@@ -102,6 +110,7 @@ export function MealComposer({ date, isToday, onManual }: { date: string; isToda
           setAdded("");
           setPicked(p);
         }}
+        onRecent={addRecent}
       />
     </Suspense>
   ) : mode === "photo" ? (

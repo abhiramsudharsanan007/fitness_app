@@ -124,7 +124,7 @@ export function ActivityTile() {
   return (
     <Tile
       title="Daily activity"
-      label="Daily activity. Open Trends"
+      label="Daily activity. Open Progress"
       onPress={() => router.navigate("/trends")}
     >
       <Row justify="space-between" gap={SPACE.md}>

@@ -20,12 +20,12 @@ const TABS: { name: string; label: string; icon: IconName; iconActive: IconName 
   { name: "index", label: "Today", icon: "sunny-outline", iconActive: "sunny" },
   { name: "train", label: "Train", icon: "barbell-outline", iconActive: "barbell" },
   { name: "food", label: "Eat", icon: "restaurant-outline", iconActive: "restaurant" },
-  { name: "trends", label: "Trends", icon: "stats-chart-outline", iconActive: "stats-chart" },
+  { name: "trends", label: "Progress", icon: "stats-chart-outline", iconActive: "stats-chart" },
   { name: "coach", label: "Coach", icon: "chatbubble-ellipses-outline", iconActive: "chatbubble-ellipses" },
-  { name: "body", label: "Body", icon: "body-outline", iconActive: "body" },
 ];
+// app/(tabs)/body.tsx is only a redirect to Progress → Body, so it has no tab.
 
-/** Screens reachable from the desktop sidebar only (phones reach them from Body). */
+/** Screens reachable from the desktop sidebar only (phones reach them from Progress → Body). */
 const SIDEBAR_EXTRA = [{ name: "connections", label: "Connections", icon: "git-network-outline" as IconName, iconActive: "git-network" as IconName }];
 
 function NavItem({

@@ -1,3 +1,6 @@
+// First run: three short screens (you, your goal, your plan) and you're in.
+// Activity sits on the first screen as a quick choice; weight can be typed in
+// kg or lb. Everything here can be changed later in Progress, under Body.
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,6 +12,7 @@ import { useLayout, useTheme } from "@/hooks/use-theme";
 import { formatNumber } from "@/lib/date";
 import { ACTIVITY_LEVELS, computeTargets, Sex } from "@/lib/health";
 import { useStore } from "@/lib/store";
+import { formatWeight, fromKg, toKg, WeightUnit, weightRange } from "@/lib/units";
 
 const TIMELINES = [
   { value: 56, label: "8 weeks" },
@@ -28,6 +32,8 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const name = useStore((s) => s.profile.name);
   const complete = useStore((s) => s.completeOnboarding);
+  const unit = useStore((s) => s.settings.weightUnit ?? "kg");
+  const setSettings = useStore((s) => s.setSettings);
 
   const [step, setStep] = useState(0);
   const [sex, setSex] = useState<Sex>("male");
@@ -45,16 +51,26 @@ export default function Onboarding() {
       sex,
       age: Math.round(num(age)),
       height: num(height),
-      weight: num(weight),
-      goalWeight: num(goal) || num(weight),
+      weight: toKg(num(weight), unit),
+      goalWeight: toKg(num(goal) || num(weight), unit),
       goalDays: days,
       activityLevel: activity,
     }),
-    [name, sex, age, height, weight, goal, days, activity],
+    [name, sex, age, height, weight, goal, days, activity, unit],
   );
   const plan = useMemo(() => computeTargets(profile), [profile]);
 
-  const steps = ["About you", "Your goal", "How active are you?", "Your daily plan"];
+  const steps = ["About you", "Your goal", "Your daily plan"];
+  const range = weightRange(unit);
+
+  // Switching kg/lb converts what's already typed.
+  const switchUnit = (u: WeightUnit) => {
+    if (u === unit) return;
+    const conv = (v: string) => (num(v) ? String(Math.round(fromKg(toKg(num(v), unit), u) * 10) / 10) : v);
+    setWeight(conv(weight));
+    setGoal(conv(goal));
+    setSettings({ weightUnit: u });
+  };
 
   const next = () => {
     setError("");
@@ -63,8 +79,9 @@ export default function Onboarding() {
       if (profile.height < 120 || profile.height > 230) return setError("Enter your height in centimetres, e.g. 175.");
     }
     if (step === 1) {
-      if (profile.weight < 30 || profile.weight > 300) return setError("Enter your weight in kilograms, e.g. 72.5.");
-      if (goal && (profile.goalWeight < 30 || profile.goalWeight > 300)) return setError("Enter a goal weight in kilograms.");
+      const inRange = (v: string) => num(v) >= range.min && num(v) <= range.max;
+      if (!inRange(weight)) return setError(`Enter your weight in ${unit === "lb" ? "pounds, e.g. 160" : "kilograms, e.g. 72.5"}.`);
+      if (goal && !inRange(goal)) return setError(`Enter a goal weight between ${range.min} and ${range.max} ${unit}.`);
     }
     if (step < steps.length - 1) setStep(step + 1);
     else complete(profile);
@@ -74,7 +91,8 @@ export default function Onboarding() {
   const goalSummary =
     Math.abs(change) < 0.5
       ? "Maintain your weight"
-      : `${change < 0 ? "Lose" : "Gain"} ${formatNumber(Math.abs(change), 1)} kg in ${days / 7} weeks`;
+      : `${change < 0 ? "Lose" : "Gain"} ${formatWeight(Math.abs(change), unit)} in ${days / 7} weeks`;
+  const level = ACTIVITY_LEVELS.find((a) => a.value === activity);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.canvas }}>
@@ -118,17 +136,63 @@ export default function Onboarding() {
                   <Field label="Height" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="175" unit="cm" />
                 </View>
               </View>
+              <View style={{ gap: 6 }}>
+                <Txt variant="captionStrong" tone="muted">
+                  How active are you?
+                </Txt>
+                <View style={styles.chips} accessibilityRole="radiogroup">
+                  {ACTIVITY_LEVELS.map((a) => {
+                    const on = a.value === activity;
+                    return (
+                      <Pressable
+                        key={a.value}
+                        onPress={() => setActivity(a.value)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={`${a.label}. ${a.hint}`}
+                        accessibilityState={{ checked: on }}
+                        style={({ pressed }) => [
+                          styles.chip,
+                          { backgroundColor: on ? `${c.primaryFocus}26` : c.raised, borderColor: on ? c.primaryFocus : c.hairline },
+                          pressed && { transform: [{ scale: 0.96 }] },
+                        ]}
+                      >
+                        <Txt variant="captionStrong" tone={on ? "primary" : "ink"}>
+                          {a.label}
+                        </Txt>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {level && (
+                  <Txt variant="caption" tone="muted">
+                    {level.hint}
+                  </Txt>
+                )}
+              </View>
             </View>
           )}
 
           {step === 1 && (
             <View style={styles.body}>
+              <View style={{ gap: 6 }}>
+                <Txt variant="captionStrong" tone="muted">
+                  Weigh in
+                </Txt>
+                <Segmented
+                  value={unit}
+                  onChange={switchUnit}
+                  options={[
+                    { value: "kg", label: "Kilograms" },
+                    { value: "lb", label: "Pounds" },
+                  ]}
+                />
+              </View>
               <View style={styles.row}>
                 <View style={{ flex: 1 }}>
-                  <Field label="Weight now" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder="78" unit="kg" autoFocus />
+                  <Field label="Weight now" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" placeholder={unit === "lb" ? "172" : "78"} unit={unit} autoFocus />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Field label="Goal weight" value={goal} onChangeText={setGoal} keyboardType="decimal-pad" placeholder="72" unit="kg" hint="Leave empty to maintain" />
+                  <Field label="Goal weight" value={goal} onChangeText={setGoal} keyboardType="decimal-pad" placeholder={unit === "lb" ? "160" : "72"} unit={unit} hint="Leave empty to maintain" />
                 </View>
               </View>
               <View style={{ gap: 6 }}>
@@ -146,38 +210,11 @@ export default function Onboarding() {
           )}
 
           {step === 2 && (
-            <View style={[styles.body, { gap: 10 }]} accessibilityRole="radiogroup">
-              {ACTIVITY_LEVELS.map((a) => {
-                const active = a.value === activity;
-                return (
-                  <Pressable
-                    key={a.value}
-                    onPress={() => setActivity(a.value)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={`${a.label}. ${a.hint}`}
-                    accessibilityState={{ checked: active }}
-                    style={({ pressed }) => [
-                      styles.option,
-                      { backgroundColor: c.surface, borderColor: active ? c.primaryFocus : c.hairline, borderWidth: active ? 2 : 1, padding: active ? 15 : 16 },
-                      pressed && { transform: [{ scale: 0.98 }] },
-                    ]}
-                  >
-                    <Txt variant="bodyStrong">{a.label}</Txt>
-                    <Txt variant="caption" tone="muted">
-                      {a.hint}
-                    </Txt>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-
-          {step === 3 && (
             <View style={styles.body}>
               <Txt tone="muted">
                 {goalSummary}. Your body burns about {formatNumber(plan.tdee)} kcal a day, so this plan
                 {plan.dailyDelta < 0 ? ` eats ${formatNumber(-plan.dailyDelta)} kcal below that.` : plan.dailyDelta > 0 ? ` adds ${formatNumber(plan.dailyDelta)} kcal on top.` : " matches it."}{" "}
-                You can change any of this later in Body.
+                You can change any of this later in Progress, under Body.
               </Txt>
               <View style={[styles.plan, { backgroundColor: c.tile }]}>
                 <Stat value={formatNumber(plan.kcal)} unit="kcal" label="Calories a day" color={DATA.calories} size="hero" onTile />
@@ -212,7 +249,8 @@ const styles = StyleSheet.create({
   column: { width: "100%", maxWidth: 560, alignSelf: "center", flex: 1 },
   body: { marginTop: SPACE.lg, gap: SPACE.lg },
   row: { flexDirection: "row", gap: 12 },
-  option: { borderRadius: RADIUS.lg, gap: 2 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { borderRadius: RADIUS.pill, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9 },
   plan: { borderRadius: RADIUS.xl, padding: SPACE.lg, gap: SPACE.lg },
   planGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: SPACE.md, columnGap: SPACE.xl },
   actions: { flexDirection: "row", gap: 12, marginTop: SPACE.lg },

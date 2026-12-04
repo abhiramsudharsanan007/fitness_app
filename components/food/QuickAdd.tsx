@@ -1,6 +1,6 @@
-// One-tap logging with no AI and no typing: yesterday's meals copied as a
-// whole (when this day doesn't have that meal yet), then favourites, then
-// recent meals.
+// One-tap logging with no AI and no typing: "your usual" meals (what they
+// nearly always have, lib/usual), yesterday's meals copied as a whole (when
+// this day doesn't have that meal yet), then favourites, then recent meals.
 import { Ionicons } from "@/components/ui/Icon";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -10,11 +10,13 @@ import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { addDays, dateKey, formatNumber, fromKey, timeNow, todayKey } from "@/lib/date";
 import { FoodEntry, MEAL_TYPES, MealType, useStore } from "@/lib/store";
+import { normaliseName, usualMeals } from "@/lib/usual";
 import { mealForNow } from "./meal-time";
 
 const MEAL_NAME: Record<MealType, string> = { breakfast: "breakfast", lunch: "lunch", dinner: "dinner", snack: "snacks" };
 
 type Option =
+  | { kind: "usual"; key: string; m: FoodEntry; days: number }
   | { kind: "copy"; key: string; meal: MealType; entries: FoodEntry[]; kcal: number; protein: number }
   | { kind: "one"; key: string; m: FoodEntry; fav: boolean };
 
@@ -27,6 +29,14 @@ export function QuickAdd({ date }: { date: string }) {
   const [last, setLast] = useState<{ label: string; before: Set<string> } | null>(null);
 
   const options = useMemo<Option[]>(() => {
+    // The usual for each meal this day doesn't have yet, in meal order.
+    const usual = MEAL_TYPES.flatMap((type) => {
+      if (meals.some((m) => m.date === date && m.meal === type)) return [];
+      const [u] = usualMeals(meals, date, type);
+      return u ? [{ kind: "usual" as const, key: `usual-${type}`, m: u.entry, days: u.days }] : [];
+    });
+    const usualNames = new Set(usual.map((o) => normaliseName(o.m.name)));
+
     // Yesterday's meals this day doesn't have yet, one chip per meal.
     const yesterday = dateKey(addDays(fromKey(date), -1));
     const copies: Option[] = MEAL_TYPES.flatMap((type) => {
@@ -53,22 +63,22 @@ export function QuickAdd({ date }: { date: string }) {
     const all = [...latest.entries()];
     const favs: Option[] = all.filter(([k]) => favorites.includes(k)).map(([k, m]) => ({ kind: "one", key: k, m, fav: true }));
     const recent: Option[] = all
-      .filter(([k]) => !favorites.includes(k))
+      .filter(([k]) => !favorites.includes(k) && !usualNames.has(normaliseName(k)))
       .reverse()
       .slice(0, 10)
       .map(([k, m]) => ({ kind: "one", key: k, m, fav: false }));
-    return [...copies, ...favs, ...recent];
+    return [...usual, ...copies, ...favs, ...recent];
   }, [meals, favorites, date]);
 
   if (options.length === 0) return null;
 
-  const log = (entries: FoodEntry[], label: string, keepMeal: boolean) => {
+  const log = (entries: FoodEntry[], label: string, keepMeal: boolean, now = false) => {
     const before = new Set(useStore.getState().meals.map((x) => x.id));
     for (const m of entries) {
       const { id: _id, date: _d, time, ...rest } = m;
       // Copies keep their meal and time; single re-logs count as "now".
       const meal = keepMeal ? m.meal : date === todayKey() ? mealForNow() : m.meal;
-      addMeal({ ...rest, meal, date, time: keepMeal ? time : timeNow() });
+      addMeal({ ...rest, meal, date, time: keepMeal && !now ? time : timeNow() });
     }
     setLast({ label, before });
   };
@@ -79,28 +89,29 @@ export function QuickAdd({ date }: { date: string }) {
     setLast(null);
   };
 
-  const hasCopies = options.some((o) => o.kind === "copy");
+  const hasCopies = options.some((o) => o.kind === "copy" || o.kind === "usual");
   return (
     <Card>
       <View style={styles.head}>
         <Txt variant="tagline">Quick add</Txt>
         <Txt variant="caption" tone="muted">
-          {hasCopies ? "Same as yesterday, favourites and recent meals. One tap logs it." : favorites.length ? "Your favourites and recent meals. One tap logs it again." : "Recent meals. Star one in its breakdown to pin it here."}
+          {hasCopies ? "Your usual meals, yesterday’s, favourites and recent ones. One tap logs it." : favorites.length ? "Your favourites and recent meals. One tap logs it again." : "Recent meals. Star one in its breakdown to pin it here."}
         </Txt>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
         {options.map((o) => {
           const copy = o.kind === "copy";
-          const title = copy ? `Yesterday’s ${MEAL_NAME[o.meal]}` : o.m.name;
+          const usual = o.kind === "usual";
+          const title = copy ? `Yesterday’s ${MEAL_NAME[o.meal]}` : usual ? `Usual ${o.m.meal}` : o.m.name;
           const kcal = copy ? o.kcal : o.m.kcal;
           const protein = copy ? o.protein : o.m.protein;
-          const sub = copy ? o.entries.map((e) => e.name).join(", ") : `${formatNumber(kcal)} kcal, ${protein} g protein`;
+          const sub = copy ? o.entries.map((e) => e.name).join(", ") : usual ? o.m.name : `${formatNumber(kcal)} kcal, ${Math.round(protein)} g protein`;
           return (
             <Pressable
               key={o.key}
-              onPress={() => (copy ? log(o.entries, title, true) : log([o.m], o.m.name, false))}
+              onPress={() => (copy ? log(o.entries, title, true) : usual ? log([o.m], o.m.name, true, true) : log([o.m], o.m.name, false))}
               accessibilityRole="button"
-              accessibilityLabel={copy ? `Log ${title} again: ${sub}, ${formatNumber(kcal)} kcal` : `Log ${o.m.name} again, ${o.m.kcal} kcal`}
+              accessibilityLabel={copy || usual ? `Log ${title}: ${sub}, ${formatNumber(kcal)} kcal` : `Log ${o.m.name} again, ${o.m.kcal} kcal`}
               style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                 styles.chip,
                 { backgroundColor: hovered ? c.chip : c.raised, borderColor: c.hairline },
@@ -109,13 +120,14 @@ export function QuickAdd({ date }: { date: string }) {
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 {copy && <Ionicons name="copy-outline" size={13} color={DATA.calories} />}
-                {!copy && o.fav && <Ionicons name="star" size={13} color={c.primary} />}
+                {usual && <Ionicons name="repeat" size={13} color={DATA.calories} />}
+                {o.kind === "one" && o.fav && <Ionicons name="star" size={13} color={c.primary} />}
                 <Txt variant="captionStrong" numberOfLines={1} style={{ maxWidth: 170 }}>
                   {title}
                 </Txt>
               </View>
               <Txt variant="footnote" tone="muted" num numberOfLines={1} style={{ maxWidth: 190 }}>
-                {copy ? `${formatNumber(kcal)} kcal · ${sub}` : sub}
+                {copy || usual ? `${formatNumber(kcal)} kcal · ${sub}` : sub}
               </Txt>
             </Pressable>
           );
