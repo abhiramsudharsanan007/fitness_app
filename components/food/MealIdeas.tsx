@@ -20,7 +20,7 @@ function Choice({ label, hint, selected, onPress, multi }: { label: string; hint
     <Pressable
       onPress={onPress}
       accessibilityRole={multi ? "checkbox" : "radio"}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected }} aria-checked={selected}
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
       style={({ pressed }) => [
         styles.choice,

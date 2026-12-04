@@ -13,11 +13,12 @@ const base = (): Synced => ({
   routines: [],
   settings: { appearance: "dark" },
   weeklyReview: null,
+  health: { meds: [{ id: "d3", name: "Vitamin D3", dose: "1000 IU" }], medical: { bloodGroup: "O+" }, fasting: { start: null, goalHours: 16, history: [] } },
   meals: [
     { id: "m1", date: "2026-12-01", time: "08:30", meal: "breakfast", name: "Idli", items: [], kcal: 300, protein: 10.04, carbs: 50, fat: 4, source: "search" },
     { id: "m2", date: "2026-12-01", time: "13:00", meal: "lunch", name: "Fish curry rice", items: [], kcal: 650, protein: 35, carbs: 70, fat: 18 },
   ],
-  days: { "2026-12-01": { steps: 8123.6, waterMl: 2000 }, "2026-12-02": { sleepHours: 7.25 } },
+  days: { "2026-12-01": { steps: 8123.6, waterMl: 2000 }, "2026-12-02": { sleepHours: 7.25, bpSys: 122, bpDia: 81, meds: ["d3"], restingHr: 400 } },
   daySources: { "2026-12-01": { steps: "Samsung Health" } },
   weights: [{ date: "2026-12-01", kg: 72.34 }, { date: "2026-12-02", kg: 5 }],
   workouts: [{ id: "w1", date: "2026-12-02", startedAt: Date.parse("2026-12-02T06:00:00Z"), durationSec: 3600, volume: 5400, exercises: [] }],
@@ -30,6 +31,10 @@ describe("rows", () => {
     expect(twice).toEqual(once);
     expect(once.weights).toEqual([{ date: "2026-12-01", kg: 72.3 }]);
     expect(once.days!["2026-12-01"]).toEqual({ steps: 8124, waterMl: 2000 });
+    // Health readings travel too; an impossible heart rate doesn't.
+    expect(once.days!["2026-12-02"]).toEqual({ sleepHours: 7.25, bpSys: 122, bpDia: 81, meds: ["d3"] });
+    expect(once.health?.meds[0].name).toBe("Vitamin D3");
+    expect(once.health?.medical.bloodGroup).toBe("O+");
     expect(once.daySources).toEqual({ "2026-12-01": { steps: "Samsung Health" } });
     expect(once.meals![0].protein).toBe(10);
     expect(once.workouts![0].startedAt).toBe(Date.parse("2026-12-02T06:00:00Z"));

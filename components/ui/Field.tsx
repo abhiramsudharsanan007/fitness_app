@@ -43,6 +43,8 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
         {icon ? <Ionicons name={icon} size={17} color={c.inkSubtle} /> : null}
         <TextInput
           ref={ref}
+          // Screen readers announce the field by its visible label.
+          accessibilityLabel={label}
           placeholderTextColor={c.inkSubtle}
           onFocus={(e) => {
             setFocused(true);

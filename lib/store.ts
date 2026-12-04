@@ -12,6 +12,7 @@ import type { FoodPrefs } from "./meals";
 import type { Snapshot } from "./sync-rows";
 import { computeTargets, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
 import { suggestNext } from "./overload";
+import { DayExtra, EMPTY_HEALTH, HealthProfile } from "./health-hub";
 
 export interface Profile {
   name: string;
@@ -57,7 +58,7 @@ export interface FoodEntry {
   source?: "ai" | "photo" | "barcode" | "search" | "manual" | "suggestion";
 }
 
-export interface DayLog {
+export interface DayLog extends DayExtra {
   steps?: number;
   waterMl?: number;
   sleepHours?: number;
@@ -135,6 +136,18 @@ export interface Settings {
   autoTarget?: boolean;
   /** When it last did, YYYY-MM-DD. */
   autoTargetOn?: string;
+  /** Today's tiles as the user arranged them (lib/today-layout.ts). */
+  tiles?: { order?: string[]; hidden?: string[] };
+  /** Daily reminders, times as HH:MM (lib/reminders-plan.ts). */
+  reminders?: Reminders;
+}
+
+export interface Reminders {
+  checkin?: string;
+  meds?: string;
+  bedtime?: string;
+  /** Every two hours from 10:00 to 20:00. */
+  water?: boolean;
 }
 
 export interface HealthConnectState {
@@ -229,6 +242,9 @@ export interface State {
    */
   healthConnect: HealthConnectState;
   setHealthConnect: (patch: Partial<HealthConnectState>) => void;
+  /** Medicines, Medical ID and fasting (lib/health-hub.ts). Synced on the profile. */
+  health: HealthProfile;
+  setHealth: (patch: Partial<HealthProfile>) => void;
 
   weeklyReview: WeeklyReview | null;
   setWeeklyReview: (r: WeeklyReview | null) => void;
@@ -295,6 +311,7 @@ const initialData = {
   weights: [] as WeightEntry[],
   lastImport: null as State["lastImport"],
   healthConnect: { on: false, syncedAt: null } as HealthConnectState,
+  health: EMPTY_HEALTH as HealthProfile,
   weeklyReview: null as WeeklyReview | null,
   workouts: [] as Workout[],
   activeWorkout: null as ActiveWorkout | null,
@@ -452,6 +469,7 @@ export const useStore = create<State>()(
       },
       setLastImport: (v) => set({ lastImport: v }),
       setHealthConnect: (patch) => set((s) => ({ healthConnect: { ...s.healthConnect, ...patch } })),
+      setHealth: (patch) => set((s) => ({ health: { ...s.health, ...patch } })),
       setWeeklyReview: (r) => set({ weeklyReview: r }),
 
       startWorkout: () =>

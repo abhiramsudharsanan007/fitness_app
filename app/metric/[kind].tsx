@@ -15,6 +15,7 @@ import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { compareLine, METRIC_KINDS, MetricKind, metricEntries, metricStats, metricValue, METRICS, rangeKeys, rangeLabel } from "@/lib/metrics";
 import { fromKg } from "@/lib/units";
 import { useStore } from "@/lib/store";
+import { offerUndo } from "@/lib/undo";
 
 const RANGES = [
   { value: 7, label: "Week" },
@@ -67,8 +68,17 @@ export default function MetricPage() {
 
   const back = () => (router.canGoBack() ? router.back() : router.navigate("/"));
   const remove = (date: string) => {
-    if (kind === "weight") removeWeight(date);
-    else updateDay(date, { [info.field!]: undefined });
+    const what = `${info.title} for ${relativeDay(date).toLowerCase()} deleted`;
+    if (kind === "weight") {
+      const old = useStore.getState().weights.find((w) => w.date === date);
+      removeWeight(date);
+      if (old) offerUndo(what, () => useStore.getState().logWeight(old.kg, date));
+    } else {
+      const field = info.field!;
+      const old = useStore.getState().days[date]?.[field];
+      updateDay(date, { [field]: undefined });
+      if (old !== undefined) offerUndo(what, () => useStore.getState().updateDay(date, { [field]: old }));
+    }
     setDeleting(null);
   };
 

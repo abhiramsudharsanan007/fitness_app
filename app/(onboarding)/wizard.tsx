@@ -149,7 +149,7 @@ export default function Onboarding() {
                         onPress={() => setActivity(a.value)}
                         accessibilityRole="radio"
                         accessibilityLabel={`${a.label}. ${a.hint}`}
-                        accessibilityState={{ checked: on }}
+                        accessibilityState={{ checked: on }} aria-checked={on}
                         style={({ pressed }) => [
                           styles.chip,
                           { backgroundColor: on ? `${c.primaryFocus}26` : c.raised, borderColor: on ? c.primaryFocus : c.hairline },

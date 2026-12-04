@@ -1,4 +1,5 @@
 import { Href, useRouter } from "expo-router";
+import Head from "expo-router/head";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +8,7 @@ import { Brand, Button, Field, Segmented, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { CREDIT } from "@/components/account/AccountSheet";
+import { APP_NAME, TAGLINE } from "@/constants/brand";
 import { sendPasswordReset, signInWithEmail, signUpWithEmail, startDemo, useAuthLink } from "@/lib/auth";
 
 const AREAS = [
@@ -81,6 +83,9 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Head>
+        <title>{`${APP_NAME} – ${TAGLINE}`}</title>
+      </Head>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + SPACE.xxl, paddingBottom: insets.bottom + SPACE.xl }]}

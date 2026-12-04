@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { AccountSheet } from "@/components/account/AccountSheet";
 import { MeasurementsCard, ProfileCard, RecentCard, TargetsCard, WeightCard } from "@/components/body/Cards";
 import { ConnectionsLink } from "@/components/body/ConnectionsLink";
+import { TapeCard } from "@/components/health-hub/Tape";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { Cell, Grid } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
@@ -23,6 +24,9 @@ export function BodyView() {
         </Cell>
         <Cell>
           <MeasurementsCard />
+        </Cell>
+        <Cell span={2}>
+          <TapeCard />
         </Cell>
         <Cell span={2}>
           <RecentCard />

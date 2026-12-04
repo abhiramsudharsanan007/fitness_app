@@ -113,7 +113,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
           {items}
         </View>
         <View style={[styles.sideDivider, { backgroundColor: c.hairline }]} />
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 4 }} accessibilityRole="tablist">
           {SIDEBAR_EXTRA.map((x) => {
             const index = state.routes.findIndex((r) => r.name === x.name);
             if (index === -1) return null;
@@ -152,7 +152,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
             </View>
             <Ionicons name="settings-outline" size={18} color={c.inkSubtle} />
           </Pressable>
-          <Txt variant="footnote" tone="muted" style={{ fontSize: 11, opacity: 0.8, paddingHorizontal: 8, marginTop: 6 }}>
+          <Txt variant="footnote" tone="muted" style={{ fontSize: 11, paddingHorizontal: 8, marginTop: 6 }}>
             {CREDIT}
           </Txt>
         </View>

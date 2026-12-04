@@ -79,3 +79,6 @@ export function hoursBetween(bed: string, wake: string): number {
   const diff = (mins(wake) - mins(bed) + 24 * 60) % (24 * 60);
   return Math.round((diff / 60) * 4) / 4;
 }
+
+/** Whole days from one YYYY-MM-DD key to another (negative if b is earlier). */
+export const daysBetween = (a: string, b: string) => Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86_400_000);

@@ -81,6 +81,96 @@ test("sleep from bed and wake times", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Today, 7.3 h. Edit" })).toBeVisible();
 });
 
+test("Progress → Health shows readiness, vitals and medicines, and the doctor report opens", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/trends?view=health");
+  await expect(page.getByText("Readiness").first()).toBeVisible();
+  await expect(page.getByText("Vitamin D3").first()).toBeVisible();
+  await expect(page.getByText("Medical ID").first()).toBeVisible();
+  await expect(page.getByText("Create an account to turn reminders on.")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Water reminder" })).toBeDisabled();
+  await page.getByRole("link", { name: /doctor report/ }).click();
+  await expect(page).toHaveURL(/\/report/);
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+  await expect(page.getByText(/taken \d+% of days/).first()).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+});
+
+test("logging vitals updates the Health view", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/trends?view=health");
+  await page.getByRole("button", { name: "Log vitals" }).first().click();
+  await page.getByPlaceholder("120").fill("118");
+  await page.getByPlaceholder("80").fill("76");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("118/76").first()).toBeVisible();
+});
+
+test("Edit Today hides a tile and Reset brings it back", async ({ page }) => {
+  await startDemo(page);
+  const steps = page.getByRole("button", { name: /^Steps:/ });
+  await expect(steps).toBeVisible();
+  await page.getByRole("button", { name: "Edit Today" }).click();
+  await page.getByRole("switch", { name: "Show Steps" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(steps).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit Today" }).click();
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(steps).toBeVisible();
+});
+
+test("a deleted weigh-in can be undone", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/metric/weight");
+  const rows = page.getByRole("button", { name: /^Delete / });
+  await expect(rows.first()).toBeVisible();
+  const before = await rows.count();
+  await rows.first().click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(rows).toHaveCount(before - 1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(before);
+});
+
+test("Body shows tape measurements and logs new ones", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/trends?view=body");
+  await expect(page.getByText(/^Waist-to-height/)).toBeVisible();
+  await page.getByRole("button", { name: "Log measurements" }).click();
+  await page.getByLabel("Upper arm").fill("35.5");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("35.5").first()).toBeVisible();
+});
+
+test("marking a period day starts cycle predictions", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/trends?view=health");
+  // The demo profile is male, so the cycle card is off; switch the profile to female.
+  await page.evaluate(() => {
+    const raw = localStorage.getItem("fitness-store");
+    if (!raw) return;
+    const v = JSON.parse(raw);
+    v.state.profile.sex = "female";
+    localStorage.setItem("fitness-store", JSON.stringify(v));
+  });
+  await page.reload();
+  await page.getByRole("checkbox", { name: /^Today/ }).click();
+  await expect(page.getByText(/^Day 1/)).toBeVisible();
+  await expect(page.getByText("Flow today")).toBeVisible();
+});
+
+test("the period summary shares as a picture", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/trends");
+  // Headless browsers can't share files, so the picture downloads instead.
+  await page.evaluate(() => Object.defineProperty(navigator, "canShare", { value: () => false }));
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Share your week" }).click();
+  expect((await download).suggestedFilename()).toBe("zenith-summary.png");
+  await expect(page.getByText("Saved")).toBeVisible();
+});
+
 test("every tab opens", async ({ page }) => {
   await startDemo(page);
   for (const [path, title] of [

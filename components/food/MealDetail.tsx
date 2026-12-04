@@ -7,6 +7,7 @@ import { DATA, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, relativeDay, timeNow, todayKey } from "@/lib/date";
 import { FoodEntry, FoodItem, macroSplit, scaleItem, totalsFromItems, useStore } from "@/lib/store";
+import { offerUndo } from "@/lib/undo";
 import { MEAL_OPTIONS } from "./meal-time";
 
 function MacroColumn({ label, grams, share, target, color }: { label: string; grams: number; share: number; target: number; color: string }) {
@@ -82,6 +83,7 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
             icon="trash-outline"
             onPress={() => {
               removeMeal(m.id);
+              offerUndo(`${m.name} deleted`, () => useStore.setState((s) => ({ meals: [...s.meals, m] })));
               onClose();
             }}
           />

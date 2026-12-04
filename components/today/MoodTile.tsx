@@ -35,7 +35,7 @@ export function MoodTile() {
           </Txt>
         </View>
         {/* Last 7 days, today on the right. */}
-        <View style={styles.dots} accessibilityLabel="Mood over the last 7 days">
+        <View style={styles.dots} accessible accessibilityRole="image" accessibilityLabel="Mood over the last 7 days">
           {week.split(",").map((v, i) => {
             const m = MOODS.find((x) => x.value === Number(v));
             return <View key={i} style={[styles.dot, { backgroundColor: m ? m.color : c.track }]} />;
@@ -50,7 +50,7 @@ export function MoodTile() {
               key={m.value}
               onPress={() => updateDay(today, { mood: on ? undefined : m.value })}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              accessibilityState={{ checked: on }} aria-checked={on}
               accessibilityLabel={m.label}
               style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                 styles.face,

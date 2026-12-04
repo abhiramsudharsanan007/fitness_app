@@ -78,7 +78,7 @@ export function GetStarted({ onLog }: { onLog: (kind: QuickKind) => void }) {
                 onPress={s.go}
                 disabled={s.done}
                 accessibilityRole="button"
-                accessibilityState={{ checked: s.done, disabled: s.done }}
+                accessibilityState={{ checked: s.done, disabled: s.done }} aria-checked={s.done}
                 accessibilityLabel={`${s.label}${s.done ? ", done" : ""}`}
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.row, (pressed || hovered) && !s.done && { backgroundColor: c.chip }]}
               >

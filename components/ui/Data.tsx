@@ -16,18 +16,22 @@ export function Meter({
   color,
   height = 10,
   onTile,
+  label,
 }: {
   value: number;
   max: number;
   color: string;
   height?: number;
   onTile?: boolean;
+  /** What it measures, for screen readers; defaults to "value of max". */
+  label?: string;
 }) {
   const { c } = useTheme();
   const pct = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
     <View
       accessibilityRole="progressbar"
+      accessibilityLabel={label ?? `${Math.round(value)} of ${Math.round(max)}`}
       accessibilityValue={{ min: 0, max: Math.round(max), now: Math.round(value) }}
       style={{ height, borderRadius: RADIUS.pill, backgroundColor: onTile ? c.trackOnTile : c.track, overflow: "hidden" }}
     >
@@ -130,6 +134,7 @@ export function BarChart({
             onMouseEnter={() => setSelected(i)}
             onMouseLeave={() => setSelected(null)}
             accessible
+            accessibilityRole="image"
             accessibilityLabel={`${d.label}: ${format(d.value)}`}
           >
             {/* Rounded pill bars that grow in; the selected day is full strength. */}
@@ -172,6 +177,7 @@ export function SplitBar({
   return (
     <View
       accessibilityRole="image"
+      accessibilityLabel={total > 0 ? parts.filter((p) => p.value > 0).map((p) => `${p.key} ${Math.round((p.value / total) * 100)}%`).join(", ") : "Nothing yet"}
       style={{ height, flexDirection: "row", gap: total > 0 ? 2 : 0, borderRadius: RADIUS.pill, overflow: "hidden", backgroundColor: onTile ? c.trackOnTile : c.track }}
     >
       {total > 0 &&

@@ -6,11 +6,14 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
 import { NewPasswordSheet } from "@/components/account/NewPasswordSheet";
+import { UndoToast } from "@/components/ui/UndoToast";
 import { useTheme } from "@/hooks/use-theme";
 import { startAuth } from "@/lib/auth";
 import { APP_FONTS } from "@/lib/fonts";
 import { setHealthBackground } from "@/lib/health-background";
 import { watchHealthConnect } from "@/lib/health-sync";
+import { applyReminders } from "@/lib/reminders";
+import { reminderPlan } from "@/lib/reminders-plan";
 import { maybeUpdateTarget } from "@/lib/target-auto";
 import { useStore } from "@/lib/store";
 import { useSync } from "@/lib/sync";
@@ -54,6 +57,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (hydrated) void setHealthBackground(hcBackground);
   }, [hydrated, hcBackground]);
+  // Keep scheduled reminders in step with the settings and the medicine list.
+  const reminders = useStore((s) => s.settings.reminders);
+  const meds = useStore((s) => s.health.meds);
+  const demo = useStore((s) => s.demo);
+  useEffect(() => {
+    if (hydrated) applyReminders(demo ? [] : reminderPlan(reminders, meds)).catch(() => {});
+  }, [hydrated, reminders, meds, demo]);
 
   const ready = mounted && (fontsLoaded || !!fontError) && hydrated && (!token || synced);
   useEffect(() => {
@@ -79,11 +89,13 @@ export default function RootLayout() {
         <Stack.Protected guard={!!token && onboarded}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="metric/[kind]" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="report" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
         {/* Open to everyone. Kept last: when a guard redirects, the router falls back to the first screen it may show. */}
         <Stack.Screen name="legal" options={{ animation: "slide_from_right" }} />
       </Stack>
       {token && <NewPasswordSheet />}
+      <UndoToast />
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
     </ThemeProvider>
   );

@@ -125,6 +125,8 @@ export function SmartTarget() {
               disabled={demo}
               accessibilityLabel="Update the calorie target weekly by itself"
               trackColor={{ true: c.primary, false: c.track }}
+              thumbColor="#ffffff"
+              {...({ activeThumbColor: "#ffffff" } as object)}
               onValueChange={(on) => {
                 setSettings({ autoTarget: on, autoTargetOn: undefined });
                 if (on) maybeUpdateTarget();

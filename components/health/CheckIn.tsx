@@ -13,6 +13,57 @@ import { useStore } from "@/lib/store";
 import { useWeightUnit, weightRange } from "@/lib/units";
 
 const WATER = [250, 500];
+const LEVELS = [1, 2, 3, 4, 5];
+const SORE = ["None", "A bit", "Some", "Sore", "Very"];
+const STRESS = ["Calm", "Low", "Some", "High", "Very"];
+
+/** One row of 1-5 chips; tapping the chosen one again clears it. */
+function Scale({ label, words, value, onChange }: { label: string; words: string[]; value?: number; onChange: (v?: number) => void }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      <Txt variant="captionStrong" tone="muted">
+        {label}
+      </Txt>
+      <View style={styles.faces} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {LEVELS.map((n) => {
+          const on = value === n;
+          return (
+            <Pressable
+              key={n}
+              onPress={() => onChange(on ? undefined : n)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }} aria-checked={on}
+              accessibilityLabel={`${label}: ${words[n - 1]}`}
+              style={[styles.level, { backgroundColor: on ? `${c.primaryFocus}26` : c.raised, borderColor: on ? c.primaryFocus : "transparent" }]}
+            >
+              <Txt variant="footnote" tone={on ? "primary" : "muted"} numberOfLines={1}>
+                {words[n - 1]}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** A small minus / count / plus counter. */
+function Counter({ label, value, onChange, max }: { label: string; value: number; onChange: (v: number) => void; max: number }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.counter, { backgroundColor: c.raised }]}>
+      <Txt variant="caption" style={{ flex: 1 }}>
+        {label}
+      </Txt>
+      <Button label="–" variant="plain" size="sm" onPress={() => onChange(Math.max(0, value - 1))} disabled={!value} accessibilityLabel={`Fewer ${label.toLowerCase()}`} />
+      <Txt variant="bodyStrong" num style={{ minWidth: 18, textAlign: "center" }}>
+        {value}
+      </Txt>
+      <Button label="+" variant="plain" size="sm" onPress={() => onChange(Math.min(max, value + 1))} accessibilityLabel={`More ${label.toLowerCase()}`} />
+    </View>
+  );
+}
 
 export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { c } = useTheme();
@@ -25,18 +76,34 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
   const w = useWeightUnit();
 
   // What to ask, fixed when the sheet opens so parts don't vanish while typing.
-  const [ask, setAsk] = useState({ sleep: false, mood: false, weight: false });
+  const [ask, setAsk] = useState({ sleep: false, mood: false, weight: false, body: false, habits: false });
   const [hours, setHours] = useState("");
   const [bed, setBed] = useState("");
   const [wake, setWake] = useState("");
   const [mood, setMood] = useState<number | undefined>();
   const [kg, setKg] = useState("");
   const [water, setWater] = useState(0);
+  const [soreness, setSoreness] = useState<number | undefined>();
+  const [stress, setStress] = useState<number | undefined>();
+  const [coffee, setCoffee] = useState(0);
+  const [drinks, setDrinks] = useState(0);
+  const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!visible) return;
-    setAsk({ sleep: day?.sleepHours === undefined, mood: day?.mood === undefined, weight: !weighed });
+    setAsk({
+      sleep: day?.sleepHours === undefined,
+      mood: day?.mood === undefined,
+      weight: !weighed,
+      body: day?.soreness === undefined && day?.stress === undefined,
+      habits: new Date().getHours() >= 17 && day?.caffeine === undefined && day?.alcohol === undefined,
+    });
+    setSoreness(undefined);
+    setStress(undefined);
+    setCoffee(0);
+    setDrinks(0);
+    setNote(day?.note ?? "");
     setHours("");
     setBed("");
     setWake("");
@@ -56,7 +123,9 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
   const hour = new Date().getHours();
   const morning = hour < 12;
   const title = morning ? "Morning check-in" : hour >= 17 ? "Evening check-in" : "Check-in";
-  const nothingToAsk = !ask.sleep && !ask.mood && !ask.weight;
+  const nothingToAsk = !ask.sleep && !ask.mood && !ask.weight && !ask.body;
+
+  const filled = !!(hours.trim() || fromTimes !== null || mood !== undefined || kg.trim() || water || soreness !== undefined || stress !== undefined || coffee || drinks || note.trim() !== (day?.note ?? ""));
 
   const save = () => {
     // Check everything first, so nothing is half saved.
@@ -76,16 +145,19 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
       weightKg = w.toKg(n);
     }
 
-    const patch: { sleepHours?: number; bedTime?: string; wakeTime?: string; mood?: number } = {};
+    const patch: { sleepHours?: number; bedTime?: string; wakeTime?: string; mood?: number; soreness?: number; stress?: number; caffeine?: number; alcohol?: number } = {};
     if (sleep !== undefined) Object.assign(patch, { sleepHours: sleep }, fromTimes !== null ? { bedTime: bedT!, wakeTime: wakeT! } : {});
     if (mood !== undefined) patch.mood = mood;
+    if (soreness !== undefined) patch.soreness = soreness;
+    if (note.trim() !== (day?.note ?? "")) Object.assign(patch, { note: note.trim().slice(0, 500) || undefined });
+    if (stress !== undefined) patch.stress = stress;
+    // Evening counters: saving says "I counted", so zero is a real answer.
+    if (ask.habits && (coffee || drinks || filled)) Object.assign(patch, { caffeine: coffee, alcohol: drinks });
     if (Object.keys(patch).length) updateDay(today, patch);
     if (weightKg !== undefined) logWeight(weightKg, today);
     if (water) addWater(water);
     onClose();
   };
-
-  const filled = !!(hours.trim() || fromTimes !== null || mood !== undefined || kg.trim() || water);
 
   return (
     <Sheet
@@ -97,7 +169,7 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
       <View style={{ gap: SPACE.lg }}>
         {nothingToAsk && (
           <Txt variant="caption" tone="muted">
-            Sleep, mood and weight are already logged for today. You can still add water below.
+            Sleep, mood, weight and how you feel are already logged for today. You can still add water below.
           </Txt>
         )}
 
@@ -135,7 +207,7 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
                     key={m.value}
                     onPress={() => setMood(m.value)}
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: on }}
+                    accessibilityState={{ checked: on }} aria-checked={on}
                     accessibilityLabel={m.label}
                     style={({ pressed }) => [
                       styles.face,
@@ -151,6 +223,25 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
                 );
               })}
             </View>
+          </View>
+        )}
+
+        {ask.body && (
+          <View style={{ gap: SPACE.sm }}>
+            <Txt variant="bodyStrong">Body and mind</Txt>
+            <Scale label="Muscle soreness" words={SORE} value={soreness} onChange={setSoreness} />
+            <Scale label="Stress" words={STRESS} value={stress} onChange={setStress} />
+          </View>
+        )}
+
+        {ask.habits && (
+          <View style={{ gap: SPACE.sm }}>
+            <Txt variant="bodyStrong">Today’s drinks</Txt>
+            <Txt variant="caption" tone="muted">
+              Counted over a few weeks, these show how they change your sleep.
+            </Txt>
+            <Counter label="Coffee or tea" value={coffee} onChange={setCoffee} max={15} />
+            <Counter label="Alcoholic drinks" value={drinks} onChange={setDrinks} max={20} />
           </View>
         )}
 
@@ -178,6 +269,8 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
           </View>
         </View>
 
+        <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="Headache, great run, late night…" multiline maxLength={500} />
+
         {error ? (
           <Txt variant="caption" tone="danger" accessibilityLiveRegion="polite">
             {error}
@@ -190,5 +283,7 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
 
 const styles = StyleSheet.create({
   faces: { flexDirection: "row", gap: 6 },
+  level: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: RADIUS.md, borderWidth: 1.5 },
+  counter: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: RADIUS.md, paddingLeft: SPACE.md, paddingVertical: 2 },
   face: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: RADIUS.md, borderWidth: 1.5 },
 });

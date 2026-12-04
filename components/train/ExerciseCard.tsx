@@ -147,7 +147,7 @@ export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => 
           </View>
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: set.done }}
+            accessibilityState={{ checked: set.done }} aria-checked={set.done}
             accessibilityLabel={`Mark set ${i + 1} done`}
             onPress={() => {
               tap();

@@ -4,6 +4,7 @@
 import { addDays, dateKey } from "./date";
 import { computeTargets, workoutVolume } from "./health";
 import { buildSuggestion, MEAL_IDEAS } from "./meals";
+import type { HealthProfile } from "./health-hub";
 import type { DayLog, FoodEntry, MealType, Profile, WeightEntry, Workout } from "./store";
 
 /** Same sequence every time, so the demo looks the same on every phone. */
@@ -59,6 +60,34 @@ export function demoData(today = new Date()) {
           activeMinutes: Math.round(between(18, 60)),
         };
 
+    // Check-ins and readings on past days, so the health hub has patterns to find.
+    if (!isToday) {
+      const d = days[key];
+      const bedMin = 23 * 60 + Math.round(between(-40, 50));
+      const wakeMin = (bedMin + Math.round(d.sleepHours! * 60)) % 1440;
+      const hhmm = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      Object.assign(d, {
+        bedTime: hhmm(bedMin),
+        wakeTime: hhmm(wakeMin),
+        mood: Math.max(1, Math.min(5, Math.round(between(2.6, 5.2)))),
+        soreness: Math.round(between(1, 3.6)),
+        stress: Math.round(between(1, 3.8)),
+        caffeine: Math.round(between(0, 3.6)),
+        alcohol: rnd() > 0.85 ? 2 : 0,
+        meds: rnd() > 0.12 ? ["demo-vitd", "demo-omega"] : ["demo-vitd"],
+      } satisfies Partial<DayLog>);
+      if (ago % 2 === 0) Object.assign(d, { bpSys: Math.round(between(114, 128)), bpDia: Math.round(between(72, 82)), restingHr: Math.round(between(58, 65)) });
+      if (ago === 9) d.note = "Slept badly, neighbour's party.";
+      if (ago === 16) d.note = "Great leg day, felt strong.";
+      if (ago % 7 === 3) Object.assign(d, { glucose: Math.round(between(86, 99)), glucoseWhen: "fasting" as const, spo2: Math.round(between(96, 99)) });
+    }
+
+    // Tape measurements every two weeks, slowly coming down.
+    if (ago % 14 === 0) {
+      const r1 = (n: number) => Math.round(n * 10) / 10;
+      Object.assign(days[key], { waist: r1(88.5 - (28 - ago) * 0.08), hip: r1(99 - (28 - ago) * 0.04), neck: 38.5, arm: r1(34 + (28 - ago) * 0.02) });
+    }
+
     // Meals for the last two weeks; today only breakfast and lunch so far.
     if (ago <= 14) {
       const types: MealType[] = isToday ? ["breakfast", "lunch"] : rnd() > 0.35 ? ["breakfast", "lunch", "snack", "dinner"] : ["breakfast", "lunch", "dinner"];
@@ -102,6 +131,16 @@ export function demoData(today = new Date()) {
   }
   profile.weight = weights[weights.length - 1].kg;
 
+  const at = (ago: number, h: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - ago, h, 0).getTime();
+  const health: HealthProfile = {
+    meds: [
+      { id: "demo-vitd", name: "Vitamin D3", dose: "1000 IU", when: "After breakfast" },
+      { id: "demo-omega", name: "Omega-3", dose: "1 capsule", when: "With dinner" },
+    ],
+    medical: { bloodGroup: "B+", allergies: "Penicillin", contactName: "Sam (brother)", contactPhone: "+91 98765 43210" },
+    fasting: { start: null, goalHours: 16, history: [1, 3, 5, 8].map((ago) => ({ start: at(ago + 1, 20), end: at(ago, ago === 5 ? 10 : 12) + 30 * 60000 })) },
+  };
+
   return {
     profile,
     onboarded: true,
@@ -113,5 +152,6 @@ export function demoData(today = new Date()) {
     meals,
     weights,
     workouts,
+    health,
   };
 }

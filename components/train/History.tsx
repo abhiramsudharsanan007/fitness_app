@@ -8,12 +8,12 @@ import { useTheme } from "@/hooks/use-theme";
 import { formatLength, formatNumber, relativeDay } from "@/lib/date";
 import { completedSets } from "@/lib/health";
 import { useStore, Workout } from "@/lib/store";
+import { offerUndo } from "@/lib/undo";
 import { SaveRoutineSheet } from "./Routines";
 
 function HistoryItem({ w }: { w: Workout }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
-  const [sure, setSure] = useState(false);
   const removeWorkout = useStore((s) => s.removeWorkout);
   const repeatWorkout = useStore((s) => s.repeatWorkout);
   const [saving, setSaving] = useState(false);
@@ -57,7 +57,16 @@ function HistoryItem({ w }: { w: Workout }) {
           <Row gap={6} wrap>
             <Button label="Repeat this workout" icon="repeat" variant="secondary" size="sm" onPress={() => repeatWorkout(w)} />
             <Button label="Save as routine" icon="bookmark-outline" variant="secondary" size="sm" onPress={() => setSaving(true)} />
-            <Button label={sure ? "Tap again to delete" : "Delete"} variant="plain" destructive onPress={() => (sure ? removeWorkout(w.id) : setSure(true))} />
+            <Button
+              label="Delete"
+              icon="trash-outline"
+              variant="plain"
+              destructive
+              onPress={() => {
+                removeWorkout(w.id);
+                offerUndo("Workout deleted", () => useStore.setState((s) => ({ workouts: [...s.workouts, w].sort((a, b) => a.startedAt - b.startedAt) })));
+              }}
+            />
           </Row>
         </View>
       )}

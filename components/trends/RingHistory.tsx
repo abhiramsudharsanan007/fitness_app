@@ -65,6 +65,7 @@ function History({ t }: { t: Trends }) {
           <View
             key={d.key}
             accessible
+            accessibilityRole="image"
             accessibilityLabel={`${d.key}: ${ringsClosed(d.rings)} rings closed`}
             style={[styles.heatCell, { backgroundColor: shades[ringsClosed(d.rings)] }]}
           />

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Card, Divided, IconButton, Row, SectionTitle, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
-import { SPACE } from "@/constants/theme";
+import { readableOnLight, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, relativeDay } from "@/lib/date";
 import { MetricEntry, MetricInfo, MetricStats } from "@/lib/metrics";
@@ -14,13 +14,15 @@ export const fmt = (info: MetricInfo, v: number) => formatNumber(v, info.digits)
 /** "Average per day / 8,240 steps / 28 Nov – 4 Dec 2026 / Up 6%…" */
 export function Headline({ info, stats, range, compare, color }: { info: MetricInfo; stats: MetricStats; range: string; compare: string; color: string }) {
   const label = info.average ? `Average ${info.average}` : "Latest";
+  const { scheme } = useTheme();
+  const tint = scheme === "dark" ? color : readableOnLight(color);
   return (
     <View style={{ gap: 2 }}>
       <Txt variant="captionStrong" tone="muted">
         {label}
       </Txt>
       <Row gap={6} align="baseline">
-        <Txt variant="display" num color={stats.value === null ? undefined : color}>
+        <Txt variant="display" num color={stats.value === null ? undefined : tint}>
           {stats.value === null ? "–" : fmt(info, stats.value)}
         </Txt>
         <Txt variant="lead" tone="muted">

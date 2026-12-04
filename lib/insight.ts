@@ -59,6 +59,8 @@ interface Context {
   protein: number;
   day: DayLog;
   streak: number;
+  /** Missed days the streak forgave (one a week). */
+  freezes: number;
 }
 
 const RULES: Rule[] = [
@@ -147,7 +149,7 @@ const RULES: Rule[] = [
       key: "streak",
       icon: "flame",
       title: `${c.streak}-day logging streak`,
-      body: "Log a meal today to keep it going.",
+      body: c.freezes ? "A missed day was forgiven (one a week is). Log a meal today to keep it going." : "Log a meal today to keep it going.",
       action: { label: "Log a meal", to: "/food" },
     },
 
@@ -200,18 +202,33 @@ const RULES: Rule[] = [
     },
 ];
 
-function loggingStreak(meals: FoodEntry[], today: string) {
+/**
+ * Days in a row with a meal logged. Today not logged yet doesn't break it, and
+ * neither does one missed day a week (a "streak freeze"), as long as the day
+ * before it was logged: life happens, and losing a long streak to one busy day
+ * makes people quit.
+ */
+export function loggingStreak(meals: FoodEntry[], today: string) {
   const dates = new Set(meals.map((m) => m.date));
-  let streak = 0;
-  for (let d = fromKey(today); streak < 365; d = addDays(d, -1)) {
+  let days = 0;
+  let freezes = 0;
+  let lastFreeze = -Infinity;
+  let d = fromKey(today);
+  for (let i = 0; i < 400; i++, d = addDays(d, -1)) {
     const k = dateKey(d);
-    if (!dates.has(k)) {
-      if (k === today) continue; // today isn't over yet
-      break;
+    if (dates.has(k)) {
+      days++;
+      continue;
     }
-    streak++;
+    if (k === today) continue; // today isn't over yet
+    if (i - lastFreeze >= 7 && dates.has(dateKey(addDays(d, -1)))) {
+      lastFreeze = i;
+      freezes++;
+      continue;
+    }
+    break;
   }
-  return streak;
+  return { days, freezes };
 }
 
 export function dailyInsight(x: InsightInput): Insight | null {
@@ -221,7 +238,7 @@ export function dailyInsight(x: InsightInput): Insight | null {
     kcal: todayMeals.reduce((a, m) => a + m.kcal, 0),
     protein: todayMeals.reduce((a, m) => a + m.protein, 0),
     day: x.days[x.today] ?? {},
-    streak: loggingStreak(x.meals, x.today),
+    ...(({ days, freezes }) => ({ streak: days, freezes }))(loggingStreak(x.meals, x.today)),
   };
   const skip = new Set(x.skip ?? []);
   for (const rule of RULES) {

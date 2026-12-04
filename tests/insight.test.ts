@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addDays, dateKey, fromKey } from "@/lib/date";
-import { dailyInsight, InsightInput } from "@/lib/insight";
+import { dailyInsight, InsightInput, loggingStreak } from "@/lib/insight";
 import type { FoodEntry, MealType, Workout } from "@/lib/store";
 import { normaliseName, usualFor, usualMeals } from "@/lib/usual";
 
@@ -128,5 +128,17 @@ describe("usual meals", () => {
 
   it("treats punctuation and case as the same name", () => {
     expect(normaliseName("  Poha, with TEA! ")).toBe("poha with tea");
+  });
+});
+
+describe("streak freeze", () => {
+  const today = "2026-12-04";
+  const on = (...ago: number[]) => ago.map((n) => ({ id: String(n), date: dateKey(addDays(fromKey(today), -n)), time: "12:00", meal: "lunch" as const, name: "x", items: [], kcal: 500, protein: 20, carbs: 0, fat: 0 }));
+
+  it("forgives one missed day a week but not two in a row", () => {
+    expect(loggingStreak(on(0, 1, 3, 4, 5), today)).toEqual({ days: 5, freezes: 1 });
+    expect(loggingStreak(on(1, 2, 5, 6), today)).toEqual({ days: 2, freezes: 0 });
+    expect(loggingStreak(on(1, 3, 5), today)).toEqual({ days: 2, freezes: 1 });
+    expect(loggingStreak(on(1, 3, 4, 5, 6, 7, 8, 9, 11), today)).toEqual({ days: 9, freezes: 2 });
   });
 });

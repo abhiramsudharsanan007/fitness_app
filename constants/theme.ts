@@ -57,8 +57,8 @@ const light = {
   tile: "#272729", // dark feature tile
   tile2: "#2a2a2c",
   ink: "#1d1d1f",
-  inkMuted: "#6e6e73",
-  inkSubtle: "#86868b",
+  inkMuted: "#5c5b63", // 4.5:1+ on every light surface (WCAG AA)
+  inkSubtle: "#6b6a72",
   onTile: "#ffffff",
   onTileMuted: "#cccccc",
   hairline: "rgba(30,20,70,0.07)",
@@ -71,7 +71,7 @@ const light = {
   primaryOnTile: "#b3a8ff",
   onPrimary: "#ffffff",
   danger: "#d70015",
-  success: "#248a3d",
+  success: "#1e7b36",
   track: "rgba(0,0,0,0.06)",
   trackOnTile: "rgba(255,255,255,0.14)",
   frosted: "rgba(245,245,247,0.8)",
@@ -195,3 +195,21 @@ export type TypeVariant = keyof typeof TYPE;
 
 /** Use on every number so digits line up and don't jitter while updating. */
 export const TABULAR: TextStyle = { fontVariant: ["tabular-nums"] };
+
+const lum = (hex: string) => {
+  const ch = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+};
+
+/**
+ * A data colour made dark enough to read as large text on white (3:1, WCAG
+ * AA for big numbers). Dark mode keeps the colour as it is.
+ */
+export function readableOnLight(hex: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  for (let i = 0; i < 20 && 1.05 / (lum(`#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`) + 0.05) < 3.2; i++) {
+    [r, g, b] = [r, g, b].map((v) => Math.round(v * 0.9));
+  }
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
