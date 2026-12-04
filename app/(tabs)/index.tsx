@@ -19,6 +19,7 @@ import { ActivityTile, ExerciseTile, FoodTile, SleepTile, StepsTile, WaterTile, 
 import { Button, Cell, Grid, Screen } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useLayout } from "@/hooks/use-theme";
+import { useFirstShow } from "@/hooks/use-tween";
 import { greeting, longDate } from "@/lib/date";
 import { useStore } from "@/lib/store";
 import { TILE_META, TileKey, arrangeTiles, defaultHidden } from "@/lib/today-layout";
@@ -49,6 +50,8 @@ export default function Today() {
   const [log, setLog] = useState<QuickKind | null>(null);
   const [cat, setCat] = useState<Category>("all");
   const [editing, setEditing] = useState(false);
+  // The tiles settle in once per session; coming back to Today later shows them at rest.
+  const opening = useFirstShow("today-tiles");
   const saved = useStore((s) => s.settings.tiles);
   const used = useStore(
     useShallow((s) => ({
@@ -85,8 +88,8 @@ export default function Today() {
             const Tile = TILES[key];
             return (
               <Cell key={`${cat}-${key}`} span={META[key].wide && cat === "all" ? 2 : 1}>
-                {/* Tiles settle in one after another; reduced motion turns this off. */}
-                <Animated.View entering={FadeInDown.duration(380).delay(Math.min(i, 8) * 50)} style={{ flexGrow: 1 }}>
+                {/* Tiles settle in one after another on the first visit; reduced motion turns this off. */}
+                <Animated.View entering={opening ? FadeInDown.duration(380).delay(Math.min(i, 8) * 50) : undefined} style={{ flexGrow: 1 }}>
                   <Tile onLog={setLog} />
                 </Animated.View>
               </Cell>

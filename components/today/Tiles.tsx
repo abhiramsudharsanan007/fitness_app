@@ -1,21 +1,27 @@
 // The home tiles on Today. Each shows one number big, a small 7-day chart, and
-// opens the full history when tapped.
+// opens the full history when tapped. While nothing is logged today, Steps,
+// Food, Water and Sleep show a dusk scene and invite you to log instead; the
+// big numbers glide to their new value when you add something.
 import { Href, router } from "expo-router";
 import { ReactNode, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Rings } from "@/components/health/Rings";
-import { IconName, Meter, Row, TapCard, Txt } from "@/components/ui";
+import { QuickKind } from "@/components/health/QuickLog";
+import { IconName, Row, TapCard, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
-import { DATA, RADIUS, RING, SPACE } from "@/constants/theme";
-import { useLayout, useTheme } from "@/hooks/use-theme";
+import { RADIUS, SPACE } from "@/constants/theme";
+import { useLayout } from "@/hooks/use-theme";
+import { useTween } from "@/hooks/use-tween";
 import { dayRings, exerciseMinutes } from "@/lib/analytics";
 import { formatNumber, lastNDays, todayKey } from "@/lib/date";
 import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { dayTotals, useStore } from "@/lib/store";
 import { useWeightUnit } from "@/lib/units";
 import { MiniBars } from "./MiniBars";
-import { SleepArt } from "./SleepArt";
+import { ActivityArt, ART_BG, ExerciseArt, FoodArt, SleepArt, StepsArt, WaterArt, WeightArt, WorkoutsArt } from "./TileArt";
+
+type LogProps = { onLog?: (k: QuickKind) => void };
 
 const useWeek = () => useMemo(() => lastNDays(7), []);
 
@@ -58,15 +64,22 @@ function Tile({
 /** The big number with its unit, and a line under it. */
 function Big({
   value,
+  n,
+  format = (x) => formatNumber(x),
   unit,
   sub,
   onArt,
 }: {
-  value: string;
+  value?: string;
+  /** A number to show (glides to a new value when it changes) instead of fixed text. */
+  n?: number;
+  format?: (n: number) => string;
   unit?: string;
   sub?: string;
   onArt?: boolean;
 }) {
+  const shown = useTween(n ?? 0);
+  if (n !== undefined) value = format(shown);
   return (
     <View style={{ flexShrink: 1 }}>
       <Row gap={4} align="baseline">
@@ -97,6 +110,51 @@ function Big({
   );
 }
 
+/**
+ * A tile drawn on a dusk scene (Steps, Food, Sleep, Water): the title, then
+ * either the day's numbers or, with nothing logged yet, a call to action, all
+ * in white on the picture. The text keeps to the left so it never runs into
+ * the picture on narrow phones.
+ */
+function SceneTile({ title, label, onPress, art, bg, overlay, full, children }: { title: string; label: string; onPress: () => void; art: ReactNode; bg: string; overlay?: ReactNode; /** Use the whole width (tiles with their own chart on the right). */ full?: boolean; children: ReactNode }) {
+  return (
+    <Tile title={title} onArt label={label} onPress={onPress} style={{ minHeight: 170, borderWidth: 0, backgroundColor: bg }} overlay={overlay}>
+      {art}
+      <View style={{ flex: 1, justifyContent: "flex-end", maxWidth: full ? undefined : "66%", paddingBottom: overlay ? 48 : 0 }}>{children}</View>
+    </Tile>
+  );
+}
+
+/** The call to action on an empty scene tile ("Log steps"). */
+function Cta({ text, hint }: { text: string; hint: string }) {
+  return (
+    <View>
+      <Txt variant="display" color="#ffffff">
+        {text}
+      </Txt>
+      <Txt variant="caption" color="rgba(255,255,255,0.85)">
+        {hint}
+      </Txt>
+    </View>
+  );
+}
+
+/** A slim white progress line for a scene tile; glides when the value changes. */
+function SceneProgress({ value, label }: { value: number; label: string }) {
+  const p = useTween(Math.max(0, Math.min(1, value)));
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(p * 100) }}
+      style={styles.sceneTrack}
+    >
+      <View style={[styles.sceneFill, { width: `${p * 100}%` }]} />
+    </View>
+  );
+}
+
 function Split({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
     <Row justify="space-between" align="flex-end" gap={SPACE.md}>
@@ -122,10 +180,13 @@ export function ActivityTile() {
   };
   const size = isWide ? 150 : Math.min(140, Math.round(width * 0.34));
   return (
-    <Tile
+    <SceneTile
       title="Daily activity"
       label="Daily activity. Open Progress"
       onPress={() => router.navigate("/trends")}
+      art={<ActivityArt />}
+      bg={ART_BG.activity}
+      full
     >
       <Row justify="space-between" gap={SPACE.md}>
         <View style={{ gap: 12, flexShrink: 1 }}>
@@ -135,10 +196,10 @@ export function ActivityTile() {
                 <Ionicons name={icons[r.key]} size={15} color="#16122e" />
               </View>
               <View>
-                <Txt variant="metricSm" num>
+                <Txt variant="metricSm" num color="#ffffff">
                   {formatNumber(r.value)}
                 </Txt>
-                <Txt variant="footnote" tone="muted" num>
+                <Txt variant="footnote" num color="rgba(255,255,255,0.8)">
                   of {formatNumber(r.goal)} {r.unit}
                 </Txt>
               </View>
@@ -147,39 +208,31 @@ export function ActivityTile() {
         </View>
         <Rings rings={rings} size={size} label="Today’s rings" animate />
       </Row>
-    </Tile>
+    </SceneTile>
   );
 }
 
-export function StepsTile() {
-  const keys = useWeek();
+export function StepsTile({ onLog }: LogProps) {
   const days = useStore((s) => s.days);
   const goal = useStore((s) => s.targets.steps);
   const now = days[todayKey()]?.steps ?? 0;
   return (
-    <Tile
+    <SceneTile
       title="Steps"
-      label={`Steps: ${formatNumber(now)} of ${formatNumber(goal)}. Open history`}
-      onPress={() => router.navigate("/metric/steps" as Href)}
+      label={now ? `Steps: ${formatNumber(now)} of ${formatNumber(goal)}. Open history` : "Steps: not logged today. Log steps"}
+      onPress={() => (!now && onLog ? onLog("steps") : router.navigate("/metric/steps" as Href))}
+      art={<StepsArt />}
+      bg={ART_BG.steps}
     >
-      <Split
-        left={
-          <Big
-            value={formatNumber(now)}
-            sub={`of ${formatNumber(goal)} steps`}
-          />
-        }
-        right={
-          <MiniBars
-            keys={keys}
-            values={keys.map((k) => days[k]?.steps ?? null)}
-            color={`${RING.move}55`}
-            goal={goal}
-            goalColor={RING.move}
-          />
-        }
-      />
-    </Tile>
+      {now ? (
+        <View style={{ gap: SPACE.sm }}>
+          <Big onArt n={now} sub={`of ${formatNumber(goal)} steps`} />
+          <SceneProgress value={now / goal} label={`${Math.round((now / goal) * 100)}% of your step goal`} />
+        </View>
+      ) : (
+        <Cta text="Log steps" hint={`Goal ${formatNumber(goal)} today`} />
+      )}
+    </SceneTile>
   );
 }
 
@@ -187,168 +240,122 @@ export function ExerciseTile() {
   const keys = useWeek();
   const days = useStore((s) => s.days);
   const workouts = useStore((s) => s.workouts);
-  const goal = useStore(
-    (s) => s.targets.activeMinutes ?? DEFAULT_ACTIVE_MINUTES,
-  );
+  const goal = useStore((s) => s.targets.activeMinutes ?? DEFAULT_ACTIVE_MINUTES);
   const mins = keys.map((k) => exerciseMinutes(k, workouts, days) || null);
   const week = keys.filter((k) => workouts.some((w) => w.date === k)).length;
   const total = mins.reduce<number>((a, v) => a + (v ?? 0), 0);
   return (
-    <Tile
+    <SceneTile
       title="Exercise this week"
       label={`Exercise: ${total} minutes this week. Open history`}
       onPress={() => router.navigate("/metric/exercise" as Href)}
+      art={<ExerciseArt />}
+      bg={ART_BG.exercise}
+      full
     >
       <Split
-        left={
-          <Big
-            value={formatNumber(total)}
-            unit="min"
-            sub={`${week} ${week === 1 ? "workout" : "workouts"}, goal ${goal} min a day`}
-          />
-        }
-        right={
-          <MiniBars
-            keys={keys}
-            values={mins}
-            color={`${RING.exercise}55`}
-            goal={goal}
-            goalColor={RING.exercise}
-          />
-        }
+        left={<Big onArt n={total} unit="min" sub={`${week} ${week === 1 ? "workout" : "workouts"}, goal ${goal} min a day`} />}
+        right={<MiniBars onArt keys={keys} values={mins} color="rgba(255,255,255,0.5)" goal={goal} goalColor="#ffffff" />}
       />
-    </Tile>
+    </SceneTile>
   );
 }
 
 export function FoodTile() {
-  const keys = useWeek();
   const meals = useStore((s) => s.meals);
   const goal = useStore((s) => s.targets.kcal);
   const today = todayKey();
-  const t = useMemo(
-    () => dayTotals(meals.filter((m) => m.date === today)),
-    [meals, today],
-  );
-  const perDay = useMemo(
-    () =>
-      keys.map(
-        (k) => dayTotals(meals.filter((m) => m.date === k)).kcal || null,
-      ),
-    [keys, meals],
-  );
+  const t = useMemo(() => dayTotals(meals.filter((m) => m.date === today)), [meals, today]);
   const left = goal - t.kcal;
   return (
-    <Tile
+    <SceneTile
       title="Food"
-      label={`Food: ${formatNumber(t.kcal)} of ${formatNumber(goal)} kcal. Open Eat`}
+      label={t.kcal ? `Food: ${formatNumber(t.kcal)} of ${formatNumber(goal)} kcal. Open Eat` : "Food: nothing logged today. Open Eat"}
       onPress={() => router.navigate("/food")}
+      art={<FoodArt />}
+      bg={ART_BG.food}
     >
-      <Split
-        left={
-          <Big
-            value={formatNumber(t.kcal)}
-            sub={left >= 0 ? `kcal eaten, ${formatNumber(left)} left` : `kcal eaten, ${formatNumber(-left)} over`}
-          />
-        }
-        right={<MiniBars keys={keys} values={perDay} color={DATA.calories} />}
-      />
-      <Txt variant="caption" tone="muted" num style={{ marginTop: SPACE.sm }}>
-        {formatNumber(t.protein)} g protein, {formatNumber(t.carbs)} g carbs,{" "}
-        {formatNumber(t.fat)} g fat
-      </Txt>
-    </Tile>
+      {t.kcal ? (
+        <View style={{ gap: SPACE.sm }}>
+          <Big onArt n={t.kcal} unit="kcal" sub={left >= 0 ? `${formatNumber(left)} left today` : `${formatNumber(-left)} over today`} />
+          <SceneProgress value={t.kcal / goal} label={`${Math.round((t.kcal / goal) * 100)}% of your calories`} />
+          <Txt variant="footnote" color="rgba(255,255,255,0.85)" num>
+            {formatNumber(t.protein)} g protein, {formatNumber(t.carbs)} g carbs, {formatNumber(t.fat)} g fat
+          </Txt>
+        </View>
+      ) : (
+        <Cta text="Log a meal" hint={`${formatNumber(goal)} kcal to go today`} />
+      )}
+    </SceneTile>
   );
 }
 
-export function WaterTile() {
-  const { c } = useTheme();
-  const keys = useWeek();
+export function WaterTile({ onLog }: LogProps) {
   const days = useStore((s) => s.days);
   const goal = useStore((s) => s.targets.waterMl);
-  const addWater = useStore((s) => s.addWater);
   const now = days[todayKey()]?.waterMl ?? 0;
   return (
-    <Tile
+    <SceneTile
       title="Water"
-      label={`Water: ${formatNumber(now / 1000, 2)} of ${formatNumber(goal / 1000, 2)} litres. Open history`}
-      onPress={() => router.navigate("/metric/water" as Href)}
-      overlay={
-        <Pressable
-          onPress={() => addWater(250)}
-          accessibilityRole="button"
-          accessibilityLabel="Add 250 ml of water"
-          hitSlop={6}
-          style={({ pressed }) => [
-            styles.addChip,
-            { borderColor: c.hairline, backgroundColor: c.chip },
-            pressed && { transform: [{ scale: 0.94 }] },
-          ]}
-        >
-          <Ionicons name="add" size={18} color={c.ink} />
-          <Txt variant="captionStrong">250 ml</Txt>
-        </Pressable>
-      }
+      label={now ? `Water: ${formatNumber(now / 1000, 2)} of ${formatNumber(goal / 1000, 2)} litres. Open history` : "Water: nothing logged today. Log water"}
+      onPress={() => (!now && onLog ? onLog("water") : router.navigate("/metric/water" as Href))}
+      art={<WaterArt />}
+      bg={ART_BG.water}
+      overlay={<AddWater />}
     >
-      <Split
-        left={
-          <View style={{ paddingBottom: 48 }}>
-            <Big
-              value={formatNumber(now / 1000, 2)}
-              unit="L"
-              sub={`of ${formatNumber(goal / 1000, 2)} L`}
-            />
-          </View>
-        }
-        right={
-          <MiniBars
-            keys={keys}
-            values={keys.map((k) => days[k]?.waterMl ?? null)}
-            color={`${DATA.water}66`}
-            goal={goal}
-            goalColor={DATA.water}
-          />
-        }
-      />
-    </Tile>
+      {now ? (
+        <View style={{ gap: SPACE.sm }}>
+          <Big onArt n={now / 1000} format={(x) => formatNumber(x, 2)} unit="L" sub={`of ${formatNumber(goal / 1000, 2)} L`} />
+          <SceneProgress value={now / goal} label={`${Math.round((now / goal) * 100)}% of your water goal`} />
+        </View>
+      ) : (
+        <Cta text="Add water" hint={`Goal ${formatNumber(goal / 1000, 2)} L today`} />
+      )}
+    </SceneTile>
   );
 }
 
-export function SleepTile() {
+/** "+ 250 ml", a button of its own on the Water tile. */
+function AddWater() {
+  const addWater = useStore((s) => s.addWater);
+  return (
+    <Pressable
+      onPress={() => addWater(250)}
+      accessibilityRole="button"
+      accessibilityLabel="Add 250 ml of water"
+      hitSlop={6}
+      style={({ pressed }) => [styles.addChip, pressed && { transform: [{ scale: 0.94 }] }]}
+    >
+      <Ionicons name="add" size={18} color="#ffffff" />
+      <Txt variant="captionStrong" color="#ffffff">
+        250 ml
+      </Txt>
+    </Pressable>
+  );
+}
+
+export function SleepTile({ onLog }: LogProps) {
   const hours = useStore((s) => s.days[todayKey()]?.sleepHours);
   const bed = useStore((s) => s.days[todayKey()]?.bedTime);
   const wake = useStore((s) => s.days[todayKey()]?.wakeTime);
   const goal = useStore((s) => s.targets.sleepHours);
   return (
-    <Tile
+    <SceneTile
       title="Sleep"
-      onArt
-      label={
-        hours
-          ? `Sleep: ${hours} hours last night. Open history`
-          : "Sleep: not logged. Open history"
-      }
-      onPress={() => router.navigate("/metric/sleep" as Href)}
-      style={{ minHeight: 160, borderWidth: 0, backgroundColor: "#2b2a7a" }}
+      label={hours ? `Sleep: ${hours} hours last night. Open history` : "Sleep: not logged. Log sleep"}
+      onPress={() => (!hours && onLog ? onLog("sleep") : router.navigate("/metric/sleep" as Href))}
+      art={<SleepArt />}
+      bg={ART_BG.sleep}
     >
-      <SleepArt />
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
-        {hours ? (
-          <Big
-            onArt
-            value={formatNumber(hours, 1)}
-            unit="h"
-            sub={bed && wake ? `${bed} to ${wake}, goal ${goal} h` : `last night, goal ${goal} h`}
-          />
-        ) : (
-          <Big
-            onArt
-            value="Log sleep"
-            sub="How long did you sleep last night?"
-          />
-        )}
-      </View>
-    </Tile>
+      {hours ? (
+        <View style={{ gap: SPACE.sm }}>
+          <Big onArt n={hours} format={(x) => formatNumber(x, 1)} unit="h" sub={bed && wake ? `${bed} to ${wake}, goal ${goal} h` : `last night, goal ${goal} h`} />
+          <SceneProgress value={hours / goal} label={`${Math.round((hours / goal) * 100)}% of your sleep goal`} />
+        </View>
+      ) : (
+        <Cta text="Log sleep" hint="How long did you sleep last night?" />
+      )}
+    </SceneTile>
   );
 }
 
@@ -359,38 +366,25 @@ export function WeightTile() {
   const latest = weights[weights.length - 1]?.kg;
   const start = weights[0]?.kg ?? latest;
   const total = goal - (start ?? goal);
-  const progress =
-    !latest || Math.abs(total) < 0.1
-      ? 0
-      : Math.max(0, Math.min(1, (latest - start!) / total));
+  const progress = !latest || Math.abs(total) < 0.1 ? 0 : Math.max(0, Math.min(1, (latest - start!) / total));
   return (
-    <Tile
+    <SceneTile
       title="Weight"
-      label={
-        latest
-          ? `Weight: ${w.fmt(latest)}. Open history`
-          : "Weight: no weigh-ins. Open history"
-      }
+      label={latest ? `Weight: ${w.fmt(latest)}. Open history` : "Weight: no weigh-ins. Open history"}
       onPress={() => router.navigate("/metric/weight" as Href)}
+      art={<WeightArt />}
+      bg={ART_BG.weight}
     >
-      <Split
-        left={
-          <Big
-            value={latest ? formatNumber(w.show(latest), 1) : "–"}
-            unit={w.unit}
-            sub={`Goal ${w.fmt(goal)}`}
-          />
-        }
-        right={
-          <View style={{ width: "45%", gap: 6, paddingBottom: 4 }}>
-            <Meter value={progress} max={1} color={DATA.weight} height={10} />
-            <Txt variant="footnote" tone="muted" num>
-              {Math.round(progress * 100)}% of the way
-            </Txt>
-          </View>
-        }
-      />
-    </Tile>
+      <View style={{ gap: SPACE.sm }}>
+        <Big
+          onArt
+          value={latest ? formatNumber(w.show(latest), 1) : "–"}
+          unit={w.unit}
+          sub={`Goal ${w.fmt(goal)}, ${Math.round(progress * 100)}% of the way`}
+        />
+        <SceneProgress value={progress} label={`${Math.round(progress * 100)}% of the way to your goal weight`} />
+      </View>
+    </SceneTile>
   );
 }
 
@@ -403,32 +397,32 @@ export function WorkoutsTile() {
   const h = Math.floor(sec / 3600);
   const m = Math.round((sec % 3600) / 60);
   return (
-    <Tile
+    <SceneTile
       title="Workouts this week"
       label={`${week.length} workouts this week. Open Train`}
       onPress={() => router.navigate("/train")}
+      art={<WorkoutsArt />}
+      bg={ART_BG.workouts}
+      full
     >
       <Split
         left={
           <Big
+            onArt
             value={`${h}:${String(m).padStart(2, "0")}`}
             sub={`${week.length} ${week.length === 1 ? "session" : "sessions"}, ${formatNumber(kg)} kg lifted`}
           />
         }
         right={
           <MiniBars
+            onArt
             keys={keys}
-            values={keys.map(
-              (k) =>
-                week
-                  .filter((w) => w.date === k)
-                  .reduce((a, w) => a + w.durationSec / 60, 0) || null,
-            )}
-            color={DATA.training}
+            values={keys.map((k) => week.filter((w) => w.date === k).reduce((a, w) => a + w.durationSec / 60, 0) || null)}
+            color="rgba(255,255,255,0.85)"
           />
         }
       />
-    </Tile>
+    </SceneTile>
   );
 }
 
@@ -451,5 +445,9 @@ const styles = StyleSheet.create({
     minHeight: 36,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+    backgroundColor: "rgba(255,255,255,0.14)",
   },
+  sceneTrack: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.22)", overflow: "hidden", maxWidth: 220 },
+  sceneFill: { height: 6, borderRadius: 3, backgroundColor: "#ffffff" },
 });
