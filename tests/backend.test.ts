@@ -126,6 +126,33 @@ describe("prompts", () => {
   });
 });
 
+describe("training plan", () => {
+  it("checks the request", () => {
+    expect(schemas.coachPlan.safeParse({ days: 4, equipment: "gym", goal: "lean", context }).success).toBe(true);
+    expect(schemas.coachPlan.safeParse({ days: 9, equipment: "gym", context }).success).toBe(false);
+    expect(schemas.coachPlan.safeParse({ days: 3, equipment: "rocket", context }).success).toBe(false);
+  });
+  it("puts the request inside its own block", () => {
+    const p: string = prompts.coachPlanPrompt({ days: 3, equipment: "none", request: "bad knee, no jumping", context });
+    expect(p).toContain("Exactly 3 training days");
+    expect(p).toContain("<request>bad knee, no jumping</request>");
+    expect(p).toContain("no equipment");
+  });
+  it("cleans and completes the model's week", () => {
+    const days = prompts.cleanPlanReply({
+      days: [
+        { weekday: 0, title: "Legs", exercises: [{ name: " Squat ", sets: 40, reps: 10 }, { name: "" }] },
+        { weekday: 0, title: "Duplicate", exercises: [{ name: "x", sets: 3, reps: "5" }] },
+        { weekday: 9, title: "Bad day", exercises: [{ name: "x", sets: 3, reps: "5" }] },
+        { weekday: 2, rest: true },
+      ],
+    });
+    expect(days).toHaveLength(7);
+    expect(days[0]).toEqual({ weekday: 0, title: "Legs", exercises: [{ name: "Squat", sets: 8, reps: "10" }] });
+    expect(days.filter((d: { rest?: boolean }) => d.rest)).toHaveLength(6);
+  });
+});
+
 describe("AI limits", () => {
   beforeEach(() => limits.resetAiUsage());
 

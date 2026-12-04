@@ -204,6 +204,26 @@ test("the period summary shares as a picture", async ({ page }) => {
   await expect(page.getByText("Saved")).toBeVisible();
 });
 
+test("the week plan ticks exercises off", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/train");
+  await expect(page.getByText("This week")).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d/ })).toHaveCount(7);
+  // Monday is a training day in the demo plan and never in the future.
+  await page.getByRole("tab", { name: /^Monday/ }).click();
+  // Exercises from a saved workout are locked; tick one that isn't.
+  const first = page.getByRole("checkbox", { disabled: false }).first();
+  const was = await first.getAttribute("aria-checked");
+  await first.click();
+  await expect(first).toHaveAttribute("aria-checked", was === "true" ? "false" : "true");
+  // Change a day to rest just for that date.
+  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("tab", { name: "Just this day", exact: true }).click();
+  await page.getByRole("tab", { name: "Rest", exact: true }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Rest day")).toBeVisible();
+});
+
 test("every tab opens", async ({ page }) => {
   await startDemo(page);
   for (const [path, title] of [

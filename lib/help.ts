@@ -77,6 +77,18 @@ export const HELP: HelpTopic[] = [
     ],
   },
   {
+    key: "plan",
+    title: "Planning your training week",
+    icon: "calendar",
+    summary: "Plan days ahead and tick them off",
+    points: [
+      "Train → Plan your week. Suggest a week builds one from your days, equipment and body goal. Ask the coach writes one with AI and can take requests like \"bad knee\". Build my own lets you write each day.",
+      "Each weekday repeats every week. Change on a day can apply to every week or just that date.",
+      "Tick exercises as you do them, or tap Start this workout: finishing it ticks them for you.",
+      "The dots show each day: green done, red missed, a ring for rest. The header counts planned days done so far.",
+    ],
+  },
+  {
     key: "goal",
     title: "Body goal and targets",
     icon: "body",

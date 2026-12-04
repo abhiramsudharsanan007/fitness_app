@@ -37,6 +37,8 @@
 
 - Help and chat logging (2026-12-04): Help screen `/help` (`app/help.tsx`, topics in `lib/help.ts`, `?topic=` opens one; "Help and how it works" in the account menu; `HelpLink` component for "How this works" links). Keep `lib/help.ts` in step with features. Coach chat logs by message: `lib/chat-intent.ts` (tested) reads water/weight/steps/sleep on the device and sends meals ("had 2 idli for breakfast") to `/api/food/parse`; the reply carries a `ChatAction` card (`components/coach/LogCard.tsx`) that saves only on tap, with Undo. Questions always go to the coach.
 
+- Workout planner (2026-12-04): Train → "Plan your week" (`components/train/Planner.tsx`, sheets in `PlanSheets.tsx`). `lib/plan.ts` (tested): a repeating week (Monday = 0) plus one-off dates that win, hand ticks in `done`, finished workouts tick exercises by name (those boxes are locked), day status/adherence, `suggestWeek` (local, by days/equipment/goal/experience), `cleanPlan`. Saved as `profiles.plan` JSONB (migration `20261204200000_profile_plan.sql`), synced like routines. "Ask the coach" calls `POST /api/coach/plan` (AI limit `plan`, the server cleans and completes the 7 days). "Start this workout" fills a workout with the unticked exercises (`startPlanned`). Help topic `plan`. Next: meal planner on Eat, "Today's plan" on Today.
+
 ## Hosting plan (decided)
 - **Server:** Oracle Cloud Always Free, Ubuntu VM.
   - Prefer an Arm Ampere A1 VM; fall back to the AMD micro VM if Arm capacity is unavailable.

@@ -3,6 +3,7 @@
 // here, so it is easy to test (tests/sync.test.ts).
 import type { Targets } from "./health";
 import { cleanExtra, cleanHealth, HealthProfile } from "./health-hub";
+import { cleanPlan, TrainingPlan } from "./plan";
 import type { FoodPrefs } from "./meals";
 import type { DayLog, DaySources, FoodEntry, Profile, Routine, Settings, WeeklyReview, WeightEntry, Workout } from "./store";
 
@@ -25,6 +26,7 @@ export interface Synced {
   settings: Settings;
   weeklyReview: WeeklyReview | null;
   health: HealthProfile;
+  plan: TrainingPlan;
   meals: FoodEntry[];
   days: Record<string, DayLog>;
   daySources: Record<string, DaySources>;
@@ -33,7 +35,7 @@ export interface Synced {
 }
 
 export const SYNCED_KEYS: (keyof Synced)[] = [
-  "profile", "onboarded", "targets", "foodPrefs", "favorites", "routines", "settings", "weeklyReview", "health", "meals", "days", "daySources", "weights", "workouts",
+  "profile", "onboarded", "targets", "foodPrefs", "favorites", "routines", "settings", "weeklyReview", "health", "plan", "meals", "days", "daySources", "weights", "workouts",
 ];
 
 const MEALS = ["breakfast", "lunch", "dinner", "snack"];
@@ -71,6 +73,7 @@ export function toRows(s: Synced, userId: string): Rows {
     settings: s.settings ?? {},
     weekly_review: s.weeklyReview ?? null,
     health: cleanHealth(s.health),
+    plan: cleanPlan(s.plan),
   });
 
   for (const m of s.meals) {
@@ -155,6 +158,7 @@ export function fromRows(rows: Rows): Partial<Synced> {
     out.settings = p.settings as Settings;
     out.weeklyReview = (p.weekly_review as WeeklyReview | null) ?? null;
     out.health = cleanHealth(p.health);
+    out.plan = cleanPlan(p.plan);
   }
 
   out.meals = [...rows.meals.values()]

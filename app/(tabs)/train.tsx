@@ -1,10 +1,11 @@
-// Train: start a workout, see the week, records and history. The pieces live
+// Train: plan the week, start a workout, see the week, records and history. The pieces live
 // in components/train.
 import { useState } from "react";
 import { View } from "react-native";
 
 import { ActiveWorkout } from "@/components/train/ActiveWorkout";
 import { History } from "@/components/train/History";
+import { Planner } from "@/components/train/Planner";
 import { Records } from "@/components/train/Records";
 import { Routines } from "@/components/train/Routines";
 import { SavedBanner, SavedWorkout } from "@/components/train/SavedBanner";
@@ -27,6 +28,7 @@ export default function Train() {
       <View style={{ gap: SPACE.stack }}>
         {saved && <SavedBanner saved={saved} onClose={() => setSaved(null)} />}
         {!isWide && <Button label="Start workout" icon="play" size="lg" full onPress={startWorkout} />}
+        <Planner />
         <Grid>
           <Cell>
             <View style={{ gap: SPACE.stack }}>

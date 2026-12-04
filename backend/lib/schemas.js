@@ -106,6 +106,16 @@ const coachChat = z
   })
   .refine((b) => b.message || b.image, { message: 'Ask a question or add a photo.' });
 
+// ── Weekly training plan ────────────────────────────────────
+const coachPlan = z.object({
+  days: z.number().int().min(2).max(6),
+  equipment: z.enum(['gym', 'dumbbells', 'none']),
+  goal: z.enum(['lean', 'athletic', 'muscular', 'toned', 'strong', 'healthy']).optional(),
+  experience: z.enum(['new', 'some', 'years']).optional(),
+  request: line(300).optional(),
+  context: coachContext,
+});
+
 // ── Weekly review ───────────────────────────────────────────
 const period = z.object({
   foodDays: bounded(0, 7),
@@ -143,4 +153,4 @@ const validate = (schema) => (req, res, next) => {
   next();
 };
 
-module.exports = { foodParse, coachChat, coachContext, weeklyReview, validate };
+module.exports = { foodParse, coachChat, coachContext, coachPlan, weeklyReview, validate };

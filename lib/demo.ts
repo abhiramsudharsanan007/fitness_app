@@ -5,6 +5,7 @@ import { addDays, dateKey } from "./date";
 import { computeTargets, workoutVolume } from "./health";
 import { buildSuggestion, MEAL_IDEAS } from "./meals";
 import type { HealthProfile } from "./health-hub";
+import { suggestWeek } from "./plan";
 import type { DayLog, FoodEntry, MealType, Profile, WeightEntry, Workout } from "./store";
 
 /** Same sequence every time, so the demo looks the same on every phone. */
@@ -155,5 +156,7 @@ export function demoData(today = new Date()) {
     weights,
     workouts,
     health,
+    // A suggested week, so Train shows the planner with ticks from the sample workouts.
+    plan: suggestWeek({ goal: "athletic", days: 4, equipment: "gym", experience: "some" }),
   };
 }

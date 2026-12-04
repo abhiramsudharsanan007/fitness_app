@@ -13,6 +13,7 @@ import type { Snapshot } from "./sync-rows";
 import { computeTargets, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
 import { suggestNext } from "./overload";
 import { DayExtra, EMPTY_HEALTH, HealthProfile } from "./health-hub";
+import { EMPTY_PLAN, PlanExercise, TrainingPlan } from "./plan";
 
 export interface Profile {
   name: string;
@@ -255,6 +256,11 @@ export interface State {
   /** Medicines, Medical ID and fasting (lib/health-hub.ts). Synced on the profile. */
   health: HealthProfile;
   setHealth: (patch: Partial<HealthProfile>) => void;
+  /** The workout planner (lib/plan.ts). Synced on the profile. */
+  plan: TrainingPlan;
+  setPlan: (update: (p: TrainingPlan) => TrainingPlan) => void;
+  /** Start a workout from planned exercises, keeping any history-based targets. */
+  startPlanned: (exercises: PlanExercise[]) => void;
 
   weeklyReview: WeeklyReview | null;
   setWeeklyReview: (r: WeeklyReview | null) => void;
@@ -324,6 +330,7 @@ const initialData = {
   lastImport: null as State["lastImport"],
   healthConnect: { on: false, syncedAt: null } as HealthConnectState,
   health: EMPTY_HEALTH as HealthProfile,
+  plan: EMPTY_PLAN as TrainingPlan,
   weeklyReview: null as WeeklyReview | null,
   workouts: [] as Workout[],
   activeWorkout: null as ActiveWorkout | null,
@@ -482,6 +489,20 @@ export const useStore = create<State>()(
       setLastImport: (v) => set({ lastImport: v }),
       setHealthConnect: (patch) => set((s) => ({ healthConnect: { ...s.healthConnect, ...patch } })),
       setHealth: (patch) => set((s) => ({ health: { ...s.health, ...patch } })),
+      setPlan: (update) => set((s) => ({ plan: update(s.plan) })),
+      startPlanned: (planned) =>
+        set((s) => {
+          if (s.activeWorkout) return {};
+          const exercises = planned.map((e) => {
+            const next = suggestNext(e.name, s.workouts);
+            const reps = parseInt(e.reps, 10) || 10;
+            const sets = next
+              ? next.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false }))
+              : Array.from({ length: e.sets }, () => ({ reps, weight: 0, done: false }));
+            return { id: uid(), name: e.name, sets };
+          });
+          return { activeWorkout: { startedAt: Date.now(), exercises } };
+        }),
       setWeeklyReview: (r) => set({ weeklyReview: r }),
 
       startWorkout: () =>

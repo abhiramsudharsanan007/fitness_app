@@ -30,6 +30,7 @@ const FEATURES = {
   coach: { perMinute: 6, perDay: 60, name: 'coach messages' },
   review: { perMinute: 2, perDay: 10, name: 'weekly reviews' },
   food: { perMinute: 10, perDay: 100, name: 'meal estimates' },
+  plan: { perMinute: 2, perDay: 10, name: 'training plans' },
 };
 const USER_PER_DAY = 150;
 const serverPerDay = () => Number(process.env.AI_DAILY_BUDGET) || 1500;

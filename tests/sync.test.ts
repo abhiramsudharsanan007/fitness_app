@@ -14,6 +14,7 @@ const base = (): Synced => ({
   settings: { appearance: "dark" },
   weeklyReview: null,
   health: { meds: [{ id: "d3", name: "Vitamin D3", dose: "1000 IU" }], medical: { bloodGroup: "O+" }, fasting: { start: null, goalHours: 16, history: [] } },
+  plan: { week: { 0: { title: "Legs", exercises: [{ name: "Squat", sets: 3, reps: "5" }] }, 6: { rest: true } }, dates: {}, done: { "2026-12-01": ["squat"] } },
   meals: [
     { id: "m1", date: "2026-12-01", time: "08:30", meal: "breakfast", name: "Idli", items: [], kcal: 300, protein: 10.04, carbs: 50, fat: 4, source: "search" },
     { id: "m2", date: "2026-12-01", time: "13:00", meal: "lunch", name: "Fish curry rice", items: [], kcal: 650, protein: 35, carbs: 70, fat: 18 },

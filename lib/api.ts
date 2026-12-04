@@ -66,6 +66,23 @@ export interface ChatTurn {
 export const coachChat = (req: { message: string; history: ChatTurn[]; context: CoachContext; image?: { data: string; mime: string } }) =>
   apiRequest<{ reply: string }>("/api/coach/chat", { method: "POST", body: JSON.stringify(req) }).then((r) => r.reply);
 
+export interface CoachPlanDay {
+  weekday: number;
+  rest?: boolean;
+  title: string;
+  exercises: { name: string; sets: number; reps: string }[];
+}
+
+/** A training week from the coach. The server checks and completes it (7 days). */
+export const coachPlan = (req: {
+  days: number;
+  equipment: "gym" | "dumbbells" | "none";
+  goal?: string;
+  experience?: string;
+  request?: string;
+  context: CoachContext;
+}) => apiRequest<{ days: CoachPlanDay[] }>("/api/coach/plan", { method: "POST", body: JSON.stringify(req) });
+
 interface PeriodFacts {
   foodDays: number;
   avgKcal: number;
