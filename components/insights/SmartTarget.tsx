@@ -1,12 +1,15 @@
-// "Your real maintenance": adaptive calories measured from the user's own logs.
+// "Your real maintenance": adaptive calories measured from the user's own logs,
+// whether the weight trend is on pace for the goal, and an optional weekly
+// self-update (lib/target-auto.ts).
 import { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 
 import { Button, Card, IconBadge, Meter, Txt } from "@/components/ui";
 import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { adaptiveMaintenance } from "@/lib/adaptive";
-import { formatNumber } from "@/lib/date";
+import { adaptiveMaintenance, MAX_AUTO_STEP, paceNote } from "@/lib/adaptive";
+import { formatNumber, relativeDay } from "@/lib/date";
+import { maybeUpdateTarget } from "@/lib/target-auto";
 import { useStore } from "@/lib/store";
 import { useWeightUnit } from "@/lib/units";
 
@@ -17,6 +20,10 @@ export function SmartTarget() {
   const profile = useStore((s) => s.profile);
   const targets = useStore((s) => s.targets);
   const setMeasuredTdee = useStore((s) => s.setMeasuredTdee);
+  const auto = useStore((s) => !!s.settings.autoTarget);
+  const autoOn = useStore((s) => s.settings.autoTargetOn);
+  const setSettings = useStore((s) => s.setSettings);
+  const demo = useStore((s) => s.demo);
   const u = useWeightUnit();
 
   const a = useMemo(() => adaptiveMaintenance(meals, weights, profile), [meals, weights, profile]);
@@ -76,6 +83,9 @@ export function SmartTarget() {
             Based on {a.foodDays} logged days averaging {formatNumber(a.avgIntake)} kcal and {a.weighIns} weigh-ins trending{" "}
             {a.weeklyChange <= 0 ? "down" : "up"} {u.fmt(Math.abs(a.weeklyChange), 2)} a week. Confidence: {a.confidence}.
           </Txt>
+          <Txt variant="captionStrong" num>
+            {paceNote(a.weeklyChange, a.plannedWeekly, (kg) => u.fmt(kg, 2))}
+          </Txt>
           <View style={[styles.suggest, { backgroundColor: c.raised }]}>
             <View style={{ flex: 1 }}>
               <Txt variant="captionStrong" tone="muted">
@@ -99,6 +109,28 @@ export function SmartTarget() {
               <Button label="Use this target" size="sm" onPress={() => setMeasuredTdee(a.tdee)} />
             )}
           </View>
+          <View style={styles.autoRow}>
+            <View style={{ flex: 1 }}>
+              <Txt variant="body">Update weekly by itself</Txt>
+              <Txt variant="footnote" tone="muted" num>
+                {demo
+                  ? "Available with an account."
+                  : auto && autoOn
+                    ? `Last updated ${relativeDay(autoOn).toLowerCase()}. Moves at most ${MAX_AUTO_STEP} kcal a week.`
+                    : `Re-measures once a week and moves at most ${MAX_AUTO_STEP} kcal at a time.`}
+              </Txt>
+            </View>
+            <Switch
+              value={auto}
+              disabled={demo}
+              accessibilityLabel="Update the calorie target weekly by itself"
+              trackColor={{ true: c.primary, false: c.track }}
+              onValueChange={(on) => {
+                setSettings({ autoTarget: on, autoTargetOn: undefined });
+                if (on) maybeUpdateTarget();
+              }}
+            />
+          </View>
         </View>
       )}
     </Card>
@@ -107,5 +139,6 @@ export function SmartTarget() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", gap: 12, alignItems: "flex-start", marginBottom: SPACE.md },
+  autoRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   suggest: { flexDirection: "row", alignItems: "center", gap: 12, padding: SPACE.md, borderRadius: RADIUS.lg },
 });

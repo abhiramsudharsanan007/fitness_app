@@ -25,6 +25,8 @@ export type Adaptive =
       /** kg per week from the weight trend line (negative = losing). */
       weeklyChange: number;
       suggestedKcal: number;
+      /** kg per week the goal asks for (negative = losing), 0 when maintaining. */
+      plannedWeekly: number;
       foodDays: number;
       weighIns: number;
       confidence: "low" | "medium" | "high";
@@ -81,8 +83,32 @@ export function adaptiveMaintenance(
     avgIntake: Math.round(avgIntake),
     weeklyChange: perDay * 7,
     suggestedKcal: computeTargets(profile, measured).kcal,
+    plannedWeekly: profile.goalDays > 0 && Math.abs(profile.goalWeight - profile.weight) >= 0.5 ? ((profile.goalWeight - profile.weight) / profile.goalDays) * 7 : 0,
     foodDays: foodDays.length,
     weighIns: pts.length,
     confidence,
   };
+}
+
+/** Each automatic update moves maintenance by at most this much, so one odd week can't swing the plan. */
+export const MAX_AUTO_STEP = 200;
+/** Days between automatic updates. */
+export const AUTO_EVERY_DAYS = 7;
+
+/** The next maintenance to use when updating by itself: towards the measurement, at most MAX_AUTO_STEP away. */
+export function autoStep(current: number | undefined, measured: number) {
+  if (current === undefined) return measured;
+  return current + Math.max(-MAX_AUTO_STEP, Math.min(MAX_AUTO_STEP, measured - current));
+}
+
+/** "On pace", "Ahead of plan" and friends, comparing the trend with the goal. */
+export function paceNote(weeklyChange: number, plannedWeekly: number, fmt: (kg: number) => string): string {
+  const actual = `${weeklyChange <= 0 ? "Losing" : "Gaining"} ${fmt(Math.abs(weeklyChange))} a week`;
+  if (plannedWeekly === 0) return Math.abs(weeklyChange) < 0.15 ? `${actual}: holding steady, as planned.` : `${actual}, while the plan is to maintain.`;
+  const sameWay = Math.sign(weeklyChange) === Math.sign(plannedWeekly);
+  const ratio = sameWay ? Math.abs(weeklyChange) / Math.abs(plannedWeekly) : 0;
+  const plan = `the plan is ${fmt(Math.abs(plannedWeekly))}`;
+  if (ratio >= 0.75 && ratio <= 1.35) return `${actual}; ${plan}. On pace.`;
+  if (ratio > 1.35) return `${actual}; ${plan}. Faster than planned.`;
+  return `${actual}; ${plan}. Behind plan.`;
 }

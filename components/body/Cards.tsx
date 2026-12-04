@@ -10,6 +10,7 @@ import { useLayout } from "@/hooks/use-theme";
 import { formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
 import { ACTIVITY_LEVELS, bmi, bmiCategory, bmr, tdee } from "@/lib/health";
 import { dayTotals, useStore } from "@/lib/store";
+import { weightTrend } from "@/lib/trend";
 import { useWeightUnit } from "@/lib/units";
 import { syncNow, useSync } from "@/lib/sync";
 import { ProfileSheet, TargetsSheet } from "./Sheets";
@@ -37,6 +38,9 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
   const progress = Math.abs(total) < 0.1 ? 1 : Math.max(0, Math.min(1, (latest - start) / total));
   const toGo = profile.goalWeight - latest;
   const u = useWeightUnit();
+  // The smoothed trend (lib/trend): what the scale says once daily water swings are taken out.
+  const trend = useMemo(() => weightTrend(weights), [weights]);
+  const trendNow = trend[trend.length - 1]?.trend;
 
   return (
     <Card>
@@ -51,6 +55,7 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
       />
       <Row gap={SPACE.xl} wrap style={{ marginBottom: SPACE.md }}>
         <Stat value={formatNumber(u.show(latest), 1)} unit={u.unit} label="Now" color={DATA.weight} />
+        {trend.length > 2 && trendNow !== undefined && <Stat value={formatNumber(u.show(trendNow), 1)} unit={u.unit} label="Trend" />}
         <Stat value={formatNumber(u.show(start), 1)} unit={u.unit} label="Start" />
         <Stat value={formatNumber(u.show(profile.goalWeight), 1)} unit={u.unit} label="Goal" />
       </Row>
@@ -59,7 +64,12 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
         {Math.round(progress * 100)}% of the way there
       </Txt>
       {weights.length > 1 ? (
-        <LineChart points={weights.map((w) => u.show(w.kg))} color={DATA.weight} goal={u.show(profile.goalWeight)} height={150} />
+        <>
+          <LineChart points={trend.map((t) => u.show(t.trend))} color={DATA.weight} goal={u.show(profile.goalWeight)} height={150} />
+          <Txt variant="footnote" tone="muted" style={{ marginTop: 4 }}>
+            The line is your trend weight: daily weigh-ins swing with water and salt, the trend shows the real direction.
+          </Txt>
+        </>
       ) : (
         <Txt variant="caption" tone="muted">
           Log your weight every few days and a trend line appears here.

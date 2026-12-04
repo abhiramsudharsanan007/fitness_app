@@ -11,6 +11,7 @@ import { startAuth } from "@/lib/auth";
 import { APP_FONTS } from "@/lib/fonts";
 import { setHealthBackground } from "@/lib/health-background";
 import { watchHealthConnect } from "@/lib/health-sync";
+import { maybeUpdateTarget } from "@/lib/target-auto";
 import { useStore } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
     if (!hydrated) return;
     startAuth();
     watchHealthConnect();
+    maybeUpdateTarget();
   }, [hydrated]);
   // Android app: keep reading Health Connect while closed, if the user allowed it.
   const hcBackground = useStore((s) => s.healthConnect.on && !!s.healthConnect.background);

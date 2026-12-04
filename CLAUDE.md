@@ -71,6 +71,9 @@
   - Check-in sheet (`components/health/CheckIn.tsx`, QuickKind "checkin"): sleep, mood, weight, water in one sheet, asking only for what's missing. In Quick add too.
   - Onboarding is 3 screens (activity on screen 1, kg/lb on the goal screen).
   - Trends and Body are one "Progress" tab (`app/(tabs)/trends.tsx`, `?view=body`); views in `components/progress/`. `/body` redirects there.
+- Phase B "coach and smart target" (done 2026-12-04; free features first: no paid services, local maths before AI):
+  - Lifting coach (`lib/overload.ts`, tested): double progression (8–12 reps, then add 2.5 kg, 5 kg for legs, 2 kg for dumbbells; under 8 reps = strength, repeat the reps then add weight), a 10% lighter session after 3 sessions with no progress (not twice in a row), bodyweight +1 rep. New exercises start at the target; repeated workouts and routines show "Use these". Barbell lifts get warm-ups and plates per side (20 kg bar). A set beating the best e1RM gets a trophy.
+  - Smart calorie target: trend weight (`lib/trend.ts`, 10% per day smoothing) drawn on Body's weight chart; on-pace line vs the goal; "Update weekly by itself" (`settings.autoTarget`, `lib/target-auto.ts` at startup, max 200 kcal per step, off in demo).
 
 ## Housekeeping
 - Project lives at `C:\Users\abhir\projects\FITNESS` (moved out of OneDrive on 2026-12-03; the old OneDrive copy is only a backup).

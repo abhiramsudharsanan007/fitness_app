@@ -11,6 +11,7 @@ import { todayKey } from "./date";
 import type { FoodPrefs } from "./meals";
 import type { Snapshot } from "./sync-rows";
 import { computeTargets, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
+import { suggestNext } from "./overload";
 
 export interface Profile {
   name: string;
@@ -130,6 +131,10 @@ export interface Settings {
   celebratedOn?: string;
   /** Body weight shown and entered in kilograms (default) or pounds. */
   weightUnit?: "kg" | "lb";
+  /** The smart calorie target updates itself weekly (lib/target-auto.ts). */
+  autoTarget?: boolean;
+  /** When it last did, YYYY-MM-DD. */
+  autoTargetOn?: string;
 }
 
 export interface HealthConnectState {
@@ -242,6 +247,8 @@ export interface State {
   addExercise: (name: string) => void;
   removeExercise: (exerciseId: string) => void;
   addSet: (exerciseId: string) => void;
+  /** Replace an exercise's sets (the lifting coach's "Use these"). */
+  setSets: (exerciseId: string, sets: { reps: number; weight: number }[]) => void;
   updateSet: (exerciseId: string, index: number, patch: Partial<WorkoutSet>) => void;
   removeSet: (exerciseId: string, index: number) => void;
   finishWorkout: () => Workout | null;
@@ -486,14 +493,10 @@ export const useStore = create<State>()(
       addExercise: (name) =>
         set((s) => {
           const w = s.activeWorkout ?? { startedAt: Date.now(), exercises: [] };
-          // Pre-fill with the numbers used last time for this exercise.
-          const last = [...s.workouts]
-            .reverse()
-            .flatMap((wk) => wk.exercises)
-            .find((e) => e.name === name);
-          const sets = last?.sets.length
-            ? last.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false }))
-            : [{ reps: 10, weight: 0, done: false }];
+          // Pre-fill with today's target from the lifting coach (lib/overload),
+          // which builds on the numbers used last time.
+          const next = suggestNext(name, s.workouts);
+          const sets = next ? next.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) : [{ reps: 10, weight: 0, done: false }];
           return { activeWorkout: { ...w, exercises: [...w.exercises, { id: uid(), name, sets }] } };
         }),
       removeExercise: (id) =>
@@ -502,6 +505,10 @@ export const useStore = create<State>()(
             ? { activeWorkout: { ...s.activeWorkout, exercises: s.activeWorkout.exercises.filter((e) => e.id !== id) } }
             : {},
         ),
+      setSets: (id, sets) =>
+        set((s) => ({
+          activeWorkout: mapExercise(s.activeWorkout, id, (e) => ({ ...e, sets: sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) })),
+        })),
       addSet: (id) =>
         set((s) => ({
           activeWorkout: mapExercise(s.activeWorkout, id, (e) => {

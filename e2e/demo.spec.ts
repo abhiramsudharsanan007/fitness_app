@@ -61,6 +61,16 @@ test("search shows recent foods before typing, one tap logs one", async ({ page 
   await expect(page.getByText(/ added to (breakfast|lunch|dinner|snack)\.$/)).toBeVisible();
 });
 
+test("the lifting coach sets today's target, with plates for the bar", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/train");
+  await page.getByRole("button", { name: /Bench press/ }).first().click();
+  await page.getByRole("button", { name: "Repeat this workout" }).click();
+  await expect(page.getByText(/^Today: /).first()).toBeVisible();
+  await expect(page.getByText(/^Last time: /).first()).toBeVisible();
+  await expect(page.getByText(/each side \(20 kg bar\)$/).first()).toBeVisible();
+});
+
 test("sleep from bed and wake times", async ({ page }) => {
   await startDemo(page);
   await page.goto("/metric/sleep");
