@@ -64,7 +64,7 @@ export function adaptiveMaintenance(
 
   if (foodDays.length < MIN_FOOD_DAYS || pts.length < MIN_WEIGH_INS || span < MIN_SPAN) {
     const need: string[] = [];
-    if (foodDays.length < MIN_FOOD_DAYS) need.push(`${MIN_FOOD_DAYS - foodDays.length} more fully logged ${MIN_FOOD_DAYS - foodDays.length === 1 ? "day" : "days"} of food`);
+    if (foodDays.length < MIN_FOOD_DAYS) need.push(`${MIN_FOOD_DAYS - foodDays.length} more complete ${MIN_FOOD_DAYS - foodDays.length === 1 ? "day" : "days"} of food`);
     if (pts.length < MIN_WEIGH_INS) need.push(`${MIN_WEIGH_INS - pts.length} more weigh-${MIN_WEIGH_INS - pts.length === 1 ? "in" : "ins"}`);
     else if (span < MIN_SPAN) need.push(`weigh-ins spread over at least ${MIN_SPAN} days`);
     return { ready: false, foodDays: foodDays.length, weighIns: pts.length, span, message: `Needs ${need.join(" and ")} in the last 4 weeks.` };

@@ -64,6 +64,9 @@ export const formatLength = (sec: number) => {
   return m ? `${h} h ${m} min` : `${h} h`;
 };
 
+/** " in 1 h 5 min" for a training total, or "" when it's too short to be worth showing. */
+export const trainingTime = (min: number) => (min >= 5 ? ` in ${formatLength(min * 60)}` : "");
+
 export const formatNumber = (n: number, digits = 0) =>
   n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 

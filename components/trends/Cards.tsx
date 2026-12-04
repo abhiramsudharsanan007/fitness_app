@@ -6,7 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { BarChart, Card, Divided, Dot, EmptyState, LineChart, Meter, Row, SectionTitle, Segmented, SplitBar, Txt } from "@/components/ui";
 import { DATA, SPACE, TABULAR } from "@/constants/theme";
 import { exerciseMinutes, series, topExercises, topFoods } from "@/lib/analytics";
-import { formatNumber, relativeDay } from "@/lib/date";
+import { formatNumber, relativeDay, trainingTime } from "@/lib/date";
 import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { macroSplit, MEAL_TYPES, useStore } from "@/lib/store";
 import { useWeightUnit } from "@/lib/units";
@@ -198,7 +198,7 @@ export function TrainingCard({ t }: { t: Trends }) {
         title="Training"
         detail={
           now.workouts
-            ? `${now.workouts} ${now.workouts === 1 ? "workout" : "workouts"}, ${formatNumber(now.volume)} kg lifted in ${formatNumber(now.trainingMinutes)} min`
+            ? `${now.workouts} ${now.workouts === 1 ? "workout" : "workouts"}, ${formatNumber(now.volume)} kg lifted${trainingTime(now.trainingMinutes)}`
             : "No workouts in this period"
         }
       />
@@ -210,7 +210,7 @@ export function TrainingCard({ t }: { t: Trends }) {
           </Txt>
           <Divided>
             {lifts.map((l) => (
-              <ListRow key={l.name} name={l.name} detail={`${l.sets} sets${l.best > 0 ? `, best ${formatNumber(l.best, 1)} kg` : ""}`} />
+              <ListRow key={l.name} name={l.name} detail={`${l.sets} ${l.sets === 1 ? "set" : "sets"}${l.best > 0 ? `, best ${formatNumber(l.best, 1)} kg` : ""}`} />
             ))}
           </Divided>
         </View>

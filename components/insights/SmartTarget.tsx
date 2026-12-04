@@ -47,9 +47,12 @@ export function SmartTarget() {
           <View style={{ gap: 10 }}>
             <View style={{ gap: 4 }}>
               <Txt variant="footnote" tone="muted" num>
-                Food logged: {a.foodDays} of 10 days
+                Complete food days: {a.foodDays} of 10
               </Txt>
               <Meter value={a.foodDays} max={10} color={DATA.calories} height={6} />
+              <Txt variant="footnote" tone="subtle">
+                A day counts from 800 kcal logged, so half-logged days don&apos;t pull the average down. Today counts from tomorrow.
+              </Txt>
             </View>
             <View style={{ gap: 4 }}>
               <Txt variant="footnote" tone="muted" num>

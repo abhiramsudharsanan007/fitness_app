@@ -87,6 +87,10 @@ export interface PeriodSummary {
   avgSteps: number;
   avgSleep: number;
   avgWaterMl: number;
+  /** Days with steps, sleep or water logged, so an empty period reads "not logged", not 0. */
+  stepDays: number;
+  sleepDays: number;
+  waterDays: number;
   perfectDays: number;
   weightStart?: number;
   weightEnd?: number;
@@ -138,6 +142,9 @@ export function summarize(keys: string[], logs: Logs): PeriodSummary {
     avgSteps: avg(steps),
     avgSleep: avg(sleep),
     avgWaterMl: avg(water),
+    stepDays: steps.length,
+    sleepDays: sleep.length,
+    waterDays: water.length,
     perfectDays: keys.filter((k) => ringsClosed(dayRings(k, logs)) === 3).length,
     weightStart: weights[0]?.kg,
     weightEnd: weights[weights.length - 1]?.kg,
