@@ -9,6 +9,8 @@ import { NewPasswordSheet } from "@/components/account/NewPasswordSheet";
 import { useTheme } from "@/hooks/use-theme";
 import { startAuth } from "@/lib/auth";
 import { APP_FONTS } from "@/lib/fonts";
+import { setHealthBackground } from "@/lib/health-background";
+import { watchHealthConnect } from "@/lib/health-sync";
 import { useStore } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 
@@ -41,8 +43,15 @@ export default function RootLayout() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
-    if (hydrated) startAuth();
+    if (!hydrated) return;
+    startAuth();
+    watchHealthConnect();
   }, [hydrated]);
+  // Android app: keep reading Health Connect while closed, if the user allowed it.
+  const hcBackground = useStore((s) => s.healthConnect.on && !!s.healthConnect.background);
+  useEffect(() => {
+    if (hydrated) void setHealthBackground(hcBackground);
+  }, [hydrated, hcBackground]);
 
   const ready = mounted && (fontsLoaded || !!fontError) && hydrated && (!token || synced);
   useEffect(() => {

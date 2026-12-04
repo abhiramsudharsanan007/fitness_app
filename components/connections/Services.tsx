@@ -65,13 +65,6 @@ export function Services({ server }: { server: ServerStatus | null | undefined }
         </Source>
       </Cell>
       <Cell>
-        <Source icon="logo-android" color={DATA.water} name="Health Connect" status="soon" statusLabel="Android app" what="Automatic sync with Samsung Health, Google Fit, Fitbit and more on Android">
-          <Txt variant="caption" tone="muted">
-            Arrives with the Android build of this app. Samsung Health already shares its data with Health Connect on your phone.
-          </Txt>
-        </Source>
-      </Cell>
-      <Cell>
         <Source icon="bicycle" color="#FC4C02" name="Strava" status="soon" statusLabel="Planned" what="Runs, rides and walks fill your Exercise ring automatically">
           <Txt variant="caption" tone="muted">
             Linking Strava keeps a secret key on the server, so it comes once the app runs on its own server.

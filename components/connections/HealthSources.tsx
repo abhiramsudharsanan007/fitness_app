@@ -64,7 +64,7 @@ export function SamsungHealth({ imp }: { imp: HealthImport }) {
         <Feedback imp={imp} source="Samsung Health" />
         <ImportedDays source="Samsung Health" />
         <Txt variant="footnote" tone="subtle">
-          Samsung doesn’t offer a web connection. Automatic sync comes with the Android app through Health Connect.
+          Samsung doesn’t offer a web connection. For automatic sync, use Health Connect in the Zenith Android app.
         </Txt>
       </View>
     </Source>

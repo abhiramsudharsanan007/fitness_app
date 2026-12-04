@@ -132,6 +132,20 @@ export interface Settings {
   weightUnit?: "kg" | "lb";
 }
 
+export interface HealthConnectState {
+  /** The user connected it and hasn't switched it off. */
+  on: boolean;
+  /** When the last read finished. */
+  syncedAt: number | null;
+  /** Data types allowed in Health Connect, e.g. ["Steps", "SleepSession"]. */
+  types?: string[];
+  /** Reading in the background was allowed too. */
+  background?: boolean;
+  /** What the last read brought in, or why it failed. */
+  note?: string;
+  error?: boolean;
+}
+
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 const DEFAULT_TARGETS: Targets = {
@@ -204,6 +218,12 @@ export interface State {
   ) => { days: number; weights: number; skipped: number };
   lastImport: { source: string; at: number; days: number; weights: number } | null;
   setLastImport: (v: State["lastImport"]) => void;
+  /**
+   * Health Connect on this phone (Android app only). Kept on the device, not
+   * synced: the readings it brings in sync like any other day values.
+   */
+  healthConnect: HealthConnectState;
+  setHealthConnect: (patch: Partial<HealthConnectState>) => void;
 
   weeklyReview: WeeklyReview | null;
   setWeeklyReview: (r: WeeklyReview | null) => void;
@@ -267,6 +287,7 @@ const initialData = {
   foodPrefs: null as FoodPrefs | null,
   weights: [] as WeightEntry[],
   lastImport: null as State["lastImport"],
+  healthConnect: { on: false, syncedAt: null } as HealthConnectState,
   weeklyReview: null as WeeklyReview | null,
   workouts: [] as Workout[],
   activeWorkout: null as ActiveWorkout | null,
@@ -389,12 +410,19 @@ export const useStore = create<State>()(
             let changed = false;
             for (const [field, value] of Object.entries(patch) as [DayField, number][]) {
               if (value === undefined || value === null) continue;
+              // Bed and wake times go with the sleep hours (below), not on their own.
+              if ((field as string) === "bedTime" || (field as string) === "wakeTime") continue;
               // A value from the same app is always refreshed by a newer export.
               if (overwrite || cur[field] === undefined || cur[field] === 0 || (source && src[field] === source)) {
                 merged[field] = value;
                 if (source) src[field] = source;
                 changed = true;
               } else skipped++;
+            }
+            const sleepTaken = source ? src.sleepHours === source : merged.sleepHours === patch.sleepHours;
+            if (patch.sleepHours !== undefined && sleepTaken && (patch.bedTime || patch.wakeTime)) {
+              merged.bedTime = patch.bedTime;
+              merged.wakeTime = patch.wakeTime;
             }
             if (changed) {
               days[k] = merged;
@@ -416,6 +444,7 @@ export const useStore = create<State>()(
         return { days: dayCount, weights: weightCount, skipped };
       },
       setLastImport: (v) => set({ lastImport: v }),
+      setHealthConnect: (patch) => set((s) => ({ healthConnect: { ...s.healthConnect, ...patch } })),
       setWeeklyReview: (r) => set({ weeklyReview: r }),
 
       startWorkout: () =>
