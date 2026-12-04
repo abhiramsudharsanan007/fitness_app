@@ -183,7 +183,7 @@ export function BarcodeSheet({
       {!product ? (
         <>
           {other ? (
-            <View style={[styles.other, { backgroundColor: c.canvas }]}>
+            <View style={[styles.other, { backgroundColor: c.raised }]}>
               <View
                 style={{
                   flexDirection: "row",
@@ -259,7 +259,7 @@ export function BarcodeSheet({
             {product.image ? (
               <Image
                 source={{ uri: product.image }}
-                style={[styles.thumb, { backgroundColor: c.canvas }]}
+                style={[styles.thumb, { backgroundColor: c.raised }]}
                 contentFit="contain"
               />
             ) : null}
@@ -287,7 +287,7 @@ export function BarcodeSheet({
             unit="g"
           />
           {n && (
-            <View style={[styles.stats, { backgroundColor: c.canvas }]}>
+            <View style={[styles.stats, { backgroundColor: c.raised }]}>
               <Stat
                 value={formatNumber(n.kcal)}
                 unit="kcal"

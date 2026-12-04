@@ -37,7 +37,7 @@ function NumberCell({ value, onChange, label }: { value: number; onChange: (n: n
         TYPE.bodyStrong,
         TABULAR,
         styles.numCell,
-        { color: c.ink, backgroundColor: c.canvas, borderColor: c.hairline },
+        { color: c.ink, backgroundColor: c.raised, borderColor: c.hairline },
         Platform.OS === "web" && ({ outlineColor: c.primaryFocus } as object),
       ]}
     />
@@ -74,7 +74,7 @@ export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => 
       </View>
 
       {ex.sets.map((set, i) => (
-        <View key={i} style={[styles.setRow, set.done && { backgroundColor: c.canvas }]}>
+        <View key={i} style={[styles.setRow, set.done && { backgroundColor: c.raised }]}>
           <Pressable
             onLongPress={() => removeSet(ex.id, i)}
             accessibilityRole="button"

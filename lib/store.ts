@@ -62,9 +62,15 @@ export interface DayLog {
   sleepHours?: number;
   /** Activity outside logged workouts (walks, sport, yoga), in minutes. */
   activeMinutes?: number;
+  /** How the day felt, 1 (rough) to 5 (great). */
+  mood?: number;
+  /** When they went to bed and woke up, "HH:MM" (the night before this day). */
+  bedTime?: string;
+  wakeTime?: string;
 }
 
-export type DayField = keyof DayLog;
+/** The numeric day fields (imports and charts work with these). */
+export type DayField = "steps" | "waterMl" | "sleepHours" | "activeMinutes" | "mood";
 /** Which app a day's value came from, e.g. { steps: "Samsung Health" }. Absent = typed in here. */
 export type DaySources = Partial<Record<DayField, string>>;
 
@@ -82,6 +88,14 @@ export interface Workout {
   exercises: ExerciseEntry[];
   volume: number;
 }
+
+/** A saved plan ("Push day"): exercises with the sets to aim for. */
+export interface Routine {
+  id: string;
+  name: string;
+  exercises: { name: string; sets: { reps: number; weight: number }[] }[];
+}
+export const MAX_ROUTINES = 30;
 
 export interface ActiveWorkout {
   startedAt: number;
@@ -110,6 +124,12 @@ export interface WeeklyReview {
 
 export interface Settings {
   appearance: "system" | "light" | "dark";
+  /** The first-week checklist on Today was finished or dismissed. */
+  checklistHidden?: boolean;
+  /** The day (YYYY-MM-DD) the all-rings-closed confetti last played. */
+  celebratedOn?: string;
+  /** Body weight shown and entered in kilograms (default) or pounds. */
+  weightUnit?: "kg" | "lb";
 }
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -194,6 +214,11 @@ export interface State {
   startWorkout: () => void;
   /** Start a session with the same exercises and numbers as a past workout. */
   repeatWorkout: (w: Workout) => void;
+  routines: Routine[];
+  /** Save exercises as a routine (replacing one with the same name). */
+  saveRoutine: (name: string, exercises: ExerciseEntry[]) => void;
+  removeRoutine: (id: string) => void;
+  startRoutine: (r: Routine) => void;
   addExercise: (name: string) => void;
   removeExercise: (exerciseId: string) => void;
   addSet: (exerciseId: string) => void;
@@ -238,6 +263,7 @@ const initialData = {
   daySources: {} as Record<string, DaySources>,
   meals: [] as FoodEntry[],
   favorites: [] as string[],
+  routines: [] as Routine[],
   foodPrefs: null as FoodPrefs | null,
   weights: [] as WeightEntry[],
   lastImport: null as State["lastImport"],
@@ -402,6 +428,29 @@ export const useStore = create<State>()(
                 activeWorkout: {
                   startedAt: Date.now(),
                   exercises: w.exercises.map((e) => ({ id: uid(), name: e.name, sets: e.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) })),
+                },
+              },
+        ),
+      saveRoutine: (name, exercises) =>
+        set((s) => {
+          const clean = name.trim().slice(0, 40);
+          if (!clean || !exercises.length) return {};
+          const routine: Routine = {
+            id: s.routines.find((r) => r.name.toLowerCase() === clean.toLowerCase())?.id ?? uid(),
+            name: clean,
+            exercises: exercises.slice(0, 20).map((e) => ({ name: e.name, sets: e.sets.slice(0, 12).map((x) => ({ reps: x.reps, weight: x.weight })) })),
+          };
+          return { routines: [routine, ...s.routines.filter((r) => r.id !== routine.id)].slice(0, MAX_ROUTINES) };
+        }),
+      removeRoutine: (id) => set((s) => ({ routines: s.routines.filter((r) => r.id !== id) })),
+      startRoutine: (r) =>
+        set((s) =>
+          s.activeWorkout
+            ? {}
+            : {
+                activeWorkout: {
+                  startedAt: Date.now(),
+                  exercises: r.exercises.map((e) => ({ id: uid(), name: e.name, sets: e.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) })),
                 },
               },
         ),

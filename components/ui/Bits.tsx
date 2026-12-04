@@ -50,7 +50,7 @@ export function Notice({
   const icon: IconName = tone === "success" ? "checkmark-circle" : tone === "danger" ? "alert-circle" : "information-circle";
   const color = tone === "success" ? c.success : tone === "danger" ? c.danger : c.primary;
   return (
-    <View style={[styles.notice, { backgroundColor: c.canvas }]} accessibilityLiveRegion="polite" accessibilityRole={tone === "danger" ? "alert" : undefined}>
+    <View style={[styles.notice, { backgroundColor: c.raised }]} accessibilityLiveRegion="polite" accessibilityRole={tone === "danger" ? "alert" : undefined}>
       <Ionicons name={icon} size={18} color={color} />
       <Txt variant="caption" style={{ flex: 1 }} numberOfLines={lines}>
         {children}

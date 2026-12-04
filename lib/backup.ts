@@ -4,7 +4,7 @@ import { Platform } from "react-native";
 
 import { dayTotals, useStore } from "./store";
 
-const KEYS = ["profile", "targets", "days", "daySources", "meals", "favorites", "weights", "workouts", "chat", "weeklyReview", "lastImport", "settings"] as const;
+const KEYS = ["profile", "targets", "days", "daySources", "meals", "favorites", "routines", "weights", "workouts", "chat", "weeklyReview", "lastImport", "settings"] as const;
 const APP = "fitness-hub";
 
 export interface Backup {

@@ -2,6 +2,7 @@
 // Supabase keeps the session on the device and refreshes it; this module
 // mirrors it into the app's store and starts syncing.
 import type { Session } from "@supabase/supabase-js";
+import { create } from "zustand";
 
 import { todayKey } from "./date";
 import { useStore } from "./store";
@@ -9,6 +10,43 @@ import { supabase, supabaseConfigured } from "./supabase";
 import { resetSync, startSync, syncAfterSignIn, syncNow, useSync } from "./sync";
 
 export class AuthError extends Error {}
+
+/**
+ * Email links (password reset, sign-up confirmation). `newPassword` opens the
+ * "Set a new password" sheet; `linkError` explains an expired or used link.
+ */
+export const useAuthLink = create<{ newPassword: boolean; linkError: string }>(() => ({ newPassword: false, linkError: "" }));
+
+/** Where email links bring people back to: this site, under its base path. */
+function returnUrl() {
+  if (typeof window === "undefined" || !window.location) return undefined;
+  return `${window.location.origin}${process.env.EXPO_PUBLIC_BASE_URL ?? ""}/`;
+}
+
+/**
+ * Supabase sends people back with the session in the URL fragment
+ * (#access_token=…&refresh_token=…&type=recovery). Read it once, take it out
+ * of the address bar, and sign in with it.
+ */
+async function readEmailLink() {
+  if (typeof window === "undefined" || !window.location?.hash) return;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  if (!params.has("access_token") && !params.has("error")) return;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
+  if (params.get("error")) {
+    const expired = params.get("error_code") === "otp_expired";
+    useAuthLink.setState({
+      linkError: expired ? "That link has expired or was already used. Ask for a new one below." : (params.get("error_description") ?? "That link didn’t work. Try again."),
+    });
+    return;
+  }
+  const access_token = params.get("access_token")!;
+  const refresh_token = params.get("refresh_token") ?? "";
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+  if (error) return useAuthLink.setState({ linkError: "That link didn’t work. Ask for a new one below." });
+  if (params.get("type") === "recovery") useAuthLink.setState({ newPassword: true });
+}
 
 /** Supabase's messages, in the app's words. */
 function explain(e: { message?: string; code?: string; status?: number } | null): string {
@@ -66,7 +104,7 @@ export async function signInWithEmail(email: string, password: string) {
 /** Returns "confirm" when Supabase wants the email address confirmed first. */
 export async function signUpWithEmail(email: string, password: string, name?: string): Promise<"signed-in" | "confirm"> {
   if (!supabaseConfigured) throw new AuthError("The app isn’t connected to its database yet (missing .env).");
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: name ? { name } : undefined } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: name ? { name } : undefined, emailRedirectTo: returnUrl() } });
   if (error) throw new AuthError(explain(error));
   // Supabase hides whether an address is taken: an existing one comes back with no identities.
   if (data.user && data.user.identities?.length === 0) throw new AuthError(explain({ code: "user_already_exists" }));
@@ -74,6 +112,37 @@ export async function signUpWithEmail(email: string, password: string, name?: st
   if (apply(data.session, name)) await syncAfterSignIn();
   fixPlaceholderName(data.session, name);
   return "signed-in";
+}
+
+/** Emails a password-reset link. Supabase doesn't say whether the address has an account. */
+export async function sendPasswordReset(email: string) {
+  if (!supabaseConfigured) throw new AuthError("The app isn’t connected to its database yet (missing .env).");
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: returnUrl() });
+  if (error) throw new AuthError(explain(error));
+}
+
+/** Sets a new password for the signed-in user (after a reset link). */
+export async function setNewPassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (/different from the old/i.test(error.message)) throw new AuthError("Choose a password you haven’t used here before.");
+    throw new AuthError(explain(error));
+  }
+}
+
+/**
+ * Deletes the account and everything in it (a database function removes the
+ * login; every row goes with it), then clears this device. Throws, changing
+ * nothing on this device, if the account can't be reached.
+ */
+export async function deleteAccount() {
+  if (!supabaseConfigured || !useStore.getState().userId) throw new AuthError("Sign in to delete your account.");
+  await syncNow("push").catch(() => {});
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw new AuthError(explain(error));
+  useStore.getState().resetData();
+  useStore.setState({ onboarded: false, email: null, userId: null });
+  await signOut();
 }
 
 /** Sign out on this device. The data stays here until another account signs in. */
@@ -97,6 +166,7 @@ export function startAuth() {
   if (listening || typeof window === "undefined") return;
   listening = true;
   startSync();
+  void readEmailLink();
   supabase.auth.onAuthStateChange((event, session) => {
     // Supabase asks not to await other Supabase calls inside this callback.
     setTimeout(() => {

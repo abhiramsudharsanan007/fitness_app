@@ -42,13 +42,13 @@ function Row({ p, onPress }: { p: BarcodeProduct; onPress: () => void }) {
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.row,
         { borderColor: c.hairline },
-        (pressed || hovered) && { backgroundColor: c.canvas },
+        (pressed || hovered) && { backgroundColor: c.chip },
       ]}
     >
       {p.image ? (
-        <Image source={{ uri: p.image }} style={[styles.thumb, { backgroundColor: c.canvas }]} contentFit="contain" />
+        <Image source={{ uri: p.image }} style={[styles.thumb, { backgroundColor: c.raised }]} contentFit="contain" />
       ) : (
-        <View style={[styles.thumb, { backgroundColor: c.canvas, alignItems: "center", justifyContent: "center" }]}>
+        <View style={[styles.thumb, { backgroundColor: c.raised, alignItems: "center", justifyContent: "center" }]}>
           <Ionicons name={p.source === "usda" ? "leaf-outline" : "restaurant-outline"} size={18} color={c.inkMuted} />
         </View>
       )}

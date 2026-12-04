@@ -37,6 +37,7 @@ function Suggestions({ onPick }: { onPick: (s: string) => void }) {
             key={s}
             onPress={() => onPick(s)}
             accessibilityRole="button"
+            accessibilityLabel={`Ask the coach: ${s}`}
             style={({ pressed }) => [styles.suggestion, { backgroundColor: c.surface, borderColor: c.hairline }, pressed && { transform: [{ scale: 0.98 }] }]}
           >
             <Txt tone="primary" style={{ flex: 1 }}>

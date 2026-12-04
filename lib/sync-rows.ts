@@ -3,7 +3,7 @@
 // here, so it is easy to test (tests/sync.test.ts).
 import type { Targets } from "./health";
 import type { FoodPrefs } from "./meals";
-import type { DayLog, DaySources, FoodEntry, Profile, Settings, WeeklyReview, WeightEntry, Workout } from "./store";
+import type { DayLog, DaySources, FoodEntry, Profile, Routine, Settings, WeeklyReview, WeightEntry, Workout } from "./store";
 
 export type TableName = "profiles" | "meals" | "day_logs" | "weights" | "workouts";
 export const TABLES: TableName[] = ["profiles", "meals", "day_logs", "weights", "workouts"];
@@ -20,6 +20,7 @@ export interface Synced {
   targets: Targets;
   foodPrefs: FoodPrefs | null;
   favorites: string[];
+  routines: Routine[];
   settings: Settings;
   weeklyReview: WeeklyReview | null;
   meals: FoodEntry[];
@@ -30,7 +31,7 @@ export interface Synced {
 }
 
 export const SYNCED_KEYS: (keyof Synced)[] = [
-  "profile", "onboarded", "targets", "foodPrefs", "favorites", "settings", "weeklyReview", "meals", "days", "daySources", "weights", "workouts",
+  "profile", "onboarded", "targets", "foodPrefs", "favorites", "routines", "settings", "weeklyReview", "meals", "days", "daySources", "weights", "workouts",
 ];
 
 const MEALS = ["breakfast", "lunch", "dinner", "snack"];
@@ -40,6 +41,7 @@ const clamp = (n: unknown, min: number, max: number) => Math.min(max, Math.max(m
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const opt = <T>(v: T | null | undefined) => (v === null || v === undefined ? undefined : v);
+const isTime = (t: unknown): t is string => typeof t === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const isDate = (d: unknown): d is string => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
 
 /**
@@ -63,6 +65,7 @@ export function toRows(s: Synced, userId: string): Rows {
     targets: s.targets ?? {},
     food_prefs: s.foodPrefs ?? null,
     favorites: s.favorites ?? [],
+    routines: (s.routines ?? []).slice(0, 30),
     settings: s.settings ?? {},
     weekly_review: s.weeklyReview ?? null,
   });
@@ -97,6 +100,9 @@ export function toRows(s: Synced, userId: string): Rows {
       water_ml: num(d.waterMl, 20000, Math.round),
       sleep_hours: num(d.sleepHours, 24, r2),
       active_minutes: num(d.activeMinutes, 1440, Math.round),
+      mood: d.mood ? Math.round(clamp(d.mood, 1, 5)) : null,
+      bed_time: isTime(d.bedTime) ? d.bedTime : null,
+      wake_time: isTime(d.wakeTime) ? d.wakeTime : null,
       sources: s.daySources[date] ?? {},
     });
   }
@@ -141,6 +147,7 @@ export function fromRows(rows: Rows): Partial<Synced> {
     out.targets = p.targets as Targets;
     out.foodPrefs = (p.food_prefs as FoodPrefs | null) ?? null;
     out.favorites = (p.favorites as string[]) ?? [];
+    out.routines = Array.isArray(p.routines) ? (p.routines as Routine[]) : [];
     out.settings = p.settings as Settings;
     out.weeklyReview = (p.weekly_review as WeeklyReview | null) ?? null;
   }
@@ -173,6 +180,9 @@ export function fromRows(rows: Rows): Partial<Synced> {
     if (d.water_ml !== null && d.water_ml !== undefined) log.waterMl = Number(d.water_ml);
     if (d.sleep_hours !== null && d.sleep_hours !== undefined) log.sleepHours = Number(d.sleep_hours);
     if (d.active_minutes !== null && d.active_minutes !== undefined) log.activeMinutes = Number(d.active_minutes);
+    if (d.mood !== null && d.mood !== undefined) log.mood = Number(d.mood);
+    if (isTime(d.bed_time)) log.bedTime = d.bed_time;
+    if (isTime(d.wake_time)) log.wakeTime = d.wake_time;
     out.days[date] = log;
     const src = (d.sources as DaySources) ?? {};
     if (Object.keys(src).length) out.daySources[date] = src;

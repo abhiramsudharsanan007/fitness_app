@@ -9,6 +9,7 @@ import { exerciseMinutes, series, topExercises, topFoods } from "@/lib/analytics
 import { formatNumber } from "@/lib/date";
 import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { macroSplit, MEAL_TYPES, useStore } from "@/lib/store";
+import { useWeightUnit } from "@/lib/units";
 import type { Trends } from "./useTrends";
 
 /** A name on the left, a detail on the right. */
@@ -220,6 +221,7 @@ export function TrainingCard({ t }: { t: Trends }) {
 
 export function WeightCard({ t }: { t: Trends }) {
   const goal = useStore((s) => s.profile.goalWeight);
+  const u = useWeightUnit();
   const { rangeWeights, weightDelta } = t;
   return (
     <Card>
@@ -227,12 +229,12 @@ export function WeightCard({ t }: { t: Trends }) {
         title="Weight"
         detail={
           rangeWeights.length > 1 && weightDelta !== null
-            ? `${Math.abs(weightDelta) < 0.05 ? "No change" : `${weightDelta < 0 ? "Down" : "Up"} ${formatNumber(Math.abs(weightDelta), 1)} kg`} this ${t.period}. Goal ${formatNumber(goal, 1)} kg.`
+            ? `${Math.abs(weightDelta) < 0.05 ? "No change" : `${weightDelta < 0 ? "Down" : "Up"} ${u.fmt(Math.abs(weightDelta))}`} this ${t.period}. Goal ${u.fmt(goal)}.`
             : "Log at least two weigh-ins in this period to see a trend"
         }
       />
       {rangeWeights.length > 0 ? (
-        <LineChart points={rangeWeights.map((w) => w.kg)} color={DATA.weight} height={140} />
+        <LineChart points={rangeWeights.map((w) => u.show(w.kg))} color={DATA.weight} height={140} />
       ) : (
         <EmptyState icon="scale-outline" title="No weigh-ins" body="Log your weight from Today or Body." />
       )}

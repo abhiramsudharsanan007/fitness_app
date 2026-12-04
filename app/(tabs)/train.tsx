@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { ActiveWorkout } from "@/components/train/ActiveWorkout";
 import { History } from "@/components/train/History";
 import { Records } from "@/components/train/Records";
+import { Routines } from "@/components/train/Routines";
 import { SavedBanner, SavedWorkout } from "@/components/train/SavedBanner";
 import { WeekSummary } from "@/components/train/WeekSummary";
 import { Button, Cell, Grid, Screen } from "@/components/ui";
@@ -34,7 +35,10 @@ export default function Train() {
             </View>
           </Cell>
           <Cell>
-            <History />
+            <View style={{ gap: SPACE.stack }}>
+              <Routines />
+              <History />
+            </View>
           </Cell>
         </Grid>
       </View>

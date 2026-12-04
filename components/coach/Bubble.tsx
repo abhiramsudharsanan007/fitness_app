@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { Row, Txt } from "@/components/ui";
+import { GradientFill, Row, Txt } from "@/components/ui";
 import { RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { ChatMessage } from "@/lib/store";
@@ -47,7 +47,6 @@ function CoachBubble({ children, row }: { children: ReactNode; row?: boolean }) 
 }
 
 export function Bubble({ m }: { m: ChatMessage }) {
-  const { c } = useTheme();
   const image = m.imageUri ? <Image source={{ uri: m.imageUri }} style={styles.image} contentFit="cover" /> : null;
   if (m.role !== "user") {
     return (
@@ -59,9 +58,10 @@ export function Bubble({ m }: { m: ChatMessage }) {
   }
   return (
     <View style={[styles.row, { justifyContent: "flex-end" }]}>
-      <View style={[styles.bubble, { backgroundColor: c.primary, borderBottomRightRadius: 6 }]}>
+      <View style={[styles.bubble, { borderBottomRightRadius: 6, overflow: "hidden" }]}>
+        <GradientFill />
         {image}
-        <Txt tone="onPrimary">{m.text}</Txt>
+        <Txt color="#ffffff">{m.text}</Txt>
       </View>
     </View>
   );

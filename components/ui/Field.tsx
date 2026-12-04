@@ -1,13 +1,6 @@
 import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps, forwardRef, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  TextInputProps,
-  View,
-} from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View } from "react-native";
 
 import { font, RADIUS, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -24,22 +17,7 @@ export interface FieldProps extends TextInputProps {
   large?: boolean;
 }
 
-export const Field = forwardRef<TextInput, FieldProps>(function Field(
-  {
-    label,
-    unit,
-    hint,
-    error,
-    icon,
-    pill,
-    large,
-    style,
-    onFocus,
-    onBlur,
-    ...rest
-  },
-  ref,
-) {
+export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, ...rest }, ref) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -54,11 +32,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           styles.box,
           {
             backgroundColor: c.surface,
-            borderColor: error
-              ? c.danger
-              : focused
-                ? c.primaryFocus
-                : c.hairline,
+            borderColor: error ? c.danger : focused ? c.primaryFocus : c.hairline,
             borderWidth: focused || error ? 2 : 1,
             borderRadius: pill ? RADIUS.pill : RADIUS.md,
             minHeight: large ? 64 : 48,
@@ -97,11 +71,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field(
           {...rest}
         />
         {unit ? (
-          <Txt
-            variant={large ? "lead" : "body"}
-            tone="subtle"
-            style={{ flexShrink: 0 }}
-          >
+          <Txt variant={large ? "lead" : "body"} tone="subtle" style={{ flexShrink: 0 }}>
             {unit}
           </Txt>
         ) : null}
@@ -165,11 +135,7 @@ export function Segmented<T extends string | number>({
             style={({ pressed }) => [
               styles.chip,
               {
-                backgroundColor: active
-                  ? c.thumb
-                  : track
-                    ? "transparent"
-                    : c.chip,
+                backgroundColor: active ? c.thumb : track ? "transparent" : c.chip,
                 borderWidth: 0,
                 paddingHorizontal: fill ? 6 : 16,
               },
@@ -188,19 +154,7 @@ export function Segmented<T extends string | number>({
 }
 
 /** − value + control for small whole numbers. */
-export function Stepper({
-  value,
-  onChange,
-  step = 1,
-  min = 0,
-  label,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  step?: number;
-  min?: number;
-  label: string;
-}) {
+export function Stepper({ value, onChange, step = 1, min = 0, label }: { value: number; onChange: (v: number) => void; step?: number; min?: number; label: string }) {
   const { c } = useTheme();
   const btn = (icon: "remove" | "add", delta: number) => (
     <Pressable
@@ -208,11 +162,7 @@ export function Stepper({
       accessibilityLabel={`${icon === "add" ? "Increase" : "Decrease"} ${label}`}
       onPress={() => onChange(Math.max(min, +(value + delta).toFixed(2)))}
       hitSlop={6}
-      style={({ pressed }) => [
-        styles.stepBtn,
-        { backgroundColor: c.chip },
-        pressed && { transform: [{ scale: 0.9 }] },
-      ]}
+      style={({ pressed }) => [styles.stepBtn, { backgroundColor: c.chip }, pressed && { transform: [{ scale: 0.9 }] }]}
     >
       <Ionicons name={icon} size={16} color={c.ink} />
     </Pressable>

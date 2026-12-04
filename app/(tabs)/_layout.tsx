@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AccountSheet, Avatar, CREDIT } from "@/components/account/AccountSheet";
 import { QuickAddSheet } from "@/components/health/QuickAddSheet";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
+import { Celebration } from "@/components/today/Celebration";
 import { Brand, GradientFill, TabSpace, Txt } from "@/components/ui";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
@@ -201,6 +202,8 @@ export default function TabsLayout() {
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.label }} />
       ))}
     </Tabs>
+    {/* Over every tab: rings can close from Train or Eat too. */}
+    <Celebration />
     </TabSpace.Provider>
   );
 }

@@ -175,7 +175,7 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
                       {it.protein} g protein, {it.carbs} g carbs, {it.fat} g fat
                       {m.kcal > 0 ? `. ${Math.round((it.kcal / m.kcal) * 100)}% of this meal` : ""}
                     </Txt>
-                    <View style={[styles.portion, { backgroundColor: c.canvas }]}>
+                    <View style={[styles.portion, { backgroundColor: c.raised }]}>
                       <Pressable onPress={() => stepItem(i, -1)} accessibilityRole="button" accessibilityLabel={`Less ${it.name}`} hitSlop={6} style={styles.portionBtn}>
                         <Ionicons name="remove" size={16} color={c.ink} />
                       </Pressable>

@@ -66,3 +66,16 @@ export const formatLength = (sec: number) => {
 
 export const formatNumber = (n: number, digits = 0) =>
   n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+
+const TIME = /^([01]?\d|2[0-3])[:.]?([0-5]\d)$/;
+/** "23:15" from "2315", "23.15" or "23:15"; null if it isn't a time. */
+export function parseTime(t: string): string | null {
+  const m = TIME.exec(t.trim());
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null;
+}
+/** Hours from bed to waking, across midnight, to the nearest quarter. */
+export function hoursBetween(bed: string, wake: string): number {
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  const diff = (mins(wake) - mins(bed) + 24 * 60) % (24 * 60);
+  return Math.round((diff / 60) * 4) / 4;
+}

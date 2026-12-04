@@ -40,11 +40,7 @@ export function BrandMark({ size = 36 }: { size?: number }) {
 export function Brand({ size = "md", tagline = true }: { size?: "md" | "lg"; tagline?: boolean }) {
   const lg = size === "lg";
   return (
-    <View
-      style={{ flexDirection: "row", alignItems: "center", gap: lg ? 14 : 10 }}
-      accessibilityRole="header"
-      accessibilityLabel={`${APP_NAME}. ${TAGLINE}`}
-    >
+    <View style={{ flexDirection: "row", alignItems: "center", gap: lg ? 14 : 10 }} accessibilityRole="header" accessibilityLabel={`${APP_NAME}. ${TAGLINE}`}>
       <BrandMark size={lg ? 52 : 36} />
       <View>
         <Txt variant={lg ? "title" : "tagline"} style={{ lineHeight: lg ? 32 : 24 }}>

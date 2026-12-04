@@ -30,7 +30,7 @@ export function DraftReview({
   const { c } = useTheme();
   return (
     <View style={{ gap: SPACE.md }}>
-      <View style={[styles.draft, { backgroundColor: c.canvas }]}>
+      <View style={[styles.draft, { backgroundColor: c.raised }]}>
         <Row gap={12}>
           {draft.photoUri ? <Image source={{ uri: draft.photoUri }} style={styles.photo} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}>

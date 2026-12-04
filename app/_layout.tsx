@@ -5,6 +5,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 
+import { NewPasswordSheet } from "@/components/account/NewPasswordSheet";
 import { useTheme } from "@/hooks/use-theme";
 import { startAuth } from "@/lib/auth";
 import { APP_FONTS } from "@/lib/fonts";
@@ -68,7 +69,10 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="metric/[kind]" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
+        {/* Open to everyone. Kept last: when a guard redirects, the router falls back to the first screen it may show. */}
+        <Stack.Screen name="legal" options={{ animation: "slide_from_right" }} />
       </Stack>
+      {token && <NewPasswordSheet />}
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
     </ThemeProvider>
   );

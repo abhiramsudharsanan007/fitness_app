@@ -21,7 +21,7 @@ function MealRow({ x, onPress }: { x: FoodEntry; onPress: () => void }) {
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.entry,
         { borderTopColor: c.hairline },
-        hovered && { backgroundColor: c.canvas },
+        hovered && { backgroundColor: c.chip },
         pressed && { opacity: 0.6 },
       ]}
     >

@@ -13,6 +13,7 @@ import { series } from "@/lib/analytics";
 import { relativeDay } from "@/lib/date";
 import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { compareLine, METRIC_KINDS, MetricKind, metricEntries, metricStats, metricValue, METRICS, rangeKeys, rangeLabel } from "@/lib/metrics";
+import { fromKg } from "@/lib/units";
 import { useStore } from "@/lib/store";
 
 const RANGES = [
@@ -28,7 +29,9 @@ const QUICK: Record<MetricKind, QuickKind> = { steps: "steps", exercise: "active
 export default function MetricPage() {
   const params = useLocalSearchParams<{ kind: string }>();
   const kind: MetricKind = METRIC_KINDS.includes(params.kind as MetricKind) ? (params.kind as MetricKind) : "steps";
-  const info = METRICS[kind];
+  const unit = useStore((s) => s.settings.weightUnit ?? "kg");
+  // Weight pages work in the chosen unit; everything else is unit-free.
+  const info = kind === "weight" ? { ...METRICS.weight, unit } : METRICS[kind];
   const color = DATA[info.color];
 
   const days = useStore((s) => s.days);
@@ -44,7 +47,8 @@ export default function MetricPage() {
   const [log, setLog] = useState<{ date?: string } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  const data = useMemo(() => ({ days, daySources, weights, workouts }), [days, daySources, weights, workouts]);
+  const shown = useMemo(() => (unit === "kg" ? weights : weights.map((w) => ({ ...w, kg: fromKg(w.kg, unit) }))), [weights, unit]);
+  const data = useMemo(() => ({ days, daySources, weights: shown, workouts }), [days, daySources, shown, workouts]);
   const keys = useMemo(() => rangeKeys(range), [range]);
   const stats = useMemo(() => metricStats(kind, keys, data), [kind, keys, data]);
   const before = useMemo(() => metricStats(kind, rangeKeys(range, 1), data), [kind, range, data]);
@@ -55,7 +59,7 @@ export default function MetricPage() {
     exercise: targets.activeMinutes ?? DEFAULT_ACTIVE_MINUTES,
     sleep: targets.sleepHours,
     water: targets.waterMl / 1000,
-    weight: goalWeight,
+    weight: fromKg(goalWeight, unit),
   }[kind];
   const hit = keys.filter((k) => (metricValue(kind, k, data) ?? 0) >= goal).length;
   const chart = useMemo(() => series(keys, (k) => metricValue(kind, k, data)), [keys, kind, data]);

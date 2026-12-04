@@ -14,7 +14,7 @@
 ## Brand and look (decided 2026-12-04)
 - Name **Zenith**, tagline **"Strength & Track 360"** (`constants/brand.ts`; also in `app.json`, `public/manifest.webmanifest`, `app/+html.tsx`).
 - Logo: two rising chevrons, a sun at the apex and an orbit ring (the 360), on the dusk gradient. `components/ui/Brand.tsx` draws it in the app; `node scripts/make-icons.js <folder with @resvg/resvg-js>` renders every PNG icon. Keep the two in step.
-- "Dusk" design: indigo-to-aubergine gradient page, rounded tiles, Manrope numerals, floating pill tab bar with a "+" Quick add on phones. Main buttons, the "+" and the avatar use the brand gradient (`GRADIENT`, `components/ui/GradientFill.tsx`) with white text; lavender "Iris" (`c.primary`) is for links and selected states. Segmented controls are a track with a raised thumb; settings-style lists sit on `c.raised` panels. Chart colours (`DATA`) are soft dusk tones; the activity rings use the brighter `RING` colours. After adding icons, run `node scripts/make-icon-font.js`.
+- "Dusk" design: indigo-to-aubergine gradient page, rounded tiles, Manrope as the only typeface (`font()` in `constants/theme.ts`; web loads `public/fonts/manrope-var-latin.woff2`), floating pill tab bar with a "+" Quick add on phones. Main buttons, the "+" and the avatar use the brand gradient (`GRADIENT`, `components/ui/GradientFill.tsx`) with white text; lavender "Iris" (`c.primary`) is for links and selected states. Segmented controls are a track with a raised thumb; settings-style lists sit on `c.raised` panels. Chart colours (`DATA`) are soft dusk tones; the activity rings use the brighter `RING` colours. Hero cards (Insight, the Trends summary, the user's chat bubbles) sit on the brand gradient with a soft "sun" circle in a corner. Panels inside cards use `c.raised`, never `c.canvas`. After adding icons, run `node scripts/make-icon-font.js`.
 
 ## What the app is
 - Expo / React Native app (Expo SDK 54, expo-router, TypeScript, Zustand for state). Builds for web (`web.output: "static"`) and Android/iOS.
@@ -26,7 +26,8 @@
 - Meal ideas (`lib/meals.ts`, `components/food/MealIdeas.tsx`): local, no AI. About 60 meal combinations, filtered by the user's food preferences (diet, meats, cuisines), sized to the calories and protein left today. The coach also gets the diet.
 - Barcode scanning: native BarcodeDetector where available, else ZXing (`@zxing/browser`) on web; `expo-camera` on Android/iOS.
 - Secrets live in `backend/.env` (template: `backend/.env.example`). Never print them, and never commit `.env` to Git.
-- Useful scripts: `npm run typecheck`, `npm test` (vitest unit tests in `tests/`), `npm run build:web`, `npm run lint`.
+- Useful scripts: `npm run typecheck`, `npm test` (vitest unit tests in `tests/`), `npm run build:web`, `npm run lint`, `npm run e2e` (Playwright tests in `e2e/` against the built `dist/` in demo mode, served by `scripts/serve-dist.js`; locally they drive the installed Edge). CI (`.github/workflows/ci.yml`) runs all of them on every push and PR.
+- Units: everything is stored metric. Body weight can be shown and entered in lb (`settings.weightUnit`, helpers in `lib/units.ts`); lifting weights are still kg only.
 - Public preview (decided 2026-12-03): GitHub Pages at https://abhiramsudharsanan007.github.io/fitness_app/, published with `npm run deploy:pages` (builds for the `/fitness_app` sub-path via `EXPO_PUBLIC_BASE_URL` + `app.config.js`, force-pushes `dist-pages/` to the `gh-pages` branch). Frontend only: `EXPO_PUBLIC_API_URL=none` makes AI/food search/scanning explain they need the server. Demo mode ("Explore with sample data", `lib/demo.ts`) works there with no account. The real home stays the Oracle VM.
 
 ## Hosting plan (decided)
@@ -50,9 +51,10 @@
 ## Database (decided 2026-12-03)
 - **Supabase** (Postgres + Auth) replaced MongoDB and the hand-made JWT login. Free tier: 500 MB DB, 1 GB storage; pauses when inactive.
   - Project `fitness`, ref `fxtvjdwwgvomdlynxkpf`, region ap-south-1 (Mumbai).
-  - Schema lives in `supabase/migrations/` (profiles, meals, day_logs, weights, workouts; RLS "own rows only" on all).
+  - Schema lives in `supabase/migrations/` (profiles incl. saved `routines`, meals, day_logs incl. `mood`/`bed_time`/`wake_time`, weights, workouts; RLS "own rows only" on all). Apply new migrations through the Supabase MCP and keep the file here too.
+  - Account deletion is the security-definer RPC `delete_my_account()` (only `authenticated` may run it), so the app never needs the service key.
   - App is local-first: the Zustand store saves on the device; `lib/sync.ts` uploads changed rows and merges other devices' changes (three-way merge in `lib/sync-rows.ts`). Chat and the workout in progress stay on the device.
-  - Sign-in: `lib/auth.ts` (Supabase email + password). The backend checks the Supabase access token against `/auth/v1/user` (cached 5 min); it needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`.
+  - Sign-in: `lib/auth.ts` (Supabase email + password, password reset via emailed link read by `readEmailLink()`). Every place the app runs (localhost:8081, the GitHub Pages URL, the DuckDNS domain) must be in Supabase → Authentication → URL Configuration → Redirect URLs, or email links land on the Site URL. The backend checks the Supabase access token against `/auth/v1/user` (cached 5 min); it needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `backend/.env`.
 - Optional later learning step: self-hosted Postgres in Docker on the Oracle VM.
 
 ## App rework phases

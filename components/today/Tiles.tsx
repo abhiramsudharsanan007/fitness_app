@@ -13,6 +13,7 @@ import { dayRings, exerciseMinutes } from "@/lib/analytics";
 import { formatNumber, lastNDays, todayKey } from "@/lib/date";
 import { DEFAULT_ACTIVE_MINUTES } from "@/lib/health";
 import { dayTotals, useStore } from "@/lib/store";
+import { useWeightUnit } from "@/lib/units";
 import { MiniBars } from "./MiniBars";
 import { SleepArt } from "./SleepArt";
 
@@ -315,6 +316,8 @@ export function WaterTile() {
 
 export function SleepTile() {
   const hours = useStore((s) => s.days[todayKey()]?.sleepHours);
+  const bed = useStore((s) => s.days[todayKey()]?.bedTime);
+  const wake = useStore((s) => s.days[todayKey()]?.wakeTime);
   const goal = useStore((s) => s.targets.sleepHours);
   return (
     <Tile
@@ -335,7 +338,7 @@ export function SleepTile() {
             onArt
             value={formatNumber(hours, 1)}
             unit="h"
-            sub={`last night, goal ${goal} h`}
+            sub={bed && wake ? `${bed} to ${wake}, goal ${goal} h` : `last night, goal ${goal} h`}
           />
         ) : (
           <Big
@@ -352,6 +355,7 @@ export function SleepTile() {
 export function WeightTile() {
   const weights = useStore((s) => s.weights);
   const goal = useStore((s) => s.profile.goalWeight);
+  const w = useWeightUnit();
   const latest = weights[weights.length - 1]?.kg;
   const start = weights[0]?.kg ?? latest;
   const total = goal - (start ?? goal);
@@ -364,7 +368,7 @@ export function WeightTile() {
       title="Weight"
       label={
         latest
-          ? `Weight: ${latest} kilograms. Open history`
+          ? `Weight: ${w.fmt(latest)}. Open history`
           : "Weight: no weigh-ins. Open history"
       }
       onPress={() => router.navigate("/metric/weight" as Href)}
@@ -372,9 +376,9 @@ export function WeightTile() {
       <Split
         left={
           <Big
-            value={latest ? formatNumber(latest, 1) : "–"}
-            unit="kg"
-            sub={`Goal ${formatNumber(goal, 1)} kg`}
+            value={latest ? formatNumber(w.show(latest), 1) : "–"}
+            unit={w.unit}
+            sub={`Goal ${w.fmt(goal)}`}
           />
         }
         right={

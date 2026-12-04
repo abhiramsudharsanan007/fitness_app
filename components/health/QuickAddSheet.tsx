@@ -44,7 +44,7 @@ export function QuickAddSheet({ visible, onClose, onLog }: { visible: boolean; o
             onPress={() => run(item)}
             accessibilityRole="button"
             accessibilityLabel={item.run === "water250" ? "Add a 250 ml glass of water" : `Log ${item.label.toLowerCase()}`}
-            style={({ pressed }) => [styles.item, { backgroundColor: c.canvas, borderColor: c.hairline }, pressed && { transform: [{ scale: 0.96 }] }]}
+            style={({ pressed }) => [styles.item, { backgroundColor: c.raised, borderColor: c.hairline }, pressed && { transform: [{ scale: 0.96 }] }]}
           >
             <IconBadge icon={item.icon} color={item.color} tinted size={40} />
             <View style={{ flex: 1 }}>

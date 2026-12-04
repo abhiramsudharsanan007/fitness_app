@@ -73,7 +73,7 @@ export function PhotoCamera({ onShot, onCancel }: { onShot: (photo: PreparedPhot
 
   if (status === "blocked" || status === "nocamera") {
     return (
-      <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start", padding: 14, borderRadius: RADIUS.lg, backgroundColor: c.canvas }}>
+      <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start", padding: 14, borderRadius: RADIUS.lg, backgroundColor: c.raised }}>
         <Ionicons name="videocam-off-outline" size={20} color={c.inkMuted} />
         <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
           {status === "nocamera"

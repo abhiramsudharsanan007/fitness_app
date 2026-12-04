@@ -10,6 +10,7 @@ import { useLayout } from "@/hooks/use-theme";
 import { formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
 import { ACTIVITY_LEVELS, bmi, bmiCategory, bmr, tdee } from "@/lib/health";
 import { dayTotals, useStore } from "@/lib/store";
+import { useWeightUnit } from "@/lib/units";
 import { syncNow, useSync } from "@/lib/sync";
 import { ProfileSheet, TargetsSheet } from "./Sheets";
 
@@ -35,6 +36,7 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
   const total = profile.goalWeight - start;
   const progress = Math.abs(total) < 0.1 ? 1 : Math.max(0, Math.min(1, (latest - start) / total));
   const toGo = profile.goalWeight - latest;
+  const u = useWeightUnit();
 
   return (
     <Card>
@@ -43,21 +45,21 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
         detail={
           Math.abs(toGo) < 0.1
             ? "You’re at your goal weight"
-            : `${formatNumber(Math.abs(toGo), 1)} kg to ${toGo < 0 ? "lose" : "gain"} to reach ${formatNumber(profile.goalWeight, 1)} kg`
+            : `${u.fmt(Math.abs(toGo))} to ${toGo < 0 ? "lose" : "gain"} to reach ${u.fmt(profile.goalWeight)}`
         }
         action={<Button label="Log weight" variant="secondary" size="sm" onPress={onLog} />}
       />
       <Row gap={SPACE.xl} wrap style={{ marginBottom: SPACE.md }}>
-        <Stat value={formatNumber(latest, 1)} unit="kg" label="Now" color={DATA.weight} />
-        <Stat value={formatNumber(start, 1)} unit="kg" label="Start" />
-        <Stat value={formatNumber(profile.goalWeight, 1)} unit="kg" label="Goal" />
+        <Stat value={formatNumber(u.show(latest), 1)} unit={u.unit} label="Now" color={DATA.weight} />
+        <Stat value={formatNumber(u.show(start), 1)} unit={u.unit} label="Start" />
+        <Stat value={formatNumber(u.show(profile.goalWeight), 1)} unit={u.unit} label="Goal" />
       </Row>
       <Meter value={progress} max={1} color={DATA.weight} height={8} />
       <Txt variant="caption" tone="muted" num style={{ marginTop: 6, marginBottom: SPACE.md }}>
         {Math.round(progress * 100)}% of the way there
       </Txt>
       {weights.length > 1 ? (
-        <LineChart points={weights.map((w) => w.kg)} color={DATA.weight} goal={profile.goalWeight} height={150} />
+        <LineChart points={weights.map((w) => u.show(w.kg))} color={DATA.weight} goal={u.show(profile.goalWeight)} height={150} />
       ) : (
         <Txt variant="caption" tone="muted">
           Log your weight every few days and a trend line appears here.
@@ -70,7 +72,7 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
               .reverse()
               .slice(0, 4)
               .map((w) => (
-                <ListRow key={w.date} small label={relativeDay(w.date)} value={`${formatNumber(w.kg, 1)} kg`} />
+                <ListRow key={w.date} small label={relativeDay(w.date)} value={u.fmt(w.kg)} />
               ))}
           </Divided>
         </View>
@@ -206,13 +208,14 @@ export function ProfileCard({ onAccount }: { onAccount: () => void }) {
   const demo = useStore((s) => s.demo);
   const sync = useSync();
   const [editing, setEditing] = useState(false);
+  const u = useWeightUnit();
 
   const rows: [string, string][] = [
     ["Name", p.name],
     ["Age", `${p.age} years`],
     ["Height", `${p.height} cm`],
     ["Activity", ACTIVITY_LEVELS.find((a) => a.value === p.activityLevel)?.label ?? "Active"],
-    ["Goal", `${formatNumber(p.goalWeight, 1)} kg in ${Math.round(p.goalDays / 7)} weeks`],
+    ["Goal", `${u.fmt(p.goalWeight)} in ${Math.round(p.goalDays / 7)} weeks`],
   ];
 
   return (

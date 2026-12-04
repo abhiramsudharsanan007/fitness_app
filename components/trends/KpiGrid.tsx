@@ -6,6 +6,7 @@ import { DATA, RADIUS } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { change } from "@/lib/analytics";
 import { formatNumber } from "@/lib/date";
+import { useWeightUnit } from "@/lib/units";
 import type { Trends } from "./useTrends";
 
 function Kpi({ label, value, unit, delta, color, note }: { label: string; value: string; unit?: string; delta?: number | null; color: string; note?: string }) {
@@ -41,6 +42,7 @@ function Kpi({ label, value, unit, delta, color, note }: { label: string; value:
 
 export function KpiGrid({ t }: { t: Trends }) {
   const { now, before, weightDelta, rangeWeights } = t;
+  const u = useWeightUnit();
   return (
     <View style={styles.grid}>
       <Kpi label="Avg calories" value={formatNumber(now.avgKcal)} unit="kcal" delta={change(now.avgKcal, before.avgKcal)} color={DATA.calories} />
@@ -52,8 +54,8 @@ export function KpiGrid({ t }: { t: Trends }) {
       <Kpi label="Avg water" value={formatNumber(now.avgWaterMl / 1000, 1)} unit="L" delta={change(now.avgWaterMl, before.avgWaterMl)} color={DATA.water} />
       <Kpi
         label="Weight change"
-        value={weightDelta === null ? "–" : `${weightDelta > 0 ? "+" : ""}${formatNumber(weightDelta, 1)}`}
-        unit={weightDelta === null ? undefined : "kg"}
+        value={weightDelta === null ? "–" : `${weightDelta > 0 ? "+" : ""}${formatNumber(u.show(weightDelta), 1)}`}
+        unit={weightDelta === null ? undefined : u.unit}
         color={DATA.weight}
         note={weightDelta === null ? "Log weight to see this" : rangeWeights.length < 2 ? "One weigh-in so far" : `${rangeWeights.length} weigh-ins`}
       />

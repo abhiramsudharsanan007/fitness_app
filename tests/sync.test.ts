@@ -10,6 +10,7 @@ const base = (): Synced => ({
   targets: { kcal: 2200, protein: 130, carbs: 250, fat: 70, waterMl: 2500, steps: 8000, sleepHours: 8, activeMinutes: DEFAULT_ACTIVE_MINUTES },
   foodPrefs: { diet: "nonveg", meats: ["fish"], cuisines: ["south"], hidden: [] },
   favorites: ["idli"],
+  routines: [],
   settings: { appearance: "dark" },
   weeklyReview: null,
   meals: [

@@ -8,6 +8,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { adaptiveMaintenance } from "@/lib/adaptive";
 import { formatNumber } from "@/lib/date";
 import { useStore } from "@/lib/store";
+import { useWeightUnit } from "@/lib/units";
 
 export function SmartTarget() {
   const { c } = useTheme();
@@ -16,6 +17,7 @@ export function SmartTarget() {
   const profile = useStore((s) => s.profile);
   const targets = useStore((s) => s.targets);
   const setMeasuredTdee = useStore((s) => s.setMeasuredTdee);
+  const u = useWeightUnit();
 
   const a = useMemo(() => adaptiveMaintenance(meals, weights, profile), [meals, weights, profile]);
   const active = targets.measuredTdee !== undefined;
@@ -72,9 +74,9 @@ export function SmartTarget() {
           </View>
           <Txt variant="caption" tone="muted" num>
             Based on {a.foodDays} logged days averaging {formatNumber(a.avgIntake)} kcal and {a.weighIns} weigh-ins trending{" "}
-            {a.weeklyChange <= 0 ? "down" : "up"} {formatNumber(Math.abs(a.weeklyChange), 2)} kg a week. Confidence: {a.confidence}.
+            {a.weeklyChange <= 0 ? "down" : "up"} {u.fmt(Math.abs(a.weeklyChange), 2)} a week. Confidence: {a.confidence}.
           </Txt>
-          <View style={[styles.suggest, { backgroundColor: c.canvas }]}>
+          <View style={[styles.suggest, { backgroundColor: c.raised }]}>
             <View style={{ flex: 1 }}>
               <Txt variant="captionStrong" tone="muted">
                 {active ? "Your target now uses this" : "Suggested daily target for your goal"}

@@ -1,5 +1,6 @@
 // Coach: ask the AI coach, or browse the exercise library. The chat lives in
 // components/coach.
+import Head from "expo-router/head";
 import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,6 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chat, chatColumn } from "@/components/coach/Chat";
 import { ExerciseList } from "@/components/train/ExerciseList";
 import { Button, Row, Screen, Segmented, Txt } from "@/components/ui";
+import { Backdrop } from "@/components/ui/Backdrop";
+import { APP_NAME } from "@/constants/brand";
 import { SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
@@ -44,6 +47,10 @@ export default function Coach() {
   // The chat manages its own scroll + composer, so it sits outside <Screen>'s scroll view.
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Backdrop />
+      <Head>
+        <title>{`Coach – ${APP_NAME}`}</title>
+      </Head>
       <View style={{ paddingTop: insets.top + (isWide ? SPACE.xxl : SPACE.lg), paddingHorizontal: gutter }}>
         <View style={[chatColumn, { gap: SPACE.md, marginBottom: SPACE.md }]}>
           <Row gap={12} align="flex-end">

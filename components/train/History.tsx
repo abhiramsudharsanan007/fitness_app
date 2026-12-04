@@ -8,6 +8,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { formatLength, formatNumber, relativeDay } from "@/lib/date";
 import { completedSets } from "@/lib/health";
 import { useStore, Workout } from "@/lib/store";
+import { SaveRoutineSheet } from "./Routines";
 
 function HistoryItem({ w }: { w: Workout }) {
   const { c } = useTheme();
@@ -15,6 +16,7 @@ function HistoryItem({ w }: { w: Workout }) {
   const [sure, setSure] = useState(false);
   const removeWorkout = useStore((s) => s.removeWorkout);
   const repeatWorkout = useStore((s) => s.repeatWorkout);
+  const [saving, setSaving] = useState(false);
   return (
     <View>
       <Pressable
@@ -53,11 +55,13 @@ function HistoryItem({ w }: { w: Workout }) {
             </Row>
           ))}
           <Row gap={6} wrap>
-            <Button label="Repeat this workout" icon="repeat" variant="pearl" size="sm" onPress={() => repeatWorkout(w)} />
+            <Button label="Repeat this workout" icon="repeat" variant="secondary" size="sm" onPress={() => repeatWorkout(w)} />
+            <Button label="Save as routine" icon="bookmark-outline" variant="secondary" size="sm" onPress={() => setSaving(true)} />
             <Button label={sure ? "Tap again to delete" : "Delete"} variant="plain" destructive onPress={() => (sure ? removeWorkout(w.id) : setSure(true))} />
           </Row>
         </View>
       )}
+      <SaveRoutineSheet exercises={saving ? w.exercises : null} onClose={() => setSaving(false)} />
     </View>
   );
 }

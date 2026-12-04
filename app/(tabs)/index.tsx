@@ -8,6 +8,9 @@ import { AccountSheet, Avatar } from "@/components/account/AccountSheet";
 import { QuickAddSheet } from "@/components/health/QuickAddSheet";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { Categories, Category } from "@/components/today/Categories";
+import { GetStarted } from "@/components/today/GetStarted";
+import { Insight } from "@/components/today/Insight";
+import { MoodTile } from "@/components/today/MoodTile";
 import { ActivityTile, ExerciseTile, FoodTile, SleepTile, StepsTile, WaterTile, WeightTile, WorkoutsTile } from "@/components/today/Tiles";
 import { Button, Cell, Grid, Screen } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
@@ -24,6 +27,7 @@ const TILES: { key: string; Tile: () => React.JSX.Element; in: Category[]; wide?
   { key: "exercise", Tile: ExerciseTile, in: ["activity"] },
   { key: "workouts", Tile: WorkoutsTile, in: ["activity"] },
   { key: "weight", Tile: WeightTile, in: ["body"] },
+  { key: "mood", Tile: MoodTile, in: ["body", "sleep"] },
 ];
 
 export default function Today() {
@@ -51,6 +55,8 @@ export default function Today() {
       }
     >
       <View style={{ gap: SPACE.stack }}>
+        <GetStarted onLog={setLog} />
+        <Insight onLog={setLog} />
         <Categories value={cat} onChange={setCat} />
         <Grid>
           {shown.map(({ key, Tile, wide }, i) => (

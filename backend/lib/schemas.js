@@ -82,6 +82,7 @@ const coachContext = z.object({
     avgKcal: bounded(0, 20000),
     avgSleep: bounded(0, 24, 1),
     avgSteps: bounded(0, 200000),
+    avgMood: bounded(1, 5, 1).nullish(),
   }),
   weight: z
     .object({

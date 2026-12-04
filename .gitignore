@@ -52,3 +52,7 @@ backend/.env
 # ── Build output & local leftovers ──
 dist-web*/
 *.log
+
+# Playwright
+playwright-report/
+test-results/

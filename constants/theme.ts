@@ -141,46 +141,39 @@ export const BREAKPOINT = {
 export const CONTENT_MAX = 1080;
 
 // ── Typography ───────────────────────────────
-// iOS gets the real SF Pro via the system font. Everywhere else uses Inter,
-// the recommended open substitute, loaded per weight (no synthetic bolding).
+// One family everywhere: Manrope. Its rounded, geometric shapes match the
+// soft tiles and the logo, and its figures stay steady in big numbers.
+// Loaded per weight on phones (no synthetic bolding) and as one variable
+// font on the web.
 type Weight = 300 | 400 | 600 | 700;
-const INTER: Record<Weight, string> = {
-  300: "Inter_300Light",
-  400: "Inter_400Regular",
-  600: "Inter_600SemiBold",
-  700: "Inter_700Bold",
+const MANROPE: Record<Weight, string> = {
+  300: "Manrope_300Light",
+  400: "Manrope_400Regular",
+  600: "Manrope_600SemiBold",
+  700: "Manrope_700Bold",
 };
 
-/** Web: the Inter variable font, falling back to the system UI font while it loads. */
-const WEB_FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+/** Web: the Manrope variable font, falling back to the system UI font while it loads. */
+const WEB_FONT = 'Manrope, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export function font(weight: Weight): TextStyle {
-  const fontWeight = String(weight) as TextStyle["fontWeight"];
-  if (Platform.OS === "ios") return { fontWeight };
-  if (Platform.OS === "web") return { fontFamily: WEB_FONT, fontWeight };
-  return { fontFamily: INTER[weight] };
-}
-
-/** Manrope: titles and big numbers. Geometric, with steady figures. */
-function displayFont(weight: 600 | 700): TextStyle {
-  const name = weight === 700 ? "Manrope_700Bold" : "Manrope_600SemiBold";
-  if (Platform.OS === "web") return { fontFamily: `${name}, ${WEB_FONT}`, fontWeight: String(weight) as TextStyle["fontWeight"] };
-  return { fontFamily: name };
+  if (Platform.OS === "web") return { fontFamily: WEB_FONT, fontWeight: String(weight) as TextStyle["fontWeight"] };
+  return { fontFamily: MANROPE[weight] };
 }
 
 const d = (size: number, weight: 600 | 700, lineHeight: number, letterSpacing: number): TextStyle => ({
-  ...displayFont(weight),
+  ...font(weight),
   fontSize: size,
   lineHeight: Math.round(size * lineHeight),
   letterSpacing,
 });
 
+// Manrope runs a little wide, so text sizes get slightly tighter tracking.
 const t = (size: number, weight: Weight, lineHeight: number, letterSpacing: number): TextStyle => ({
   ...font(weight),
   fontSize: size,
   lineHeight: Math.round(size * lineHeight),
-  // Inter tracks slightly wider than SF Pro; tighten display sizes a touch more.
-  letterSpacing: Platform.OS === "ios" ? letterSpacing : letterSpacing - (size >= 20 ? size * 0.01 : 0),
+  letterSpacing,
 });
 
 export const TYPE = {
@@ -188,12 +181,12 @@ export const TYPE = {
   display: d(34, 700, 1.12, -0.8), // screen titles
   title: d(28, 700, 1.16, -0.5),
   tagline: d(21, 700, 1.2, -0.2), // card titles
-  lead: t(19, 400, 1.32, -0.2),
-  bodyStrong: t(17, 600, 1.24, -0.374),
-  body: t(17, 400, 1.47, -0.374),
-  caption: t(14, 400, 1.43, -0.224),
-  captionStrong: t(14, 600, 1.29, -0.224),
-  footnote: t(12, 400, 1.33, -0.12),
+  lead: t(19, 400, 1.36, -0.3),
+  bodyStrong: t(16, 600, 1.3, -0.2),
+  body: t(16, 400, 1.5, -0.15),
+  caption: t(14, 400, 1.43, -0.1),
+  captionStrong: t(14, 600, 1.3, -0.1),
+  footnote: t(12, 400, 1.35, 0),
   metric: d(28, 700, 1.1, -0.6), // numbers in cards
   metricSm: d(21, 700, 1.15, -0.3),
   numeral: d(46, 700, 1.04, -1.4), // the big number on a home tile

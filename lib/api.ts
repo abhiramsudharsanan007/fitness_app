@@ -53,7 +53,7 @@ export interface CoachContext {
   diet: { diet: "vegan" | "veg" | "egg" | "nonveg"; meats: string[]; cuisines: string[] } | null;
   targets: { kcal: number; protein: number; waterMl: number; steps: number };
   today: { kcal: number; protein: number; waterMl: number; steps: number };
-  week: { workouts: number; lifts: string[]; loggedDays: number; avgKcal: number; avgSleep: number; avgSteps: number };
+  week: { workouts: number; lifts: string[]; loggedDays: number; avgKcal: number; avgSleep: number; avgSteps: number; avgMood?: number | null };
   weight: { first: { kg: number; date: string }; last: { kg: number; date: string } } | null;
 }
 

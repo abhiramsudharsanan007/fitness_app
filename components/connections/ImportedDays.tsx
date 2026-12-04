@@ -8,9 +8,9 @@ import { Button, Row, Txt } from "@/components/ui";
 import { RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, fromKey } from "@/lib/date";
-import { DayLog, useStore } from "@/lib/store";
+import { DayField, useStore } from "@/lib/store";
 
-const COLUMNS: { label: string; field?: keyof DayLog; fmt?: (v: number) => string }[] = [
+const COLUMNS: { label: string; field?: DayField; fmt?: (v: number) => string }[] = [
   { label: "Day" },
   { label: "Steps", field: "steps", fmt: (v) => formatNumber(v) },
   { label: "Sleep", field: "sleepHours", fmt: (v) => `${formatNumber(v, 2)} h` },
@@ -38,7 +38,7 @@ export function ImportedDays({ source }: { source: string }) {
         <Button label="See in Trends" variant="plain" size="sm" onPress={() => router.navigate("/trends")} />
       </Row>
       <View style={[styles.table, { borderColor: c.hairline }]}>
-        <View style={[styles.tr, { backgroundColor: c.canvas }]}>
+        <View style={[styles.tr, { backgroundColor: c.raised }]}>
           {COLUMNS.map((col, i) => (
             <Txt key={col.label} variant="footnote" tone="muted" style={[styles.td, i === 0 && styles.tdFirst]}>
               {col.label}

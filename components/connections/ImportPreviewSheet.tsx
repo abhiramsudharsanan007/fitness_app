@@ -38,7 +38,7 @@ export function ImportPreviewSheet({ imp }: { imp: HealthImport }) {
                 ["Weight", counts.weights, "weigh-ins", DATA.weight],
               ] as const
             ).map(([label, n, unit, color]) => (
-              <View key={label} style={[styles.count, { backgroundColor: c.canvas }]}>
+              <View key={label} style={[styles.count, { backgroundColor: c.raised }]}>
                 <Row gap={6}>
                   <Dot color={color} size={7} />
                   <Txt variant="captionStrong" tone="muted">

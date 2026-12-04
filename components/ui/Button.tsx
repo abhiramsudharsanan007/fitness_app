@@ -1,14 +1,6 @@
 import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleProp,
-  StyleSheet,
-  View,
-  ViewStyle,
-} from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 import { font, RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -39,20 +31,7 @@ export interface ButtonProps {
   accessibilityLabel?: string;
 }
 
-export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  size = "md",
-  icon,
-  loading,
-  disabled,
-  destructive,
-  full,
-  onTile,
-  style,
-  accessibilityLabel,
-}: ButtonProps) {
+export function Button({ label, onPress, variant = "primary", size = "md", icon, loading, disabled, destructive, full, onTile, style, accessibilityLabel }: ButtonProps) {
   const { c } = useTheme();
   const inactive = disabled || loading;
 
@@ -60,9 +39,7 @@ export function Button({
   const accent = destructive ? c.danger : blue;
   const gradient = variant === "primary" && !destructive;
   const box: ViewStyle = {
-    primary: gradient
-      ? { borderRadius: RADIUS.pill, overflow: "hidden" as const }
-      : { backgroundColor: accent, borderRadius: RADIUS.pill },
+    primary: gradient ? { borderRadius: RADIUS.pill, overflow: "hidden" as const } : { backgroundColor: accent, borderRadius: RADIUS.pill },
     secondary: { backgroundColor: c.chip, borderRadius: RADIUS.pill },
     utility: { backgroundColor: c.ink, borderRadius: RADIUS.sm },
     pearl: {
@@ -94,13 +71,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      style={({
-        pressed,
-        focused,
-      }: {
-        pressed: boolean;
-        focused?: boolean;
-      }) => [
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
         styles.base,
         variant !== "plain" && pad,
         variant === "plain" && { minHeight: 44, paddingHorizontal: 4 },
@@ -124,17 +95,11 @@ export function Button({
         <ActivityIndicator color={fg} size="small" />
       ) : (
         <View style={styles.row}>
-          {icon && (
-            <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={fg} />
-          )}
+          {icon && <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={fg} />}
           <Txt
             variant={size === "sm" ? "captionStrong" : "bodyStrong"}
             color={fg}
-            style={[
-              variant === "utility" && font(400),
-              size === "lg" && { fontSize: 18 },
-              variant === "plain" && font(400),
-            ]}
+            style={[variant === "utility" && font(400), size === "lg" && { fontSize: 18 }, variant === "plain" && font(400)]}
             numberOfLines={1}
           >
             {label}
@@ -160,10 +125,8 @@ export function IconButton({
   size?: number;
 }) {
   const { c } = useTheme();
-  const bg =
-    tone === "chip" ? c.chip : tone === "primary" ? c.primary : "transparent";
-  const fg =
-    tone === "primary" ? c.onPrimary : tone === "plain" ? c.primary : c.ink;
+  const bg = tone === "chip" ? c.chip : tone === "primary" ? c.primary : "transparent";
+  const fg = tone === "primary" ? c.onPrimary : tone === "plain" ? c.primary : c.ink;
   return (
     <Pressable
       onPress={onPress}

@@ -9,14 +9,14 @@
 // - Fonts, icons and images: shown from the cache, refreshed in the background.
 // - API calls (/api/...) and other sites are never cached: your data and the
 //   AI always come fresh from the server.
-const VERSION = "v2";
+const VERSION = "v3";
 const PAGES = `pages-${VERSION}`;
 const STATIC = `static-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 
 // The folder the app is served from: "/" on its own server, "/fitness_app/" on GitHub Pages.
 const BASE = new URL("./", self.location).pathname;
-const PRECACHE = ["", "manifest.webmanifest", "fonts/inter-var-latin.woff2", "fonts/ionicons-subset.woff2", "icon-192.png"].map((p) => BASE + p);
+const PRECACHE = ["", "manifest.webmanifest", "fonts/manrope-var-latin.woff2", "fonts/ionicons-subset.woff2", "icon-192.png"].map((p) => BASE + p);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

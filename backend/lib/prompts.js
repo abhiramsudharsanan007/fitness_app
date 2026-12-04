@@ -37,7 +37,7 @@ function coachData(c) {
     dietLine(c.diet),
     `Daily targets: ${n(c.targets.kcal)} kcal, ${n(c.targets.protein)} g protein, ${n(c.targets.waterMl)} ml water, ${n(c.targets.steps)} steps.`,
     `Today so far: ${n(c.today.kcal)} kcal, ${n(c.today.protein)} g protein, ${n(c.today.waterMl)} ml water, ${n(c.today.steps)} steps.`,
-    `Last 7 days: ${n(c.week.workouts)} workouts${c.week.lifts.length ? ` (${c.week.lifts.join(', ')})` : ''}; average ${n(c.week.avgKcal)} kcal on ${n(c.week.loggedDays)} logged days; sleep ${n(c.week.avgSleep, 1)} h; ${n(c.week.avgSteps)} steps.`,
+    `Last 7 days: ${n(c.week.workouts)} workouts${c.week.lifts.length ? ` (${c.week.lifts.join(', ')})` : ''}; average ${n(c.week.avgKcal)} kcal on ${n(c.week.loggedDays)} logged days; sleep ${n(c.week.avgSleep, 1)} h; ${n(c.week.avgSteps)} steps${c.week.avgMood ? `; mood ${n(c.week.avgMood, 1)} of 5` : ''}.`,
     c.weight ? `Weight: ${n(c.weight.first.kg, 1)} kg on ${c.weight.first.date}, ${n(c.weight.last.kg, 1)} kg on ${c.weight.last.date}.` : '',
   ]
     .filter(Boolean)

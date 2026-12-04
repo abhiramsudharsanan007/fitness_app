@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, Field, Segmented, Sheet, Txt } from "@/components/ui";
 import { ACTIVITY_LEVELS, computeTargets, Sex, Targets } from "@/lib/health";
 import { Profile, useStore } from "@/lib/store";
+import { useWeightUnit, weightRange } from "@/lib/units";
 
 const num = (s: string) => parseFloat(s.replace(",", ".")) || 0;
 
@@ -22,17 +23,18 @@ function Pair({ children }: { children: [React.ReactNode, React.ReactNode] }) {
 export function ProfileSheet({ onClose }: { onClose: () => void }) {
   const p = useStore((s) => s.profile);
   const updateProfile = useStore((s) => s.updateProfile);
+  const u = useWeightUnit();
   const [f, setF] = useState({
     name: p.name,
     sex: p.sex,
     age: String(p.age),
     height: String(p.height),
-    goalWeight: String(p.goalWeight),
+    goalWeight: String(Math.round(u.show(p.goalWeight) * 10) / 10),
     weeks: String(Math.round(p.goalDays / 7)),
     activityLevel: p.activityLevel,
   });
   const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
-  const valid = f.name.trim() && num(f.age) >= 13 && num(f.height) >= 120 && num(f.goalWeight) >= 30 && num(f.weeks) >= 1;
+  const valid = f.name.trim() && num(f.age) >= 13 && num(f.height) >= 120 && num(f.goalWeight) >= weightRange(u.unit).min && num(f.weeks) >= 1;
 
   const save = () => {
     const next: Partial<Profile> = {
@@ -40,7 +42,7 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
       sex: f.sex as Sex,
       age: Math.round(num(f.age)),
       height: num(f.height),
-      goalWeight: num(f.goalWeight),
+      goalWeight: u.toKg(num(f.goalWeight)),
       goalDays: Math.round(num(f.weeks) * 7),
       activityLevel: f.activityLevel,
     };
@@ -64,7 +66,7 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
         <Field label="Height" unit="cm" keyboardType="decimal-pad" value={f.height} onChangeText={(v) => set({ height: v })} />
       </Pair>
       <Pair>
-        <Field label="Goal weight" unit="kg" keyboardType="decimal-pad" value={f.goalWeight} onChangeText={(v) => set({ goalWeight: v })} />
+        <Field label="Goal weight" unit={u.unit} keyboardType="decimal-pad" value={f.goalWeight} onChangeText={(v) => set({ goalWeight: v })} />
         <Field label="Timeline" unit="weeks" keyboardType="number-pad" value={f.weeks} onChangeText={(v) => set({ weeks: v })} />
       </Pair>
       <View style={{ gap: 6 }}>

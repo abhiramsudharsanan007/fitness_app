@@ -21,6 +21,7 @@ export function coachContext(): CoachContext {
   const lifts = [...new Set(workouts.flatMap((w) => w.exercises.map((e) => e.name)))].slice(0, 12);
   const w = s.weights;
 
+  const moods = week.map((k) => s.days[k]?.mood ?? 0).filter(Boolean);
   return {
     profile: { name: p.name || undefined, sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goalWeightKg: p.goalWeight, goalDays: p.goalDays },
     diet: s.foodPrefs ? { diet: s.foodPrefs.diet, meats: s.foodPrefs.meats, cuisines: s.foodPrefs.cuisines } : null,
@@ -33,6 +34,8 @@ export function coachContext(): CoachContext {
       avgKcal: Math.round(avg(loggedDays.map((k) => dayTotals(s.meals.filter((m) => m.date === k)).kcal))),
       avgSleep: round(avg(week.map((k) => s.days[k]?.sleepHours ?? 0).filter(Boolean)), 1),
       avgSteps: Math.round(avg(week.map((k) => s.days[k]?.steps ?? 0).filter(Boolean))),
+      // 1 (rough) to 5 (great), only when they checked in this week.
+      avgMood: moods.length ? round(avg(moods), 1) : null,
     },
     weight: w.length > 1 ? { first: { kg: w[0].kg, date: w[0].date }, last: { kg: w[w.length - 1].kg, date: w[w.length - 1].date } } : null,
   };

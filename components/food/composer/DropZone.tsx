@@ -31,7 +31,7 @@ export function DropZone({
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.drop,
-        { borderColor: c.hairline, backgroundColor: c.canvas },
+        { borderColor: c.hairline, backgroundColor: c.raised },
         pressed && { opacity: 0.7 },
       ]}
     >
