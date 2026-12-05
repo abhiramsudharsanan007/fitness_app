@@ -5,7 +5,7 @@ import { addDays, dateKey } from "./date";
 import { computeTargets, workoutVolume } from "./health";
 import { buildSuggestion, MEAL_IDEAS } from "./meals";
 import type { HealthProfile } from "./health-hub";
-import { suggestWeek } from "./plan";
+import { isWorkout, PlanDay, suggestWeek, TrainingPlan, Weekday, weekDates, weekdayOf } from "./plan";
 import type { DayLog, FoodEntry, MealType, Profile, WeightEntry, Workout } from "./store";
 
 /** Same sequence every time, so the demo looks the same on every phone. */
@@ -156,7 +156,31 @@ export function demoData(today = new Date()) {
     weights,
     workouts,
     health,
-    // A suggested week, so Train shows the planner with ticks from the sample workouts.
-    plan: suggestWeek({ goal: "athletic", days: 4, equipment: "gym", experience: "some" }),
+    plan: demoPlan(workouts),
   };
+}
+
+/**
+ * A 4-day week that fits the sample workouts: the days already trained this
+ * week hold the exercises that were done (so they show as done, not missed),
+ * and the rest of the sessions fall on today and every other day after it.
+ */
+function demoPlan(workouts: Workout[]): TrainingPlan {
+  const base = suggestWeek({ goal: "athletic", days: 4, equipment: "gym", experience: "some" });
+  const sessions = Object.values(base.week).filter(isWorkout);
+  const today = dateKey(new Date());
+  const week: Partial<Record<Weekday, PlanDay>> = {};
+  for (let wd = 0; wd < 7; wd++) week[wd as Weekday] = { rest: true };
+  const dates = weekDates(today);
+  let planned = 0;
+  for (const d of dates.filter((x) => x < today)) {
+    const w = workouts.find((x) => x.date === d);
+    if (!w || planned >= 4) continue;
+    week[weekdayOf(d)] = { title: "Full body", exercises: w.exercises.map((e) => ({ name: e.name, sets: e.sets.length, reps: "8–12" })) };
+    planned++;
+  }
+  for (let i = dates.indexOf(today), k = 0; i < 7 && planned < 4; i += 2, k++, planned++) {
+    week[weekdayOf(dates[i])] = sessions[k % sessions.length];
+  }
+  return { ...base, week };
 }

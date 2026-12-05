@@ -30,6 +30,7 @@ import { CoachPlanSheet, DaySheet, SuggestSheet, WeekSheet } from "./PlanSheets"
 const STATUS_LABEL: Record<DayStatus, string> = {
   rest: "rest day",
   none: "nothing planned",
+  extra: "trained, not planned",
   done: "done",
   partial: "partly done",
   missed: "missed",
@@ -43,13 +44,13 @@ function DayPill({ date, status, selected, onPress }: { date: string; status: Da
   const wd = (d.getDay() + 6) % 7;
   const today = date === todayKey();
   const mark =
-    status === "done" ? (
+    status === "done" || status === "extra" ? (
       <Ionicons name="checkmark" size={14} color="#16122e" />
     ) : status === "partial" ? (
       <Ionicons name="remove" size={14} color="#16122e" />
     ) : null;
   const dotBg =
-    status === "done" || status === "partial"
+    status === "done" || status === "partial" || status === "extra"
       ? RING.move
       : status === "missed"
         ? c.danger
@@ -200,6 +201,10 @@ export function Planner() {
               </Txt>
             )}
           </>
+        ) : status === "extra" ? (
+          <Txt variant="caption" tone="muted">
+            You trained this day too. Extra sessions don&apos;t change your plan.
+          </Txt>
         ) : day?.rest ? (
           <Txt variant="caption" tone="muted">
             Recovery is when muscles grow. A walk or some stretching is plenty.

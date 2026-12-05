@@ -56,18 +56,11 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
           }}
           style={[
             large ? { ...TYPE.title, ...font(600) } : TYPE.body,
-            // width 0 + flexGrow: web inputs have an intrinsic ~20ch width that would push the unit out.
-            {
-              color: c.ink,
-              flexGrow: 1,
-              flexShrink: 1,
-              flexBasis: 0,
-              width: 0,
-              minWidth: 0,
-              paddingVertical: 10,
-              lineHeight: undefined,
-            },
-            Platform.OS === "web" && ({ outlineStyle: "none" } as object),
+            { color: c.ink, flex: 1, paddingVertical: 10, lineHeight: undefined },
+            // Web inputs have an intrinsic ~20ch width that would push the unit out, so
+            // they start from width 0 and grow. Web only: on Android a zero-width
+            // start can leave the native text box with no room, and typing shows blank.
+            Platform.OS === "web" && ({ flexBasis: 0, width: 0, minWidth: 0, outlineStyle: "none" } as object),
             style,
           ]}
           {...rest}
@@ -121,6 +114,8 @@ export function Segmented<T extends string | number>({
           borderRadius: RADIUS.pill,
           backgroundColor: c.chip,
           alignSelf: fill ? "stretch" : "flex-start",
+          // Large phone font sizes: the track stays inside its card and the chips share the room.
+          maxWidth: "100%",
         },
       ]}
       accessibilityRole="tablist"
@@ -137,15 +132,19 @@ export function Segmented<T extends string | number>({
             style={({ pressed }) => [
               styles.chip,
               {
-                backgroundColor: active ? c.thumb : track ? "transparent" : c.chip,
+                // On a track the chosen one is a raised thumb; loose chips sit on cards
+                // the thumb colour can match (white on white), so they take Iris instead.
+                backgroundColor: active ? (track ? c.thumb : c.primary) : track ? "transparent" : c.chip,
                 borderWidth: 0,
                 paddingHorizontal: fill ? 6 : 16,
               },
               fill && { flex: 1, alignItems: "center" },
+              // Phones with a large font size: chips share the track and their text shrinks to fit.
+              track && Platform.OS !== "web" && { flexShrink: 1, alignItems: "center" },
               pressed && { transform: [{ scale: 0.96 }] },
             ]}
           >
-            <Txt variant="captionStrong" color={active ? c.ink : c.inkMuted}>
+            <Txt variant="captionStrong" color={active ? (track ? c.ink : c.onPrimary) : c.inkMuted} {...(Platform.OS !== "web" && { numberOfLines: 1, adjustsFontSizeToFit: true, maxFontSizeMultiplier: 1.4 })}>
               {o.label}
             </Txt>
           </Pressable>

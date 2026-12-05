@@ -15,12 +15,14 @@ import { EditToday } from "@/components/today/EditToday";
 import { GetStarted } from "@/components/today/GetStarted";
 import { Insight } from "@/components/today/Insight";
 import { MoodTile } from "@/components/today/MoodTile";
+import { PlanTile } from "@/components/today/PlanTile";
 import { ActivityTile, ExerciseTile, FoodTile, SleepTile, StepsTile, WaterTile, WeightTile, WorkoutsTile } from "@/components/today/Tiles";
 import { Button, Cell, Grid, Screen } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useLayout } from "@/hooks/use-theme";
 import { useFirstShow } from "@/hooks/use-tween";
 import { greeting, longDate } from "@/lib/date";
+import { hasPlan } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 import { TILE_META, TileKey, arrangeTiles, defaultHidden } from "@/lib/today-layout";
 
@@ -28,6 +30,7 @@ type TileProps = { onLog: (k: QuickKind) => void };
 const TILES: Record<TileKey, (p: TileProps) => React.JSX.Element> = {
   readiness: ({ onLog }) => <ReadinessCard compact onCheckIn={() => onLog("checkin")} />,
   activity: ActivityTile,
+  plan: PlanTile,
   steps: StepsTile,
   food: FoodTile,
   sleep: SleepTile,
@@ -59,6 +62,7 @@ export default function Today() {
     fasting: s.health.fasting.start !== null || s.health.fasting.history.length > 0,
       checkedIn: Object.values(s.days).some((d) => d.soreness !== undefined || d.stress !== undefined),
       cycle: Object.values(s.days).some((d) => d.period),
+      plan: hasPlan(s.plan),
     })),
   );
   const tiles = useMemo(() => arrangeTiles(saved, defaultHidden(used)), [saved, used]);

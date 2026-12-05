@@ -85,7 +85,8 @@ export const HELP: HelpTopic[] = [
       "Train → Plan your week. Suggest a week builds one from your days, equipment and body goal. Ask the coach writes one with AI and can take requests like \"bad knee\". Build my own lets you write each day.",
       "Each weekday repeats every week. Change on a day can apply to every week or just that date.",
       "Tick exercises as you do them, or tap Start this workout: finishing it ticks them for you.",
-      "The dots show each day: green done, red missed, a ring for rest. The header counts planned days done so far.",
+      "The dots show each day: green done, red missed, a ring for rest. A workout on a rest day shows green too, without changing your score. The header counts planned days done so far.",
+      "Today's training on Today shows the session planned for today, and Start this workout opens it in one tap.",
     ],
   },
   {

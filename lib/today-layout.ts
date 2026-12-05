@@ -1,12 +1,13 @@
 // Which tiles Today shows and in what order. The user can reorder and hide
 // them (Edit Today); until they do, tiles that only matter to some people
 // (medicines, fasting, readiness before any check-in) appear once they're used.
-export type TileKey = "readiness" | "activity" | "steps" | "food" | "sleep" | "water" | "exercise" | "workouts" | "weight" | "mood" | "meds" | "fasting" | "cycle";
+export type TileKey = "plan" | "readiness" | "activity" | "steps" | "food" | "sleep" | "water" | "exercise" | "workouts" | "weight" | "mood" | "meds" | "fasting" | "cycle";
 export type TileArea = "activity" | "sleep" | "food" | "body";
 
 export const TILE_META: { key: TileKey; label: string; in: TileArea[]; wide?: boolean }[] = [
   { key: "activity", label: "Activity rings", in: ["activity"], wide: true },
   { key: "readiness", label: "Readiness", in: ["body", "sleep"], wide: true },
+  { key: "plan", label: "Today's training", in: ["activity"], wide: true },
   { key: "steps", label: "Steps", in: ["activity"] },
   { key: "food", label: "Food", in: ["food"] },
   { key: "sleep", label: "Sleep", in: ["sleep"] },
@@ -23,8 +24,9 @@ export const TILE_META: { key: TileKey; label: string; in: TileArea[]; wide?: bo
 const KEYS = TILE_META.map((t) => t.key);
 
 /** What a new user doesn't see until they use it. */
-export function defaultHidden(used: { meds: boolean; fasting: boolean; checkedIn: boolean; cycle?: boolean }): TileKey[] {
+export function defaultHidden(used: { meds: boolean; fasting: boolean; checkedIn: boolean; cycle?: boolean; plan?: boolean }): TileKey[] {
   const out: TileKey[] = [];
+  if (used.plan === false) out.push("plan");
   if (!used.cycle) out.push("cycle");
   if (!used.checkedIn) out.push("readiness");
   if (!used.meds) out.push("meds");

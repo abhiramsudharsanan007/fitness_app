@@ -18,6 +18,10 @@ import { formatWeight, fromKg, toKg, WeightUnit, weightRange } from "@/lib/units
 import { BodyNowPicker, GoalPicker, PathView } from "@/components/goal/GoalParts";
 import { BodyGoal, estimateBodyFat, Experience, nearestLevel, Pace, phaseGoal, planPhysique } from "@/lib/physique";
 
+// The Android app draws edge to edge, so the window no longer shrinks for the
+// keyboard by itself: lift the form on both phones, or the keyboard hides it.
+const KEYBOARD = Platform.OS === "web" ? undefined : "padding";
+
 const TIMELINES = [
   { value: 56, label: "8 weeks" },
   { value: 84, label: "12 weeks" },
@@ -130,7 +134,7 @@ export default function Onboarding() {
   const level = ACTIVITY_LEVELS.find((a) => a.value === activity);
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.canvas }}>
+    <KeyboardAvoidingView behavior={KEYBOARD} style={{ flex: 1, backgroundColor: c.canvas }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + SPACE.xl, paddingBottom: SPACE.xl, paddingHorizontal: 20, flexGrow: 1 }}

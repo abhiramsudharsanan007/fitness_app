@@ -72,6 +72,8 @@ export function Chat() {
   const scroll = useRef<ScrollView>(null);
 
   useEffect(() => {
+    // An empty chat starts at the top, so its introduction is read first.
+    if (!chat.length && !thinking) return;
     requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: true }));
   }, [chat.length, thinking]);
 

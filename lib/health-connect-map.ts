@@ -31,9 +31,19 @@ const clock = (iso: string) => {
 };
 const quarter = (hours: number) => Math.round(hours * 4) / 4;
 
-/** Which days to read: the last 30 on the first sync, then from the day before the last sync. */
-export function syncDays(syncedAt: number | null | undefined, now = new Date()): string[] {
-  const first = syncedAt ? Math.min(29, Math.max(1, Math.ceil((now.getTime() - syncedAt) / 86_400_000))) : 29;
+/** How often the whole month is read again, for data other apps write late. */
+export const FULL_READ_MS = 24 * 3_600_000;
+
+/**
+ * Which days to read. The last 30 when nothing has been read yet, when the last
+ * full read is a day old, or when asked (Update now): Samsung Health and others
+ * often add older days to Health Connect later, so reading only since the last
+ * sync would miss them. Otherwise from 3 days back, or from the day before the
+ * last sync if that is earlier.
+ */
+export function syncDays(syncedAt: number | null | undefined, now = new Date(), fullAt?: number | null, full = false): string[] {
+  const whole = full || !syncedAt || !fullAt || now.getTime() - fullAt >= FULL_READ_MS;
+  const first = whole ? 29 : Math.min(29, Math.max(2, Math.ceil((now.getTime() - syncedAt) / 86_400_000)));
   return Array.from({ length: first + 1 }, (_, i) => dateKey(addDays(now, i - first)));
 }
 

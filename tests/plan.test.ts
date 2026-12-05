@@ -59,6 +59,12 @@ describe("status", () => {
     expect(dayStatus(t, MON, WED, []).status).toBe("done");
     expect(toggleDone(t, MON, "Romanian deadlift").done[MON]).toEqual(["barbell back squat"]);
   });
+  it("marks a workout on an unplanned or rest day as extra, outside the score", () => {
+    const withRest = setDay(p, WED, { rest: true }, "week");
+    expect(dayStatus(withRest, WED, WED, [workout(WED, ["Plank"])]).status).toBe("extra");
+    expect(dayStatus(p, "2026-12-08", WED, [workout("2026-12-08", ["Plank"])]).status).toBe("extra");
+    expect(weekAdherence(withRest, "2026-12-10", [workout(MON, ["Barbell back squat", "Romanian deadlift"]), workout(WED, ["Plank"])])).toEqual({ planned: 1, score: 1, pct: 100 });
+  });
   it("knows missed, today and upcoming", () => {
     expect(dayStatus(p, MON, WED, []).status).toBe("missed");
     expect(dayStatus(p, MON, MON, []).status).toBe("today");

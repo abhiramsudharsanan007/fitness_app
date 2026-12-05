@@ -68,7 +68,8 @@ export function doneOn(plan: TrainingPlan, date: string, workouts: { date: strin
   return done;
 }
 
-export type DayStatus = "rest" | "none" | "done" | "partial" | "missed" | "today" | "upcoming";
+/** "extra": a workout on a day the plan had as rest or left empty. */
+export type DayStatus = "rest" | "none" | "extra" | "done" | "partial" | "missed" | "today" | "upcoming";
 
 /** How a planned day went. "partial" = some exercises done. */
 export function dayStatus(
@@ -78,13 +79,12 @@ export function dayStatus(
   workouts: Parameters<typeof doneOn>[2],
 ): { status: DayStatus; done: number; total: number } {
   const day = planFor(plan, date);
-  if (!day) return { status: "none", done: 0, total: 0 };
-  if (day.rest) return { status: "rest", done: 0, total: 0 };
+  // A workout that day counts even if its exercises had other names.
+  const trained = workouts.some((w) => w.date === date && w.exercises.some((e) => e.sets.some((s) => s.done)));
+  if (!day || day.rest) return { status: trained ? "extra" : day ? "rest" : "none", done: 0, total: 0 };
   const ticked = doneOn(plan, date, workouts);
   const total = day.exercises.length;
   const done = day.exercises.filter((e) => ticked.has(norm(e.name))).length;
-  // A workout that day counts even if its exercises had other names.
-  const trained = workouts.some((w) => w.date === date && w.exercises.some((e) => e.sets.some((s) => s.done)));
   if (total && done >= total) return { status: "done", done, total };
   if (done > 0 || trained) return { status: "partial", done, total };
   if (date === today) return { status: "today", done, total };
@@ -98,7 +98,7 @@ export function weekAdherence(plan: TrainingPlan, today: string, workouts: Param
   for (const d of weekDates(today)) {
     if (d > today) break;
     const s = dayStatus(plan, d, today, workouts);
-    if (s.status === "rest" || s.status === "none") continue;
+    if (s.status === "rest" || s.status === "none" || s.status === "extra") continue;
     if (s.status === "today") continue; // still time today
     planned++;
     score += s.status === "done" ? 1 : s.status === "partial" ? 0.5 : 0;

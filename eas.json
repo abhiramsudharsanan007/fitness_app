@@ -19,7 +19,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fxtvjdwwgvomdlynxkpf.supabase.co",
         "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_GMKGrb6P5-XaB8BKcJ9kBQ_Mp90HkfM",
-        "EXPO_PUBLIC_API_URL": "none"
+        "EXPO_PUBLIC_API_URL": "https://zenith-fit.duckdns.org"
       }
     },
     "production": {
@@ -29,7 +29,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fxtvjdwwgvomdlynxkpf.supabase.co",
         "EXPO_PUBLIC_SUPABASE_KEY": "sb_publishable_GMKGrb6P5-XaB8BKcJ9kBQ_Mp90HkfM",
-        "EXPO_PUBLIC_API_URL": "none"
+        "EXPO_PUBLIC_API_URL": "https://zenith-fit.duckdns.org"
       }
     }
   },

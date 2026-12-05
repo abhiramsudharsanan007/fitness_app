@@ -82,7 +82,7 @@ export function HealthConnect() {
       color={DATA.water}
       name="Health Connect"
       status={hc.on ? (hc.error ? "off" : "active") : "ready"}
-      statusLabel={hc.on ? (hc.error ? "Needs attention" : "Syncing") : "Connect"}
+      statusLabel={hc.on ? (hc.error ? "Needs attention" : "Connected") : "Connect"}
       what="Automatic sync with Samsung Health, Google Fit, Fitbit and more on this phone"
     >
       <View style={{ gap: SPACE.md }}>
@@ -95,7 +95,7 @@ export function HealthConnect() {
             </Txt>
             {hc.note ? <Notice tone={hc.error ? "danger" : "success"}>{hc.note}</Notice> : null}
             <Row gap={10} wrap>
-              <Button label="Update now" icon="sync" onPress={() => run(syncHealthConnect)} loading={busy} />
+              <Button label="Update now" icon="sync" onPress={() => run(() => syncHealthConnect(true))} loading={busy} />
               <Button label="Choose data" icon="settings-outline" variant="secondary" onPress={openSettings} />
               <Button label="Stop syncing" variant="plain" destructive onPress={disconnectHealthConnect} />
             </Row>

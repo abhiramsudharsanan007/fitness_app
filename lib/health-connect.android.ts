@@ -89,10 +89,15 @@ async function readAll<T extends RecordType>(type: T, startTime: string, endTime
  * Read the given days (local "YYYY-MM-DD" keys, oldest first). Each kind of
  * data is read only if it's allowed; one that fails doesn't stop the others.
  */
-export async function read(days: string[]): Promise<{ days: Record<string, DayLog>; weights: WeightEntry[]; types: string[] }> {
-  if (!(await init()) || !days.length) return { days: {}, weights: [], types: [] };
+export async function read(
+  days: string[],
+): Promise<{ days: Record<string, DayLog>; weights: WeightEntry[]; types: string[]; failed: string[] }> {
+  if (!(await init()) || !days.length) return { days: {}, weights: [], types: [], failed: [] };
   const types = await grantedTypes();
   const can = (t: RecordType) => types.includes(t);
+  // Kinds that couldn't be read, with the reason, so the card can say so.
+  const failed = new Set<string>();
+  const fail = (t: RecordType, e: unknown) => failed.add(`${t}: ${e instanceof Error ? e.message : String(e)}`);
   const from = dayRange(days[0]).startTime;
   const to = dayRange(days[days.length - 1]).endTime;
   // A night that ends on the first day started the evening before.
@@ -105,12 +110,16 @@ export async function read(days: string[]): Promise<{ days: Record<string, DayLo
     if (can("Steps")) {
       try {
         steps[day] = (await aggregateRecord({ recordType: "Steps", timeRangeFilter: range })).COUNT_TOTAL ?? 0;
-      } catch {}
+      } catch (e) {
+        fail("Steps", e);
+      }
     }
     if (can("Hydration")) {
       try {
         waterMl[day] = (await aggregateRecord({ recordType: "Hydration", timeRangeFilter: range })).VOLUME_TOTAL?.inMilliliters ?? 0;
-      } catch {}
+      } catch (e) {
+        fail("Hydration", e);
+      }
     }
   }
 
@@ -121,18 +130,24 @@ export async function read(days: string[]): Promise<{ days: Record<string, DayLo
   if (can("SleepSession")) {
     try {
       sleep = inWindow(sleepByDay((await readAll("SleepSession", sleepFrom, to)) as Session[]));
-    } catch {}
+    } catch (e) {
+      fail("SleepSession", e);
+    }
   }
   if (can("ExerciseSession")) {
     try {
       exercise = inWindow(exerciseByDay((await readAll("ExerciseSession", from, to)) as Session[]));
-    } catch {}
+    } catch (e) {
+      fail("ExerciseSession", e);
+    }
   }
   if (can("Weight")) {
     try {
       weights = weightsByDay(await readAll("Weight", from, to)).filter((w) => days.includes(w.date));
-    } catch {}
+    } catch (e) {
+      fail("Weight", e);
+    }
   }
 
-  return { days: buildDays({ steps, waterMl, sleep, exercise }), weights, types };
+  return { days: buildDays({ steps, waterMl, sleep, exercise }), weights, types, failed: [...failed] };
 }

@@ -6,13 +6,19 @@ import { buildDays, dayRange, exerciseByDay, sleepByDay, syncDays, weightsByDay 
 const at = (d: string, t: string) => new Date(`${d}T${t}:00`).toISOString();
 
 describe("Health Connect mapping", () => {
-  it("reads 30 days the first time, then from the day before the last sync", () => {
+  it("reads 30 days the first time, then a few days back, and the month again daily", () => {
     const now = new Date(2026, 11, 4, 9, 0);
+    const t = now.getTime();
     const first = syncDays(null, now);
     expect(first).toHaveLength(30);
     expect(first[first.length - 1]).toBe("2026-12-04");
-    expect(syncDays(now.getTime() - 10 * 60_000, now)).toEqual(["2026-12-03", "2026-12-04"]);
-    expect(syncDays(now.getTime() - 3.5 * 86_400_000, now)[0]).toBe("2026-11-30");
+    // A recent full read: short reads, at least 3 days.
+    expect(syncDays(t - 10 * 60_000, now, t - 3_600_000)).toEqual(["2026-12-02", "2026-12-03", "2026-12-04"]);
+    expect(syncDays(t - 3.5 * 86_400_000, now, t - 3_600_000)[0]).toBe("2026-11-30");
+    // Never a full read (older versions), a day-old one, or asked for: the whole month.
+    expect(syncDays(t - 10 * 60_000, now)).toHaveLength(30);
+    expect(syncDays(t - 10 * 60_000, now, t - 25 * 3_600_000)).toHaveLength(30);
+    expect(syncDays(t - 10 * 60_000, now, t - 3_600_000, true)).toHaveLength(30);
   });
 
   it("covers a whole local day", () => {

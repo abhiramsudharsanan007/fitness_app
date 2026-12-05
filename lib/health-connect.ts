@@ -20,6 +20,8 @@ export async function connect(): Promise<{ types: string[]; background: boolean 
 
 export function openSettings() {}
 
-export async function read(_days: string[]): Promise<{ days: Record<string, DayLog>; weights: WeightEntry[]; types: string[] }> {
-  return { days: {}, weights: [], types: [] };
+export async function read(
+  _days: string[],
+): Promise<{ days: Record<string, DayLog>; weights: WeightEntry[]; types: string[]; failed: string[] }> {
+  return { days: {}, weights: [], types: [], failed: [] };
 }

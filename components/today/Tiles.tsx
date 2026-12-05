@@ -410,7 +410,8 @@ export function WorkoutsTile() {
         left={
           <Big
             onArt
-            value={`${h}:${String(m).padStart(2, "0")}`}
+            value={h ? `${h} h ${m}` : String(m)}
+            unit="min"
             sub={`${week.length} ${week.length === 1 ? "session" : "sessions"}, ${formatNumber(kg)} kg lifted`}
           />
         }

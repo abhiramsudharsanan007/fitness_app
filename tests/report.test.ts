@@ -57,6 +57,7 @@ describe("Today layout", () => {
     const t = arrangeTiles(undefined, defaultHidden({ meds: false, fasting: false, checkedIn: false }));
     expect(t.filter((x) => !x.shown).map((x) => x.key)).toEqual(["readiness", "meds", "fasting", "cycle"]);
     expect(arrangeTiles(undefined, defaultHidden({ meds: true, fasting: false, checkedIn: true })).find((x) => x.key === "meds")?.shown).toBe(true);
+    expect(defaultHidden({ meds: true, fasting: true, checkedIn: true, cycle: true, plan: false })).toEqual(["plan"]);
   });
 
   it("keeps a saved order and slots new tiles in", () => {
@@ -64,7 +65,7 @@ describe("Today layout", () => {
     expect(t[0]).toEqual({ key: "activity", shown: true });
     expect(t.map((x) => x.key).indexOf("mood")).toBeLessThan(t.map((x) => x.key).indexOf("steps"));
     expect(t.find((x) => x.key === "steps")?.shown).toBe(false);
-    expect(t).toHaveLength(13);
+    expect(t).toHaveLength(14);
   });
 
   it("moves a tile one place and stops at the ends", () => {

@@ -16,14 +16,19 @@ let running: Promise<void> | null = null;
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Read new data from Health Connect into the store. Safe to call often. */
-export function syncHealthConnect(): Promise<void> {
+/**
+ * Read new data from Health Connect into the store. Safe to call often.
+ * `full` reads the whole last 30 days again (the Update now button).
+ */
+export function syncHealthConnect(full = false): Promise<void> {
   if (!HEALTH_CONNECT_SUPPORTED) return Promise.resolve();
   return (running ??= (async () => {
     const s = useStore.getState();
     if (!s.healthConnect.on) return;
     try {
-      const r = await read(syncDays(s.healthConnect.syncedAt));
+      const hc = s.healthConnect;
+      const days = syncDays(hc.syncedAt, new Date(), hc.fullAt, full);
+      const r = await read(days);
       if (!r.types.length) {
         s.setHealthConnect({ types: [], note: "Zenith isn't allowed to read anything yet. Open Health Connect to allow steps, sleep and more.", error: true });
         return;
@@ -34,16 +39,26 @@ export function syncHealthConnect(): Promise<void> {
       const hadWeight = new Set(before.weights.map((w) => `${w.date}:${w.kg}`));
       s.importData({ days: r.days, weights: r.weights }, false, HEALTH_CONNECT);
       const after = useStore.getState();
-      const days = Object.keys(r.days).filter((k) => JSON.stringify(after.days[k] ?? {}) !== dayBefore(k)).length;
+      const changed = Object.keys(r.days).filter((k) => JSON.stringify(after.days[k] ?? {}) !== dayBefore(k)).length;
       const weights = after.weights.filter((w) => !hadWeight.has(`${w.date}:${w.kg}`)).length;
+      const found = Object.keys(r.days).length + r.weights.length;
+      const firstRead = !s.healthConnect.syncedAt;
+      const problem = r.failed.length ? ` Couldn't read ${r.failed.join("; ")}.` : "";
       s.setHealthConnect({
         syncedAt: Date.now(),
+        // A month-long read that worked: the next ones can be short for a day.
+        ...(days.length >= 30 && !r.failed.length && { fullAt: Date.now() }),
         types: r.types,
-        error: false,
+        error: r.failed.length > 0,
         note:
-          days || weights
-            ? `Updated ${[days && plural(days, "day"), weights && plural(weights, "weigh-in")].filter(Boolean).join(" and ")}.`
-            : "Up to date.",
+          (changed || weights
+            ? `Updated ${[changed && plural(changed, "day"), weights && plural(weights, "weigh-in")].filter(Boolean).join(" and ")}.`
+            : found
+              ? "Up to date."
+              : firstRead || !r.failed.length
+                ? // Nothing at all in the last days: usually the other app isn't writing into Health Connect yet.
+                  "Health Connect has nothing for these days yet. In Samsung Health, open Settings → Health Connect and allow it to write steps, sleep and the rest, then open Samsung Health once so it sends its data."
+                : "") + problem,
       });
     } catch (e) {
       s.setHealthConnect({ note: e instanceof Error ? e.message : "Couldn't read Health Connect.", error: true });
@@ -62,7 +77,7 @@ export async function connectHealthConnect(): Promise<string | null> {
   try {
     const { types, background } = await connect();
     if (!types.length) return "Nothing was allowed. Tap Connect again and switch on the data you want Zenith to read.";
-    s.setHealthConnect({ on: true, types, background, syncedAt: null, note: undefined, error: false });
+    s.setHealthConnect({ on: true, types, background, syncedAt: null, fullAt: null, note: undefined, error: false });
     await syncHealthConnect();
     return null;
   } catch (e) {

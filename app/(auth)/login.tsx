@@ -11,6 +11,10 @@ import { CREDIT } from "@/components/account/AccountSheet";
 import { APP_NAME, TAGLINE } from "@/constants/brand";
 import { sendPasswordReset, signInWithEmail, signUpWithEmail, startDemo, useAuthLink } from "@/lib/auth";
 
+// The Android app draws edge to edge, so the window no longer shrinks for the
+// keyboard by itself: lift the form on both phones, or the keyboard hides it.
+const KEYBOARD = Platform.OS === "web" ? undefined : "padding";
+
 const AREAS = [
   { color: DATA.calories, label: "Meals" },
   { color: DATA.training, label: "Training" },
@@ -82,7 +86,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: c.canvas }}>
+    <KeyboardAvoidingView behavior={KEYBOARD} style={{ flex: 1, backgroundColor: c.canvas }}>
       <Head>
         <title>{`${APP_NAME} – ${TAGLINE}`}</title>
       </Head>
@@ -148,6 +152,10 @@ export default function LoginScreen() {
               onChangeText={setEmail}
               placeholder="you@example.com"
               autoCapitalize="none"
+              // No word suggestions: Android keyboards otherwise mark the word being
+              // typed with a light box, and an address is one long word.
+              autoCorrect={false}
+              spellCheck={false}
               autoComplete="email"
               keyboardType="email-address"
               textContentType="emailAddress"

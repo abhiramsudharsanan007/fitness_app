@@ -166,6 +166,12 @@ export interface HealthConnectState {
   on: boolean;
   /** When the last read finished. */
   syncedAt: number | null;
+  /**
+   * When the last full 30-day read finished. Other apps (Samsung Health) often
+   * write their history into Health Connect later, in batches, so the whole
+   * month is read again once a day and whenever the user taps Update now.
+   */
+  fullAt?: number | null;
   /** Data types allowed in Health Connect, e.g. ["Steps", "SleepSession"]. */
   types?: string[];
   /** Reading in the background was allowed too. */

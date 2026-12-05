@@ -153,9 +153,15 @@ export function BarChart({
       </View>
       <View style={{ flexDirection: "row", gap, marginTop: 8 }}>
         {data.map((d, i) => (
-          <Txt key={d.key} variant="footnote" tone={i === shown ? "ink" : "subtle"} center numberOfLines={1} style={{ flex: 1, overflow: "visible" }}>
-            {(data.length - 1 - i) % labelEvery === 0 ? d.label : ""}
-          </Txt>
+          // A label may be wider than its bar (a month of days): it overflows its
+          // slot, centred under the bar, instead of being cut to "…" as Android does.
+          <View key={d.key} style={{ flex: 1, alignItems: "center", overflow: "visible" }}>
+            {(data.length - 1 - i) % labelEvery === 0 ? (
+              <Txt variant="footnote" tone={i === shown ? "ink" : "subtle"} center maxFontSizeMultiplier={1.3} style={{ width: 48 }}>
+                {d.label}
+              </Txt>
+            ) : null}
+          </View>
         ))}
       </View>
     </View>
