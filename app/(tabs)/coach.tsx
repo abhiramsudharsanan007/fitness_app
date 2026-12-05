@@ -2,7 +2,7 @@
 // components/coach.
 import Head from "expo-router/head";
 import { useState } from "react";
-import { View } from "react-native";
+import { KeyboardAvoidingView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chat, chatColumn } from "@/components/coach/Chat";
@@ -11,6 +11,7 @@ import { Button, Row, Screen, Segmented, Txt } from "@/components/ui";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { APP_NAME } from "@/constants/brand";
 import { SPACE } from "@/constants/theme";
+import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
 
@@ -62,7 +63,10 @@ export default function Coach() {
           {tabs}
         </View>
       </View>
-      <Chat />
+      {/* The message box rides above the keyboard on phones. */}
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
+        <Chat />
+      </KeyboardAvoidingView>
     </View>
   );
 }

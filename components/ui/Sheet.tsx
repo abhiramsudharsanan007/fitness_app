@@ -1,9 +1,10 @@
 import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps, ReactNode } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RADIUS, SPACE } from "@/constants/theme";
+import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { Button, IconButton } from "./Button";
 import { Txt } from "./Text";
@@ -28,7 +29,9 @@ export function Sheet({
   return (
     <Modal visible={visible} transparent animationType={isWide ? "fade" : "slide"} onRequestClose={onClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        // Both phones: the Android app draws edge to edge, so without this the
+        // keyboard covers the field being typed into.
+        behavior={KEYBOARD_BEHAVIOR}
         style={[styles.backdrop, isWide && { justifyContent: "center", alignItems: "center" }]}
       >
         {/* Tapping outside closes the sheet. Hidden from screen readers and the Tab key: the sheet has its own close button. */}

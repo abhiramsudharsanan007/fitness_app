@@ -60,7 +60,9 @@ export const HELP: HelpTopic[] = [
     points: [
       "Ask about your meals, training or progress. The coach sees a short summary of your goals and recent days, never your full history.",
       "Tell it what happened (\"drank 500 ml water\", \"weighed 78.4 kg\", \"walked 6000 steps\", \"slept 7 hours\") and it offers to log it. Nothing is saved until you tap Log, and Undo is there after.",
-      "Water, weight, steps and sleep are read on your device; meals use the food reader on the server. Questions always go to the coach.",
+      "Training works the same way: \"bench press 3x10 at 60 kg, squats 5x5 100 kg\" logs a finished workout, \"ran 30 min\" or \"45 min yoga\" adds exercise minutes.",
+      "When the coach suggests a meal or a workout, say \"add it to my tracker\". A suggested workout can be logged as done or started in Train.",
+      "Water, weight, steps, sleep and training are read on your device; meals use the food reader on the server. Questions always go to the coach.",
       "Coach chats stay on this device. AI features have a daily limit.",
     ],
   },

@@ -17,9 +17,12 @@ export interface FieldProps extends TextInputProps {
   large?: boolean;
 }
 
-export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, ...rest }, ref) {
+export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, secureTextEntry, ...rest }, ref) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
+  // Password fields get a show/hide button, so people can check what they typed.
+  const [reveal, setReveal] = useState(false);
+  const hidden = !!secureTextEntry && !reveal;
   return (
     <View style={{ gap: 6 }}>
       {label ? (
@@ -61,10 +64,25 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
             // they start from width 0 and grow. Web only: on Android a zero-width
             // start can leave the native text box with no room, and typing shows blank.
             Platform.OS === "web" && ({ flexBasis: 0, width: 0, minWidth: 0, outlineStyle: "none" } as object),
+            // Android draws the password dots with the system font: with a custom
+            // font and tracking some phones show nothing at all while typing.
+            hidden && Platform.OS === "android" && { fontFamily: undefined, letterSpacing: 0 },
             style,
           ]}
+          secureTextEntry={hidden}
           {...rest}
         />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setReveal((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={reveal ? "Hide password" : "Show password"}
+            hitSlop={10}
+            style={({ pressed }) => pressed && { opacity: 0.6 }}
+          >
+            <Ionicons name={reveal ? "eye-off-outline" : "eye-outline"} size={20} color={c.inkSubtle} />
+          </Pressable>
+        ) : null}
         {unit ? (
           <Txt variant={large ? "lead" : "body"} tone="subtle" style={{ flexShrink: 0 }}>
             {unit}

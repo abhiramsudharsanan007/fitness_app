@@ -1,19 +1,17 @@
 import { Href, useRouter } from "expo-router";
 import Head from "expo-router/head";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Brand, Button, Field, Segmented, Txt } from "@/components/ui";
+import { Brand, Button, Field, Segmented, Txt, StatusScrim } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
+import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { CREDIT } from "@/components/account/AccountSheet";
 import { APP_NAME, TAGLINE } from "@/constants/brand";
 import { sendPasswordReset, signInWithEmail, signUpWithEmail, startDemo, useAuthLink } from "@/lib/auth";
 
-// The Android app draws edge to edge, so the window no longer shrinks for the
-// keyboard by itself: lift the form on both phones, or the keyboard hides it.
-const KEYBOARD = Platform.OS === "web" ? undefined : "padding";
 
 const AREAS = [
   { color: DATA.calories, label: "Meals" },
@@ -86,7 +84,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={KEYBOARD} style={{ flex: 1, backgroundColor: c.canvas }}>
+    <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1, backgroundColor: c.canvas }}>
       <Head>
         <title>{`${APP_NAME} – ${TAGLINE}`}</title>
       </Head>
@@ -236,6 +234,8 @@ export default function LoginScreen() {
           {CREDIT}
         </Txt>
       </ScrollView>
+      {/* Text scrolling under the phone's clock fades out instead of overlapping it. */}
+      {insets.top > 0 ? <StatusScrim height={insets.top} color={c.canvas} /> : null}
     </KeyboardAvoidingView>
   );
 }

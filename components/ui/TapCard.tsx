@@ -39,7 +39,7 @@ export function TapCard({
       onPressOut={() => to(1)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ hovered }: { hovered?: boolean }) => [{ flexGrow: 1 }, Platform.OS === "web" && ({ cursor: "pointer" } as object), hovered && { opacity: 0.96 }]}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [{ flexGrow: 1 }, Platform.OS === "web" && ({ cursor: "pointer" } as object), hovered && { opacity: 0.96 }]}
     >
       <Animated.View style={[{ flexGrow: 1 }, animated]}>
         <Card style={[{ flexGrow: 1 }, style]}>{children}</Card>

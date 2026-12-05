@@ -1,12 +1,13 @@
 import Head from "expo-router/head";
 import { IconButton } from "./Button";
 import { ReactNode } from "react";
-import { Platform, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { CONTENT_MAX, RADIUS, SPACE } from "@/constants/theme";
 import { APP_NAME } from "@/constants/brand";
+import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { Backdrop } from "./Backdrop";
 import { useTabSpace } from "./TabSpace";
@@ -43,6 +44,8 @@ export function Screen({
       <Head>
         <title>{`${title} – ${APP_NAME}`}</title>
       </Head>
+      {/* Phones: the page shrinks above the keyboard, so the field being typed into stays in view. */}
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -67,14 +70,16 @@ export function Screen({
           {children}
         </View>
       </ScrollView>
+      {footer}
+      </KeyboardAvoidingView>
       {/* Content scrolling under the phone's status bar fades out instead of colliding with the clock. */}
       {insets.top > 0 ? <StatusScrim height={insets.top} color={c.canvas} /> : null}
-      {footer}
     </View>
   );
 }
 
-function StatusScrim({ height, color }: { height: number; color: string }) {
+/** Fades content that scrolls under the phone's status bar. */
+export function StatusScrim({ height, color }: { height: number; color: string }) {
   const fade = 18;
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: height + fade }}>

@@ -37,7 +37,7 @@ function TimeBox({ value, onChange, label }: { value: string; onChange: (t: stri
       accessibilityLabel={`${label} time`}
       keyboardType="numbers-and-punctuation"
       maxLength={5}
-      style={[TYPE.body, font(700), styles.time, { color: c.ink, backgroundColor: c.surface, borderColor: bad ? c.danger : c.hairline }]}
+      style={[TYPE.body, font(700), styles.time, { color: c.ink, backgroundColor: c.surface, borderColor: bad ? c.danger : c.hairline, lineHeight: undefined }]}
     />
   );
 }

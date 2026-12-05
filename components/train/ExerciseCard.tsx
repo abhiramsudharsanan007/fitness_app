@@ -42,7 +42,8 @@ function NumberCell({ value, onChange, label }: { value: number; onChange: (n: n
         TYPE.bodyStrong,
         TABULAR,
         styles.numCell,
-        { color: c.ink, backgroundColor: c.raised, borderColor: c.hairline },
+        // No line height on inputs: Android clips the digits when it's set.
+        { color: c.ink, backgroundColor: c.raised, borderColor: c.hairline, lineHeight: undefined },
         Platform.OS === "web" && ({ outlineColor: c.primaryFocus } as object),
       ]}
     />

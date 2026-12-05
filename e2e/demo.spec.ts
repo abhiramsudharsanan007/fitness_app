@@ -231,6 +231,20 @@ test("Today shows today's planned session and starts it", async ({ page }) => {
   await expect(page).toHaveURL(/\/train/);
 });
 
+test("the coach chat logs a workout and exercise minutes", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/coach");
+  const box = page.getByPlaceholder("Ask your coach");
+  await box.fill("bench press 3x10 at 60 kg, squats 3x8 at 80 kg");
+  await box.press("Enter");
+  await page.getByRole("button", { name: "Log a workout of 2 exercises" }).click();
+  await expect(page.getByText("Logged today: a workout of 2 exercises.")).toBeVisible();
+  await box.fill("ran 30 min");
+  await box.press("Enter");
+  await page.getByRole("button", { name: "Log 30 min of running" }).click();
+  await expect(page.getByText("Logged today: 30 min of running.")).toBeVisible();
+});
+
 test("every tab opens", async ({ page }) => {
   await startDemo(page);
   for (const [path, title] of [

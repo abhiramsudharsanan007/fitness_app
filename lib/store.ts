@@ -4,6 +4,7 @@
 //  Phase 2 will sync this to Supabase; the shapes here are the data model.
 // ─────────────────────────────────────────────
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { LiftLine } from "./chat-workout";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -117,6 +118,8 @@ export type ChatAction = (
   | { kind: "steps"; steps: number }
   | { kind: "sleep"; hours: number }
   | { kind: "food"; meal: MealType; name: string; items: FoodItem[]; kcal: number; protein: number; carbs: number; fat: number; fiber?: number }
+  /** Lifts from "bench press 3x10 60 kg" (logged as a finished workout), or an activity's minutes. */
+  | { kind: "workout"; lifts: LiftLine[]; minutes: number | null; label: string | null; fromCoach?: boolean }
 ) & { status: "pending" | "logged" | "dismissed"; date: string };
 
 export interface ChatMessage {
@@ -292,6 +295,8 @@ export interface State {
   finishWorkout: () => Workout | null;
   discardWorkout: () => void;
   removeWorkout: (id: string) => void;
+  /** Save a finished workout typed in elsewhere (the Coach chat). Returns its id. */
+  addWorkout: (w: Omit<Workout, "id" | "volume">) => string;
 
   // coach
   chat: ChatMessage[];
@@ -610,6 +615,11 @@ export const useStore = create<State>()(
       },
       discardWorkout: () => set({ activeWorkout: null }),
       removeWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
+      addWorkout: (w) => {
+        const id = uid();
+        set((s) => ({ workouts: [...s.workouts, { ...w, id, volume: workoutVolume(w.exercises) }] }));
+        return id;
+      },
 
       addChat: (m) =>
         set((s) => ({ chat: [...s.chat, { ...m, id: uid(), at: Date.now() }].slice(-60) })),

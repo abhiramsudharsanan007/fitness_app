@@ -11,6 +11,7 @@ import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { Celebration } from "@/components/today/Celebration";
 import { Brand, GradientFill, TabSpace, Txt } from "@/components/ui";
 import { RADIUS, SPACE } from "@/constants/theme";
+import { useKeyboardShown } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
 
@@ -73,6 +74,7 @@ function NavItem({
 }
 
 function AppTabBar({ state, navigation }: BottomTabBarProps) {
+  const typing = useKeyboardShown();
   const { c } = useTheme();
   const { isWide } = useLayout();
   const insets = useSafeAreaInsets();
@@ -168,14 +170,15 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
   ];
   return (
     <View pointerEvents="box-none" style={[styles.floatWrap, { bottom: Math.max(insets.bottom, 10) }]}>
-      <View accessibilityRole="tablist" style={[styles.pill, ...frosted]}>
+      {/* Hidden (not removed) while typing: the log sheets below must stay open. */}
+      <View accessibilityRole="tablist" style={[styles.pill, ...frosted, typing && { display: "none" }]}>
         {items}
       </View>
       <Pressable
         onPress={() => setAdding(true)}
         accessibilityRole="button"
         accessibilityLabel="Quick add"
-        style={({ pressed }) => [styles.plus, { overflow: "hidden" }, pressed && { transform: [{ scale: 0.92 }] }]}
+        style={({ pressed }) => [styles.plus, { overflow: "hidden" }, typing && { display: "none" }, pressed && { transform: [{ scale: 0.92 }] }]}
       >
         <GradientFill />
         <Ionicons name="add" size={28} color="#ffffff" />
@@ -192,8 +195,10 @@ export const FLOAT_BAR = 64;
 export default function TabsLayout() {
   const { isWide } = useLayout();
   const insets = useSafeAreaInsets();
+  // While typing on a phone the floating bar steps aside, so screens drop the room kept for it.
+  const typing = useKeyboardShown();
   return (
-    <TabSpace.Provider value={isWide ? 0 : FLOAT_BAR + Math.max(insets.bottom, 10) + 12}>
+    <TabSpace.Provider value={isWide || typing ? 0 : FLOAT_BAR + Math.max(insets.bottom, 10) + 12}>
     <Tabs
       tabBar={(props) => <AppTabBar {...props} />}
       screenOptions={{ headerShown: false, tabBarPosition: isWide ? "left" : "bottom" }}

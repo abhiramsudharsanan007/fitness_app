@@ -9,17 +9,19 @@ import { Ionicons } from "@/components/ui/Icon";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { coachChat, parseFood } from "@/lib/api";
-import { detectIntent } from "@/lib/chat-intent";
+import { ChatIntent, detectIntent } from "@/lib/chat-intent";
+import { parseLifts } from "@/lib/chat-workout";
 import { useWeightUnit } from "@/lib/units";
 import { todayKey } from "@/lib/date";
 import { mealForNow } from "@/components/food/meal-time";
 import { coachContext } from "@/lib/coach";
-import { useStore } from "@/lib/store";
+import { MealType, useStore } from "@/lib/store";
 import { Bubble, Thinking } from "./Bubble";
 import { Attachment, Composer } from "./Composer";
 
 const SUGGESTIONS = [
   "Had 2 idli and sambar for breakfast",
+  "Bench press 3x10 at 60 kg, squats 3x8 at 80 kg",
   "How did my last 7 days go?",
   "What should I eat tonight to hit my protein?",
   "Plan a 45-minute upper-body workout",
@@ -34,7 +36,7 @@ function Suggestions({ onPick }: { onPick: (s: string) => void }) {
   return (
     <View style={{ gap: SPACE.md, paddingTop: SPACE.sm }}>
       <Txt variant="lead" tone="muted" style={{ maxWidth: 520 }}>
-        Ask about your meals, training or progress, or just tell it what you ate, drank or weighed and it offers to log it. The
+        Ask about your meals, training or progress, or just tell it what you ate, lifted, drank or weighed and it offers to log it. After it suggests a meal or a workout, say “add it to my tracker”. The
         coach sees a short summary of what you’ve logged, so answers fit you.
       </Txt>
       <View style={{ gap: 8 }}>
@@ -58,6 +60,19 @@ function Suggestions({ onPick }: { onPick: (s: string) => void }) {
       </View>
     </View>
   );
+}
+
+type SimpleIntent = Extract<ChatIntent, { kind: "water" | "weight" | "steps" | "sleep" }>;
+
+/** The question above a water, weight, steps or sleep log card. */
+function offerLine(intent: SimpleIntent, fmtWeight: (kg: number) => string) {
+  return intent.kind === "water"
+    ? `Log ${intent.ml} ml of water for today?`
+    : intent.kind === "weight"
+      ? `Save a weigh-in of ${fmtWeight(intent.kg)} for today?`
+      : intent.kind === "steps"
+        ? `Set today’s steps to ${intent.steps.toLocaleString()}?`
+        : `Log ${intent.hours} hours as last night’s sleep?`;
 }
 
 export function Chat() {
@@ -102,35 +117,67 @@ export function Chat() {
     // "Had 2 idli for breakfast", "drank 500 ml water": offer to log it instead of asking the coach.
     const intent = !image ? detectIntent(text) : null;
     if (intent) {
+      const earlier = useStore.getState().chat;
       addChat({ role: "user", text });
       setInput("");
       const date = todayKey();
-      if (intent.kind !== "food") {
-        const line =
-          intent.kind === "water"
-            ? `Log ${intent.ml} ml of water for today?`
-            : intent.kind === "weight"
-              ? `Save a weigh-in of ${fmtWeight(intent.kg)} for today?`
-              : intent.kind === "steps"
-                ? `Set today’s steps to ${intent.steps.toLocaleString()}?`
-                : `Log ${intent.hours} hours as last night’s sleep?`;
-        addChat({ role: "coach", text: line, action: { ...intent, status: "pending", date } });
+      const offerFood = async (description: string, meal: MealType | null) => {
+        setThinking(true);
+        try {
+          const parsed = await parseFood(description.slice(0, 480));
+          const { name, items, kcal, protein, carbs, fat, fiber } = parsed;
+          if (!items.length) throw new Error("I couldn't find any food in that. Tell me what you ate, like \"had 2 eggs and toast\".");
+          addChat({
+            role: "coach",
+            text: items.length > 1 ? "Here’s what I read. Check the items, then log it." : "Here’s my estimate. Log it?",
+            action: { kind: "food", meal: meal ?? mealForNow(), name, items, kcal, protein, carbs, fat, fiber, status: "pending", date },
+          });
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Couldn't read that meal. Try describing it in Eat.");
+        } finally {
+          setThinking(false);
+        }
+      };
+
+      if (intent.kind === "refer") {
+        // "Add it to my tracker": what the coach suggested last, or what the user said before it.
+        const lastCoach = [...earlier].reverse().find((m) => m.role === "coach" && !m.action);
+        const lastUser = [...earlier].reverse().find((m) => m.role === "user");
+        const fromUser = lastUser ? detectIntent(lastUser.text) : null;
+        const coachLifts = lastCoach ? parseLifts(lastCoach.text) : [];
+        if (fromUser && fromUser.kind !== "refer" && fromUser.kind !== "food" && fromUser.kind !== "workout") {
+          addChat({ role: "coach", text: offerLine(fromUser, fmtWeight), action: { ...fromUser, status: "pending", date } });
+        } else if (fromUser?.kind === "workout" || coachLifts.length) {
+          const lifts = fromUser?.kind === "workout" ? fromUser.lifts : coachLifts;
+          const activity = fromUser?.kind === "workout" ? fromUser.activity : null;
+          addChat({
+            role: "coach",
+            text: fromUser?.kind === "workout" ? "Log this workout?" : "Here’s that workout. Log it as done, or start it in Train and tick sets as you go.",
+            action: { kind: "workout", lifts, minutes: activity?.minutes ?? null, label: activity?.label ?? null, fromCoach: fromUser?.kind !== "workout", status: "pending", date },
+          });
+        } else if (fromUser?.kind === "food") {
+          await offerFood(fromUser.text, fromUser.meal);
+        } else if (lastCoach) {
+          await offerFood(lastCoach.text, null);
+        } else {
+          addChat({
+            role: "coach",
+            text: "Tell me what to log, for example “had 2 idli for breakfast”, “bench press 3x10 at 60 kg” or “ran 30 min”.",
+          });
+        }
         return;
       }
-      setThinking(true);
-      try {
-        const parsed = await parseFood(intent.text);
-        const { name, items, kcal, protein, carbs, fat, fiber } = parsed;
+      if (intent.kind === "food") return offerFood(intent.text, intent.meal);
+      if (intent.kind === "workout") {
+        const { lifts, activity } = intent;
         addChat({
           role: "coach",
-          text: items.length > 1 ? "Here’s what I read. Check the items, then log it." : "Here’s my estimate. Log it?",
-          action: { kind: "food", meal: intent.meal ?? mealForNow(), name, items, kcal, protein, carbs, fat, fiber, status: "pending", date },
+          text: lifts.length ? `Log ${lifts.length === 1 ? "this exercise" : `these ${lifts.length} exercises`} as today’s workout?` : "Add this to today’s exercise?",
+          action: { kind: "workout", lifts, minutes: activity?.minutes ?? null, label: activity?.label ?? null, status: "pending", date },
         });
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Couldn't read that meal. Try describing it in Eat.");
-      } finally {
-        setThinking(false);
+        return;
       }
+      addChat({ role: "coach", text: offerLine(intent, fmtWeight), action: { ...intent, status: "pending", date } });
       return;
     }
     const question = text || "What do you see in this photo?";

@@ -4,12 +4,13 @@
 // out from that (lib/physique.ts). People who already know their goal weight
 // can type it instead. Everything can be changed later in Progress → Body.
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Field, Meter, Segmented, Stat, Txt } from "@/components/ui";
+import { Button, Field, Meter, Segmented, Stat, Txt, StatusScrim } from "@/components/ui";
 import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { APP_NAME } from "@/constants/brand";
+import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { formatNumber, todayKey } from "@/lib/date";
 import { ACTIVITY_LEVELS, computeTargets, Sex } from "@/lib/health";
@@ -18,9 +19,6 @@ import { formatWeight, fromKg, toKg, WeightUnit, weightRange } from "@/lib/units
 import { BodyNowPicker, GoalPicker, PathView } from "@/components/goal/GoalParts";
 import { BodyGoal, estimateBodyFat, Experience, nearestLevel, Pace, phaseGoal, planPhysique } from "@/lib/physique";
 
-// The Android app draws edge to edge, so the window no longer shrinks for the
-// keyboard by itself: lift the form on both phones, or the keyboard hides it.
-const KEYBOARD = Platform.OS === "web" ? undefined : "padding";
 
 const TIMELINES = [
   { value: 56, label: "8 weeks" },
@@ -134,7 +132,7 @@ export default function Onboarding() {
   const level = ACTIVITY_LEVELS.find((a) => a.value === activity);
 
   return (
-    <KeyboardAvoidingView behavior={KEYBOARD} style={{ flex: 1, backgroundColor: c.canvas }}>
+    <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1, backgroundColor: c.canvas }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: insets.top + SPACE.xl, paddingBottom: SPACE.xl, paddingHorizontal: 20, flexGrow: 1 }}
@@ -326,6 +324,8 @@ export default function Onboarding() {
           </View>
         </View>
       </ScrollView>
+      {/* Text scrolling under the phone's clock fades out instead of overlapping it. */}
+      {insets.top > 0 ? <StatusScrim height={insets.top} color={c.canvas} /> : null}
     </KeyboardAvoidingView>
   );
 }
