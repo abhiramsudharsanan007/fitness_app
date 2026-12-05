@@ -145,12 +145,14 @@ export const CONTENT_MAX = 1080;
 // soft tiles and the logo, and its figures stay steady in big numbers.
 // Loaded per weight on phones (no synthetic bolding) and as one variable
 // font on the web.
-type Weight = 300 | 400 | 600 | 700;
+type Weight = 300 | 400 | 500 | 600 | 700 | 800;
 const MANROPE: Record<Weight, string> = {
   300: "Manrope_300Light",
   400: "Manrope_400Regular",
+  500: "Manrope_500Medium",
   600: "Manrope_600SemiBold",
   700: "Manrope_700Bold",
+  800: "Manrope_800ExtraBold",
 };
 
 /** Web: the Manrope variable font, falling back to the system UI font while it loads. */
@@ -161,7 +163,7 @@ export function font(weight: Weight): TextStyle {
   return { fontFamily: MANROPE[weight] };
 }
 
-const d = (size: number, weight: 600 | 700, lineHeight: number, letterSpacing: number): TextStyle => ({
+const d = (size: number, weight: 600 | 700 | 800, lineHeight: number, letterSpacing: number): TextStyle => ({
   ...font(weight),
   fontSize: size,
   lineHeight: Math.round(size * lineHeight),
@@ -177,19 +179,21 @@ const t = (size: number, weight: Weight, lineHeight: number, letterSpacing: numb
 });
 
 export const TYPE = {
-  hero: d(48, 700, 1.06, -1.2), // the one big number on a screen
-  display: d(34, 700, 1.12, -0.8), // screen titles
-  title: d(28, 700, 1.16, -0.5),
-  tagline: d(21, 700, 1.2, -0.2), // card titles
-  lead: t(19, 400, 1.36, -0.3),
+  // Headlines in ExtraBold with tight tracking; reading text in Medium, which
+  // holds up on the dark dusk backgrounds where Regular looks thin and cheap.
+  hero: d(48, 800, 1.06, -1.4), // the one big number on a screen
+  display: d(34, 800, 1.12, -1), // screen titles
+  title: d(28, 800, 1.16, -0.7),
+  tagline: d(21, 700, 1.2, -0.3), // card titles
+  lead: t(19, 500, 1.36, -0.3),
   bodyStrong: t(16, 600, 1.3, -0.2),
-  body: t(16, 400, 1.5, -0.15),
-  caption: t(14, 400, 1.43, -0.1),
-  captionStrong: t(14, 600, 1.3, -0.1),
-  footnote: t(12, 400, 1.35, 0),
-  metric: d(28, 700, 1.1, -0.6), // numbers in cards
+  body: t(16, 500, 1.5, -0.1),
+  caption: t(14, 500, 1.43, 0),
+  captionStrong: t(14, 600, 1.3, 0),
+  footnote: t(12, 500, 1.35, 0.1),
+  metric: d(28, 800, 1.1, -0.7), // numbers in cards
   metricSm: d(21, 700, 1.15, -0.3),
-  numeral: d(46, 700, 1.04, -1.4), // the big number on a home tile
+  numeral: d(46, 800, 1.04, -1.6), // the big number on a home tile
 } as const;
 export type TypeVariant = keyof typeof TYPE;
 

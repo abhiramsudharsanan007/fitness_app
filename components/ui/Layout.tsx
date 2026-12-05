@@ -3,6 +3,7 @@ import { IconButton } from "./Button";
 import { ReactNode } from "react";
 import { Platform, ScrollView, ScrollViewProps, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { CONTENT_MAX, RADIUS, SPACE } from "@/constants/theme";
 import { APP_NAME } from "@/constants/brand";
@@ -60,12 +61,33 @@ export function Screen({
                 {title}
               </Txt>
             </View>
-            {action}
+            {/* Phones: the action (the avatar) lines up with the top of the header, not its last line. */}
+            {action ? <View style={{ alignSelf: isWide ? "flex-end" : "flex-start" }}>{action}</View> : null}
           </View>
           {children}
         </View>
       </ScrollView>
+      {/* Content scrolling under the phone's status bar fades out instead of colliding with the clock. */}
+      {insets.top > 0 ? <StatusScrim height={insets.top} color={c.canvas} /> : null}
       {footer}
+    </View>
+  );
+}
+
+function StatusScrim({ height, color }: { height: number; color: string }) {
+  const fade = 18;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: height + fade }}>
+      <View style={{ height, backgroundColor: color, opacity: 0.94 }} />
+      <Svg width="100%" height={fade} preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={0.94} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height={fade} fill="url(#scrim)" />
+      </Svg>
     </View>
   );
 }

@@ -1,12 +1,14 @@
 // Account and settings: who's signed in, sync, appearance, shortcuts,
 // sign out, and a full reset that asks for a typed confirmation.
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Children, isValidElement, ReactNode, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { Ionicons } from "@/components/ui/Icon";
-import { Button, Divided, Field, GradientFill, Segmented, Sheet, Txt } from "@/components/ui";
-import { RADIUS, SPACE } from "@/constants/theme";
+import { Button, Field, GradientFill, Segmented, Sheet, Txt } from "@/components/ui";
+import { APP_NAME } from "@/constants/brand";
+import { RADIUS, readableOnLight, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { deleteAccount, resetAllData, signOut } from "@/lib/auth";
 import { useStore } from "@/lib/store";
@@ -24,11 +26,21 @@ export function syncLine(phase: string, at: number | null, error: string | null)
   return `Saved to your account ${mins < 1 ? "just now" : mins === 1 ? "a minute ago" : mins < 60 ? `${mins} minutes ago` : "over an hour ago"}.`;
 }
 
-export function Avatar({ size = 32 }: { size?: number }) {
+/** The short status on the profile card: "Synced 5 min ago". */
+function syncShort(phase: string, at: number | null) {
+  if (phase === "syncing") return "Saving…";
+  if (phase === "offline") return "Offline, saved on this device";
+  if (phase === "error") return "Not saved to your account";
+  if (!at) return "Saved to your account";
+  const mins = Math.round((Date.now() - at) / 60000);
+  return `Synced ${mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : "over an hour ago"}`;
+}
+
+export function Avatar({ size = 32, ring }: { size?: number; ring?: boolean }) {
   const name = useStore((s) => s.profile.name);
   const email = useStore((s) => s.email);
   const letter = (name || email || "?").trim().slice(0, 1).toUpperCase();
-  return (
+  const face = (
     <View
       style={{
         width: size,
@@ -40,18 +52,24 @@ export function Avatar({ size = 32 }: { size?: number }) {
       }}
     >
       <GradientFill />
-      <Txt variant={size > 40 ? "tagline" : "captionStrong"} style={{ color: "#ffffff" }}>
+      <Txt variant={size > 40 ? "title" : "bodyStrong"} maxFontSizeMultiplier={1} style={{ color: "#ffffff" }}>
         {letter}
       </Txt>
     </View>
   );
+  if (!ring) return face;
+  // A thin lavender halo around the gradient, like the orbit ring in the logo.
+  return (
+    <View style={{ padding: 2.5, borderRadius: size, borderWidth: 1.5, borderColor: "rgba(179,168,255,0.55)" }}>{face}</View>
+  );
 }
 
-/** A settings row: a solid rounded icon, a label and (for links) a chevron. */
+/** A settings row: a softly tinted icon, a label with an optional line under it, and a chevron for links. */
 function LinkRow({
   icon,
   color,
   label,
+  detail,
   onPress,
   tone,
   chevron = true,
@@ -60,47 +78,87 @@ function LinkRow({
   icon: React.ComponentProps<typeof Ionicons>["name"];
   color: string;
   label: string;
+  detail?: string;
   onPress: () => void;
   tone?: "danger";
   chevron?: boolean;
   loading?: boolean;
 }) {
   const { c } = useTheme();
+  const hue = tone === "danger" ? c.danger : color;
   return (
     <Pressable
       onPress={onPress}
       disabled={loading}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={detail ? `${label}. ${detail}` : label}
       accessibilityState={{ busy: !!loading }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.link, (hovered || pressed) && { backgroundColor: c.chip }]}
     >
-      <View style={[styles.rowIcon, { backgroundColor: color }]}>
-        <Ionicons name={icon} size={17} color="#ffffff" />
+      <IconTile icon={icon} color={hue} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt variant="bodyStrong" color={tone === "danger" ? c.danger : undefined}>
+          {label}
+        </Txt>
+        {detail ? (
+          <Txt variant="footnote" tone="muted" numberOfLines={1}>
+            {detail}
+          </Txt>
+        ) : null}
       </View>
-      <Txt variant="body" color={tone === "danger" ? c.danger : undefined} style={{ flex: 1 }}>
-        {loading ? "Saving…" : label}
-      </Txt>
-      {chevron && <Ionicons name="chevron-forward" size={16} color={c.inkSubtle} />}
+      {loading ? <ActivityIndicator size="small" color={c.inkSubtle} /> : chevron ? <Ionicons name="chevron-forward" size={16} color={c.inkSubtle} /> : null}
     </Pressable>
   );
 }
 
-/** Rows grouped on a softly raised panel. */
-function Group({ children }: { children: React.ReactNode }) {
-  const { c } = useTheme();
+/** The icon on a row: the colour at low strength behind the icon in full colour. */
+function IconTile({ icon, color: hue }: { icon: React.ComponentProps<typeof Ionicons>["name"]; color: string }) {
+  const { scheme } = useTheme();
+  // The soft dusk tones are made deeper on light panels so the icons stay crisp.
+  const color = scheme === "light" ? readableOnLight(hue) : hue;
   return (
-    <View style={[styles.group, { backgroundColor: c.raised, borderColor: c.hairline }]}>
-      <Divided>{children}</Divided>
+    <View style={[styles.rowIcon, { borderColor: `${color}33` }]}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: 0.16 }]} />
+      <Ionicons name={icon} size={18} color={color} />
     </View>
   );
 }
 
-function SectionLabel({ children }: { children: string }) {
+/** A preference: icon and label, with its control on the line below. */
+function PrefRow({ icon, color, label, children }: { icon: React.ComponentProps<typeof Ionicons>["name"]; color: string; label: string; children: ReactNode }) {
   return (
-    <Txt variant="captionStrong" tone="muted" style={{ paddingHorizontal: 4, marginBottom: -4 }}>
+    <View style={styles.pref}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <IconTile icon={icon} color={color} />
+        <Txt variant="bodyStrong" style={{ flex: 1 }}>
+          {label}
+        </Txt>
+      </View>
       {children}
-    </Txt>
+    </View>
+  );
+}
+
+/** Rows grouped on a softly raised panel, divided by lines that start after the icons. */
+function Group({ label, children }: { label?: string; children: ReactNode }) {
+  const { c } = useTheme();
+  const items = Children.toArray(children).filter(isValidElement);
+  return (
+    <View style={{ gap: 8 }}>
+      {label ? (
+        <Txt variant="footnote" tone="muted" style={{ paddingHorizontal: 6, letterSpacing: 0.4 }}>
+          {label}
+        </Txt>
+      ) : null}
+      <View style={[styles.group, { backgroundColor: c.raised, borderColor: c.hairline }]}>
+        {items.map((child, i) => (
+          <View key={child.key ?? i}>
+            {i > 0 && <View style={[styles.divider, { backgroundColor: c.hairline }]} />}
+            {child}
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -178,98 +236,107 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
           <Button label={confirming === "delete" ? "Keep my account" : "Keep my data"} variant="plain" full onPress={() => setConfirming(null)} />
         </View>
       ) : (
-        <View style={{ gap: SPACE.md }}>
-          {/* Who's signed in; tapping goes to the profile. */}
+        <View style={{ gap: SPACE.lg }}>
+          {/* Who's signed in, on the brand gradient; tapping goes to the profile. */}
           <Pressable
             onPress={() => go("/trends?view=body")}
             accessibilityRole="button"
-            accessibilityLabel={`${name || "You"}, ${email}. Open profile and goals`}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-              styles.who,
-              { backgroundColor: c.raised, borderColor: c.hairline },
-              (hovered || pressed) && { backgroundColor: c.chip },
-            ]}
+            accessibilityLabel={`${name || "You"}, ${demo ? "sample data" : email}. ${demo ? "" : syncShort(sync.phase, sync.lastSyncedAt)}. Open profile and goals`}
+            style={({ pressed }) => [styles.who, pressed && { transform: [{ scale: 0.985 }] }]}
           >
-            <Avatar size={56} />
-            <View style={{ flex: 1 }}>
-              <Txt variant="tagline" numberOfLines={1}>
-                {name || "You"}
-              </Txt>
-              <Txt variant="caption" tone="muted" numberOfLines={1}>
-                {demo ? "Exploring with sample data" : email}
-              </Txt>
+            <GradientFill />
+            <View style={styles.sun} />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+              <Avatar size={58} ring />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="tagline" color="#ffffff" numberOfLines={1}>
+                  {name || "You"}
+                </Txt>
+                <Txt variant="caption" color="rgba(255,255,255,0.78)" numberOfLines={1}>
+                  {demo ? "Exploring with sample data" : email}
+                </Txt>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
             </View>
-            <Ionicons name="chevron-forward" size={16} color={c.inkSubtle} />
+            {!demo && (
+              <View style={styles.status}>
+                <View style={[styles.statusDot, { backgroundColor: sync.phase === "error" ? "#ff9aa8" : sync.phase === "offline" ? "#ffd08a" : "#7cf0c8" }]} />
+                <Txt variant="footnote" color="#ffffff">
+                  {syncShort(sync.phase, sync.lastSyncedAt)}
+                </Txt>
+              </View>
+            )}
           </Pressable>
 
-          {demo ? (
-            <View style={[styles.callout, { borderColor: c.hairline }]}>
-              <GradientFill />
-              <View style={styles.calloutTint} />
-              <Txt variant="bodyStrong" color="#ffffff">
-                Keep your progress
-              </Txt>
-              <Txt variant="caption" color="rgba(255,255,255,0.82)">
-                Nothing in the demo is saved. A free account keeps your data on every device and turns on the AI coach and food logging.
-              </Txt>
-              <Pressable
-                onPress={() => void signOut().then(close)}
-                accessibilityRole="button"
-                accessibilityLabel="Create your free account"
-                style={({ pressed }) => [styles.calloutBtn, pressed && { transform: [{ scale: 0.96 }] }]}
-              >
-                <Txt variant="captionStrong" color="#2a1f6b">
-                  Create your free account
-                </Txt>
-              </Pressable>
-            </View>
-          ) : (
-            <Txt variant="caption" tone={sync.phase === "error" ? "danger" : "muted"} accessibilityLiveRegion="polite" style={{ paddingHorizontal: 4 }}>
+          {!demo && (sync.phase === "error" || sync.phase === "offline") ? (
+            <Txt variant="caption" tone={sync.phase === "error" ? "danger" : "muted"} accessibilityLiveRegion="polite" style={{ paddingHorizontal: 6, marginTop: -SPACE.sm }}>
               {syncLine(sync.phase, sync.lastSyncedAt, sync.error)}
             </Txt>
-          )}
+          ) : null}
 
-          <SectionLabel>Appearance</SectionLabel>
-          <Segmented
-            value={settings.appearance}
-            onChange={(v) => setSettings({ appearance: v })}
-            fill
-            options={[
-              { value: "system", label: "Automatic" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-            ]}
-          />
+          {demo ? (
+            <View style={[styles.callout, { backgroundColor: c.raised, borderColor: c.hairline }]}>
+              <Txt variant="bodyStrong">Keep your progress</Txt>
+              <Txt variant="caption" tone="muted">
+                Nothing in the demo is saved. A free account keeps your data on every device and turns on the AI coach and food logging.
+              </Txt>
+              <Button label="Create your free account" onPress={() => void signOut().then(close)} style={{ alignSelf: "flex-start", marginTop: 6 }} />
+            </View>
+          ) : null}
 
-          <SectionLabel>Body weight in</SectionLabel>
-          <Segmented
-            value={settings.weightUnit ?? "kg"}
-            onChange={(v) => setSettings({ weightUnit: v })}
-            fill
-            options={[
-              { value: "kg", label: "Kilograms" },
-              { value: "lb", label: "Pounds" },
-            ]}
-          />
-
-          <SectionLabel>Settings</SectionLabel>
-          <Group>
-            <LinkRow icon="person" color="#7364e8" label="Profile and goals" onPress={() => go("/trends?view=body")} />
-            <LinkRow icon="git-network" color="#3b9fd8" label="Connections and imports" onPress={() => go("/connections")} />
-            <LinkRow icon="help-circle" color="#d08a3c" label="Help and how it works" onPress={() => go("/help")} />
-            <LinkRow icon="shield-checkmark" color="#5b8f7e" label="Privacy and terms" onPress={() => go("/legal")} />
-            {!demo && <LinkRow icon="sync" color="#2fb39a" label="Sync now" chevron={false} loading={sync.phase === "syncing"} onPress={() => void syncNow("full")} />}
+          <Group label="Preferences">
+            <PrefRow icon={settings.appearance === "light" ? "sunny" : "moon"} color="#9d90ff" label="Appearance">
+              <Segmented
+                value={settings.appearance}
+                onChange={(v) => setSettings({ appearance: v })}
+                fill
+                options={[
+                  { value: "system", label: "Automatic" },
+                  { value: "light", label: "Light" },
+                  { value: "dark", label: "Dark" },
+                ]}
+              />
+            </PrefRow>
+            <PrefRow icon="scale-outline" color="#4fc3d9" label="Body weight in">
+              <Segmented
+                value={settings.weightUnit ?? "kg"}
+                onChange={(v) => setSettings({ weightUnit: v })}
+                fill
+                options={[
+                  { value: "kg", label: "Kilograms" },
+                  { value: "lb", label: "Pounds" },
+                ]}
+              />
+            </PrefRow>
           </Group>
 
-          <Group>
-            <LinkRow icon="log-out-outline" color="#6b6880" label={demo ? "Leave the demo" : "Sign out"} chevron={false} onPress={() => void signOut().then(close)} />
-            {!demo && <LinkRow icon="trash-outline" color="#d9475a" label="Reset all data…" tone="danger" chevron={false} onPress={() => setConfirming("reset")} />}
-            {!demo && <LinkRow icon="person-remove-outline" color="#b03a4a" label="Delete account…" tone="danger" chevron={false} onPress={() => setConfirming("delete")} />}
+          <Group label="Your app">
+            <LinkRow icon="person" color="#9d90ff" label="Profile and goals" detail="Body goal, daily targets, your details" onPress={() => go("/trends?view=body")} />
+            <LinkRow icon="git-network" color="#5ab4f0" label="Connections and imports" detail="Health Connect, imports, backups" onPress={() => go("/connections")} />
+            {!demo && (
+              <LinkRow icon="sync" color="#3fd6a8" label="Sync now" detail="Save and fetch changes from your other devices" chevron={false} loading={sync.phase === "syncing"} onPress={() => void syncNow("full")} />
+            )}
           </Group>
 
-          <Txt variant="footnote" tone="muted" center style={{ marginTop: SPACE.xs }}>
-            {CREDIT}
-          </Txt>
+          <Group label="Support">
+            <LinkRow icon="help-circle" color="#f0a957" label="Help and how it works" detail="Every feature, in plain words" onPress={() => go("/help")} />
+            <LinkRow icon="shield-checkmark" color="#6fd49a" label="Privacy and terms" detail="What's stored and who can see it" onPress={() => go("/legal")} />
+          </Group>
+
+          <Group label="Account">
+            <LinkRow icon="log-out-outline" color="#a9a6c4" label={demo ? "Leave the demo" : "Sign out"} chevron={false} onPress={() => void signOut().then(close)} />
+            {!demo && <LinkRow icon="trash-outline" color="#ff6b7d" label="Reset all data…" tone="danger" chevron={false} onPress={() => setConfirming("reset")} />}
+            {!demo && <LinkRow icon="person-remove-outline" color="#ff6b7d" label="Delete account…" tone="danger" chevron={false} onPress={() => setConfirming("delete")} />}
+          </Group>
+
+          <View style={{ alignItems: "center", gap: 2, marginTop: SPACE.xs }}>
+            <Txt variant="captionStrong" tone="muted">
+              {APP_NAME} {Constants.expoConfig?.version ?? ""}
+            </Txt>
+            <Txt variant="footnote" tone="subtle">
+              {CREDIT}
+            </Txt>
+          </View>
         </View>
       )}
     </Sheet>
@@ -278,52 +345,58 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
 
 const styles = StyleSheet.create({
   who: {
+    borderRadius: 26,
+    padding: 18,
+    gap: 14,
+    overflow: "hidden",
+  },
+  // A soft light from the top-right corner, like the logo's sun.
+  sun: {
+    position: "absolute",
+    top: -70,
+    right: -50,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "rgba(255,201,160,0.16)",
+  },
+  status: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    padding: 14,
-    borderRadius: 22,
-    borderWidth: 1,
+    alignSelf: "flex-start",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+    backgroundColor: "rgba(255,255,255,0.16)",
   },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
   link: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    minHeight: 52,
+    minHeight: 60,
     paddingHorizontal: 14,
+    paddingVertical: 10,
   },
+  pref: { gap: 12, padding: 14 },
   rowIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    borderWidth: 1,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
   },
-  group: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
+  group: { borderRadius: 22, borderWidth: 1, overflow: "hidden" },
+  // Lines between rows start after the icon, as in native settings lists.
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 62 },
   callout: {
     borderRadius: 22,
     padding: 18,
     gap: 6,
-    overflow: "hidden",
     borderWidth: 1,
-  },
-  // A soft light from the top-right corner, like the logo's sun.
-  calloutTint: {
-    position: "absolute",
-    top: -60,
-    right: -40,
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: "rgba(255,201,160,0.18)",
-  },
-  calloutBtn: {
-    alignSelf: "flex-start",
-    marginTop: 8,
-    backgroundColor: "#ffffff",
-    borderRadius: RADIUS.pill,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
   },
   warning: {
     flexDirection: "row",

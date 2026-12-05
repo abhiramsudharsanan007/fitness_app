@@ -14,6 +14,10 @@ export interface TxtProps extends TextProps {
   center?: boolean;
 }
 
+// Phones set to a very large font size: big headings and numbers are already
+// large, so they grow less than reading text, and layouts keep their shape.
+const BIG = new Set<TypeVariant>(["hero", "display", "title", "numeral", "metric"]);
+
 export function Txt({ variant = "body", tone = "ink", color, num, center, style, ...rest }: TxtProps) {
   const { c } = useTheme();
   const toneColor = {
@@ -35,6 +39,7 @@ export function Txt({ variant = "body", tone = "ink", color, num, center, style,
         center && { textAlign: "center" },
         style,
       ]}
+      maxFontSizeMultiplier={BIG.has(variant) ? 1.15 : 1.4}
       {...rest}
     />
   );

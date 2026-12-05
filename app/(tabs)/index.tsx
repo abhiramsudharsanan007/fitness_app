@@ -78,7 +78,7 @@ export default function Today() {
         ) : (
           // Phones have no sidebar, so the account lives on the avatar here.
           <Pressable onPress={() => setAccount(true)} accessibilityRole="button" accessibilityLabel="Account and settings" hitSlop={8} style={({ pressed }) => pressed && { opacity: 0.7 }}>
-            <Avatar size={36} />
+            <Avatar size={42} ring />
           </Pressable>
         )
       }
