@@ -50,7 +50,7 @@ function NumberCell({ value, onChange, label }: { value: number; onChange: (n: n
   );
 }
 
-export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => void }) {
+export function ExerciseCard({ ex, onRest, onGuide }: { ex: ExerciseEntry; onRest: () => void; onGuide: () => void }) {
   const { c } = useTheme();
   const updateSet = useStore((s) => s.updateSet);
   const addSet = useStore((s) => s.addSet);
@@ -60,7 +60,8 @@ export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => 
   const workouts = useStore((s) => s.workouts);
   const vol = ex.sets.reduce((a, s) => a + (s.done ? s.reps * s.weight : 0), 0);
 
-  const next = useMemo(() => suggestNext(ex.name, workouts), [ex.name, workouts]);
+  const timed = ex.sets.some((set) => set.durationSec !== undefined);
+  const next = useMemo(() => timed ? null : suggestNext(ex.name, workouts), [ex.name, timed, workouts]);
   const record = useMemo(() => bestE1rm(ex.name, workouts), [ex.name, workouts]);
   const started = ex.sets.some((s) => s.done);
   const differs = !!next && (next.sets.length !== ex.sets.length || next.sets.some((p, i) => p.weight !== ex.sets[i].weight || p.reps !== ex.sets[i].reps));
@@ -80,6 +81,7 @@ export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => 
         </View>
         <IconButton icon="trash-outline" label={`Remove ${ex.name}`} size={36} onPress={() => removeExercise(ex.id)} />
       </View>
+      <Button label="Demo and rep counter" accessibilityLabel={`Demo and rep counter for ${ex.name}`} icon="play" variant="pearl" size="sm" onPress={onGuide} />
 
       {(next || plates || warm.length > 0) && (
         <View style={[styles.coach, { backgroundColor: c.raised }]}>
@@ -114,7 +116,7 @@ export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => 
       )}
 
       <View style={styles.setHeader}>
-        {["Set", "kg", "Reps"].map((h, i) => (
+      {["Set", "kg", timed ? "Seconds" : "Reps"].map((h, i) => (
           <Txt key={h} variant="footnote" tone="subtle" style={i === 0 ? styles.colSet : styles.colNum}>
             {h}
           </Txt>
@@ -144,7 +146,8 @@ export function ExerciseCard({ ex, onRest }: { ex: ExerciseEntry; onRest: () => 
             <NumberCell value={set.weight} label={`Set ${i + 1} weight in kg`} onChange={(n) => updateSet(ex.id, i, { weight: n })} />
           </View>
           <View style={styles.colNum}>
-            <NumberCell value={set.reps} label={`Set ${i + 1} reps`} onChange={(n) => updateSet(ex.id, i, { reps: Math.round(n) })} />
+              <NumberCell value={set.durationSec ?? set.reps} label={`Set ${i + 1} ${set.durationSec !== undefined ? "seconds" : "reps"}`}
+                onChange={(n) => updateSet(ex.id, i, set.durationSec !== undefined ? { durationSec: Math.max(1, Math.round(n)) } : { reps: Math.round(n) })} />
           </View>
           <Pressable
             accessibilityRole="checkbox"

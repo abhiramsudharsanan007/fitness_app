@@ -17,6 +17,7 @@ import {
   hasPlan,
   isWorkout,
   planFor,
+  planKey,
   toggleDone,
   weekAdherence,
   weekDates,
@@ -161,7 +162,7 @@ export function Planner() {
         {isWorkout(day) ? (
           <>
             {day.exercises.map((e) => {
-              const key = e.name.trim().toLowerCase();
+              const key = planKey(e.name);
               const on = ticked.has(key);
               const locked = future || logged.has(key);
               return (
@@ -191,14 +192,12 @@ export function Planner() {
               <Button
                 label="Start this workout"
                 icon="play"
-                onPress={() => startPlanned(day.exercises.filter((e) => !ticked.has(e.name.trim().toLowerCase())))}
+                onPress={() => startPlanned(day.exercises.filter((e) => !ticked.has(planKey(e.name))), day.title)}
                 style={{ marginTop: SPACE.sm }}
               />
             )}
             {status === "missed" && (
-              <Txt variant="caption" tone="muted">
-                Missed. No problem: tap the exercises you did, or move this session with Change.
-              </Txt>
+              <Txt variant="caption" tone="muted">Missed this session? Tick the exercises you did, or use Change to update the day.</Txt>
             )}
           </>
         ) : status === "extra" ? (
@@ -214,6 +213,9 @@ export function Planner() {
             Tap Change to plan a session or a rest day.
           </Txt>
         )}
+      </View>
+      <View style={styles.actions}>
+        <Button label="Ask the coach" icon="chatbubble-ellipses-outline" variant="secondary" size="sm" onPress={() => setSheet("coach")} />
       </View>
       <View style={{ flexDirection: "row", marginTop: SPACE.xs }}>
         <HelpLink topic="plan" />

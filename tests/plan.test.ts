@@ -4,6 +4,7 @@ import {
   cleanPlan,
   dayStatus,
   EMPTY_PLAN,
+  planKey,
   isWorkout,
   planFor,
   prunePlan,
@@ -57,7 +58,8 @@ describe("status", () => {
   it("ticks by hand", () => {
     const t = toggleDone(toggleDone(p, MON, "Barbell back squat"), MON, "Romanian deadlift");
     expect(dayStatus(t, MON, WED, []).status).toBe("done");
-    expect(toggleDone(t, MON, "Romanian deadlift").done[MON]).toEqual(["barbell back squat"]);
+    // Ticks are saved as the movement's key (lib/plan planKey).
+    expect(toggleDone(t, MON, "Romanian deadlift").done[MON]).toEqual([planKey("Barbell back squat")]);
   });
   it("marks a workout on an unplanned or rest day as extra, outside the score", () => {
     const withRest = setDay(p, WED, { rest: true }, "week");

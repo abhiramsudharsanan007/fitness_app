@@ -4,10 +4,11 @@
 import { adaptiveMaintenance, AUTO_EVERY_DAYS, autoStep } from "./adaptive";
 import { fromKey, todayKey } from "./date";
 import { useStore } from "./store";
+import { hasNutritionTargets } from "./health";
 
 export function maybeUpdateTarget(today = todayKey()): boolean {
   const s = useStore.getState();
-  if (!s.settings.autoTarget || s.demo) return false;
+  if (!s.settings.autoTarget || s.demo || !hasNutritionTargets(s.profile)) return false;
   const last = s.settings.autoTargetOn;
   if (last && (fromKey(today).getTime() - fromKey(last).getTime()) / 864e5 < AUTO_EVERY_DAYS) return false;
   const a = adaptiveMaintenance(s.meals, s.weights, s.profile);

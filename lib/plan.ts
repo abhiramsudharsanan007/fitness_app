@@ -4,6 +4,7 @@
 // themselves. "Suggest a week" builds a plan on the device from the body
 // goal, days per week, equipment and experience (no AI).
 // Tested in tests/plan.test.ts.
+import { exerciseKey } from "@/backend/lib/exercise-names";
 import { addDays, dateKey, fromKey } from "./date";
 import type { BodyGoal, Experience } from "./physique";
 
@@ -59,7 +60,10 @@ export function planFor(plan: TrainingPlan, date: string): PlanDay | null {
   return plan.dates[date] ?? plan.week[weekdayOf(date)] ?? null;
 }
 
-const norm = (s: string) => s.trim().toLowerCase();
+// Every name of one movement gives the same key, so "Bench press" in the plan
+// is ticked by the library's "Barbell Bench Press - Medium Grip".
+export const planKey = exerciseKey;
+const norm = planKey;
 
 /** Planned exercises done on a date: ticked by hand, or in a finished workout with a completed set. */
 export function doneOn(plan: TrainingPlan, date: string, workouts: { date: string; exercises: { name: string; sets: { done: boolean }[] }[] }[]) {
@@ -110,7 +114,8 @@ export function weekAdherence(plan: TrainingPlan, today: string, workouts: Param
 export function toggleDone(plan: TrainingPlan, date: string, name: string): TrainingPlan {
   const list = plan.done[date] ?? [];
   const k = norm(name);
-  const next = list.includes(k) ? list.filter((x) => x !== k) : [...list, k];
+  // Older saved ticks may be in another form ("bench press"), so compare keys.
+  const next = list.some((x) => norm(x) === k) ? list.filter((x) => norm(x) !== k) : [...list, k];
   const done = { ...plan.done };
   if (next.length) done[date] = next;
   else delete done[date];

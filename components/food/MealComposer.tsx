@@ -4,10 +4,10 @@
 import { lazy, Suspense, useState } from "react";
 import { View } from "react-native";
 
-import { Card, Notice, Segmented, Txt } from "@/components/ui";
+import { Button, Card, Notice, Row, Segmented, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { BarcodeProduct, parseFood } from "@/lib/api";
-import { timeNow } from "@/lib/date";
+import { relativeDay, timeNow } from "@/lib/date";
 import { PreparedPhoto } from "@/lib/photo";
 import { FoodEntry, FoodItem, useStore } from "@/lib/store";
 import { DescribeMeal } from "./composer/DescribeMeal";
@@ -26,13 +26,14 @@ type Mode = "describe" | "search" | "photo" | "barcode";
 export function MealComposer({ date, isToday, onManual }: { date: string; isToday: boolean; onManual: () => void }) {
   const addMeal = useStore((s) => s.addMeal);
 
-  const [mode, setMode] = useState<Mode>("describe");
+  const [mode, setMode] = useState<Mode>("search");
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [draftDate, setDraftDate] = useState(date);
   const [barcode, setBarcode] = useState(false);
   const [picked, setPicked] = useState<BarcodeProduct | null>(null);
   const [added, setAdded] = useState("");
@@ -54,6 +55,7 @@ export function MealComposer({ date, isToday, onManual }: { date: string; isToda
     setError("");
     try {
       const parsed = await parseFood(q, fromPhoto && photo ? { data: photo.data, mime: photo.mime } : undefined);
+      setDraftDate(date);
       setDraft({
         ...parsed,
         meal: isToday ? parsed.meal : mealForNow(),
@@ -70,8 +72,8 @@ export function MealComposer({ date, isToday, onManual }: { date: string; isToda
   const save = () => {
     if (!draft) return;
     const { meal, name, items, kcal, protein, carbs, fat, fiber, source } = draft;
-    addMeal({ date, time: timeNow(), meal, name, items, kcal, protein, carbs, fat, fiber, source });
-    setAdded(`${name} added to ${meal}.`);
+    addMeal({ date: draftDate, time: timeNow(), meal, name, items, kcal, protein, carbs, fat, fiber, source });
+    setAdded(`${name} added to ${meal} · ${relativeDay(draftDate)}.`);
     reset();
   };
 
@@ -101,7 +103,6 @@ export function MealComposer({ date, isToday, onManual }: { date: string; isToda
       error={error}
       busy={busy}
       onEstimate={analyse}
-      onManual={onManual}
     />
   ) : mode === "search" ? (
     <Suspense fallback={<Loading />}>
@@ -122,25 +123,27 @@ export function MealComposer({ date, isToday, onManual }: { date: string; isToda
   return (
     <Card>
       <View style={{ gap: SPACE.md }}>
-        <View style={{ gap: 4 }}>
-          <Txt variant="tagline">Log a meal</Txt>
-          <Txt variant="caption" tone="muted">
-            Describe it, search a food, snap a photo or scan a packet. You check the numbers before anything is saved.
-          </Txt>
-        </View>
+        <Row gap={SPACE.xs} wrap>
+          <View style={{ flex: 1 }}>
+            <Txt variant="tagline">{draft ? "Review meal" : "Log a meal"}</Txt>
+            <Txt variant="caption" tone="muted">{relativeDay(draft ? draftDate : date)}</Txt>
+          </View>
+          {!draft && <Button label="Enter manually" variant="plain" onPress={onManual} />}
+        </Row>
 
         {!draft && (
           <Segmented
             fill
             value={mode}
             onChange={(v) => {
+              if (busy) return;
               setMode(v);
               setError("");
               setAdded("");
             }}
             options={[
-              { value: "describe", label: "Describe" },
               { value: "search", label: "Search" },
+              { value: "describe", label: "Describe" },
               { value: "photo", label: "Photo" },
               { value: "barcode", label: "Scan" },
             ]}

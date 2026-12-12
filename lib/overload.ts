@@ -2,6 +2,7 @@
 // the last sessions with "double progression" (add reps up to the top of the
 // range, then add weight and start the range again). Also warm-up sets and
 // plates per side for barbell lifts. Pure maths on the device, no AI.
+import { exerciseKey } from "@/backend/lib/exercise-names";
 import { e1rm } from "./records";
 import type { Workout } from "./store";
 
@@ -39,11 +40,13 @@ const round = (kg: number, step: number) => Math.max(0, Math.round(kg / step) * 
 
 /** Past sessions of one exercise, oldest first, each as its sets. */
 export function sessionsOf(name: string, workouts: Workout[]): PlannedSet[][] {
-  const key = name.trim().toLowerCase();
+  // "Bench press" and the library's "Barbell Bench Press - Medium Grip" are one lift.
+  const key = exerciseKey(name);
   return [...workouts]
     .sort((a, b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt)
-    .flatMap((w) => w.exercises.filter((e) => e.name.trim().toLowerCase() === key && e.sets.length))
-    .map((e) => e.sets.map((s) => ({ reps: s.reps, weight: s.weight })));
+    .flatMap((w) => w.exercises.filter((e) => exerciseKey(e.name) === key && e.sets.length))
+    .map((e) => e.sets.filter((s) => s.durationSec === undefined).map((s) => ({ reps: s.reps, weight: s.weight })))
+    .filter((sets) => sets.length > 0);
 }
 
 const best = (sets: PlannedSet[]) => Math.max(0, ...sets.map((s) => e1rm(s.weight, s.reps)));

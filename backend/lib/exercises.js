@@ -3,8 +3,6 @@
 //  Data: free-exercise-db (github.com/yuhonas/free-exercise-db), public domain (Unlicense).
 //  Loaded once into memory at startup; searches cost nothing.
 // ─────────────────────────────────────────────
-const path = require('path');
-
 const IMAGE_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/';
 
 // Muscle names the app uses → muscle names in the dataset.
@@ -54,7 +52,7 @@ const BODY_PART = {
 // Fix mis-encoded characters present in the source data (e.g. "Â°" → "°").
 const clean = (s) => String(s).replace(/Â/g, '').replace(/\s+/g, ' ').trim();
 
-const raw = require(path.join(__dirname, '..', 'data', 'exercises.json'));
+const raw = require('../data/exercises.json');
 
 /** Normalised to the shape the app already renders. */
 const EXERCISES = raw.map((e) => {
@@ -77,6 +75,17 @@ const EXERCISES = raw.map((e) => {
 
 const LEVEL_RANK = { beginner: 0, intermediate: 1, expert: 2 };
 const strip = ({ _search, ...rest }) => rest;
+
+// Plain names ("Bench press") for library exercises live in exercise-names.js.
+const { nameKey, ALIASES } = require('./exercise-names');
+const guides = new Map(EXERCISES.map((e) => [nameKey(e.name), e]));
+
+/** Return only an exact movement or a known alias, never a fuzzy substitute. */
+function guideFor(name) {
+  const key = nameKey(name);
+  const exercise = guides.get(key) ?? guides.get(ALIASES[key]);
+  return exercise ? strip(exercise) : null;
+}
 
 // Specialist variants that should not outrank the standard version of a lift.
 const NICHE = /\b(chains?|bands?|plate movers|powerlifting|jerk|partner|sled|board)\b/;
@@ -128,4 +137,17 @@ function byMuscle(muscle, limit = 20) {
     .map(strip);
 }
 
-module.exports = { searchByName, byMuscle, count: EXERCISES.length };
+/** A region can include several primary muscles, e.g. lats, traps and lower back. */
+function byRegion(muscles, limit = 20) {
+  const lists = muscles.map((muscle) => byMuscle(muscle, limit));
+  const exercises = new Map();
+  for (let i = 0; i < limit && exercises.size < limit; i++) {
+    for (const list of lists) {
+      const item = list[i];
+      if (item) exercises.set(item.id, item);
+    }
+  }
+  return Array.from(exercises.values()).slice(0, limit);
+}
+
+module.exports = { searchByName, byMuscle, byRegion, guideFor, count: EXERCISES.length };

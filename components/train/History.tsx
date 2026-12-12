@@ -50,7 +50,7 @@ function HistoryItem({ w }: { w: Workout }) {
                 {e.name}
               </Txt>
               <Txt variant="caption" tone="muted" num>
-                {e.sets.map((s) => `${s.weight}×${s.reps}`).join("  ")}
+                {e.sets.map((s) => s.durationSec !== undefined ? `${s.durationSec} s` : `${s.weight}×${s.reps}`).join("  ")}
               </Txt>
             </Row>
           ))}

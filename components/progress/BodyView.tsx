@@ -11,36 +11,40 @@ import { TapeCard } from "@/components/health-hub/Tape";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { Cell, Grid } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
+import { hasNutritionTargets, isTeen } from "@/lib/health";
+import { useStore } from "@/lib/store";
 
 export function BodyView() {
   const [quick, setQuick] = useState<QuickKind | null>(null);
   const [account, setAccount] = useState(false);
+  const teen = useStore((s) => isTeen(s.profile.age));
+  const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
 
   return (
     <View style={{ gap: SPACE.stack }}>
       <ConnectionsLink />
       <Grid>
-        <Cell span={2}>
+        {hasTargets && <Cell span={2}>
           <GoalCard />
-        </Cell>
-        <Cell>
+        </Cell>}
+        {!teen && <Cell>
           <WeightCard onLog={() => setQuick("weight")} />
-        </Cell>
-        <Cell>
+        </Cell>}
+        {hasTargets && <Cell>
           <MeasurementsCard />
-        </Cell>
-        <Cell span={2}>
+        </Cell>}
+        {!teen && <Cell span={2}>
           <TapeCard />
-        </Cell>
-        <Cell span={2}>
+        </Cell>}
+        {hasTargets && <Cell span={2}>
           <RecentCard />
-        </Cell>
-        <Cell>
+        </Cell>}
+        {hasTargets && <Cell>
           <TargetsCard />
-        </Cell>
-        <Cell>
+        </Cell>}
+        {!teen && <Cell>
           <ProfileCard onAccount={() => setAccount(true)} />
-        </Cell>
+        </Cell>}
       </Grid>
       <QuickLog kind={quick} onClose={() => setQuick(null)} />
       <AccountSheet visible={account} onClose={() => setAccount(false)} />

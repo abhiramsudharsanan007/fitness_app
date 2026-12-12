@@ -6,6 +6,9 @@ node_modules/
 # Expo
 .expo/
 dist/
+dist-catalog/
+dist-glutes/
+dist-guided/
 dist-pages/
 dist-server/
 web-build/
@@ -57,3 +60,4 @@ dist-web*/
 # Playwright
 playwright-report/
 test-results/
+.mascot-build/

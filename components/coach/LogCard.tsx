@@ -2,18 +2,21 @@
 // "had 2 idli and sambar"). Nothing is saved until the user taps Log; after
 // that the card says what was logged, with Undo in the usual toast.
 import { Href, router } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { MEAL_OPTIONS } from "@/components/food/meal-time";
-import { Button, Segmented, Txt } from "@/components/ui";
+import { MealDraftEditor } from "@/components/food/composer/MealDraftEditor";
+import { Button, Segmented, Sheet, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
 import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber, relativeDay, timeNow } from "@/lib/date";
 import type { LiftLine } from "@/lib/chat-workout";
-import { ChatAction, ChatMessage, useStore } from "@/lib/store";
+import { ChatAction, ChatMessage, totalsFromItems, useStore } from "@/lib/store";
 import { offerUndo } from "@/lib/undo";
 import { useWeightUnit } from "@/lib/units";
+import { LiftDraft } from "./LiftDraft";
 
 const mealName = (m: string) => m.charAt(0).toUpperCase() + m.slice(1);
 
@@ -44,6 +47,7 @@ export function LogCard({ m }: { m: ChatMessage }) {
   const { c } = useTheme();
   const u = useWeightUnit();
   const update = useStore((s) => s.updateChatAction);
+  const [editing, setEditing] = useState(false);
   const a = m.action!;
   const day = relativeDay(a.date).toLowerCase();
 
@@ -187,8 +191,24 @@ export function LogCard({ m }: { m: ChatMessage }) {
             }}
           />
         )}
+        {a.kind === "food" && <Button label="Edit meal and macros" variant="secondary" size="sm" onPress={() => setEditing(true)} />}
+        {a.kind === "workout" && a.lifts.length > 0 && <Button label="Edit workout" variant="secondary" size="sm" onPress={() => setEditing(true)} />}
         <Button label="Not now" variant="plain" size="sm" onPress={() => update(m.id, { status: "dismissed" })} />
       </View>
+      {editing && a.kind === "food" && (
+        <Sheet visible title="Edit meal and macros" onClose={() => setEditing(false)}>
+          <MealDraftEditor name={a.name} items={a.items} onCancel={() => setEditing(false)} onApply={(name, items) => {
+            update(m.id, { name, items, ...totalsFromItems(items) });
+            setEditing(false);
+          }} />
+        </Sheet>
+      )}
+      {editing && a.kind === "workout" && (
+        <LiftDraft lifts={a.lifts} onClose={() => setEditing(false)} onSave={(lifts) => {
+          update(m.id, { lifts });
+          setEditing(false);
+        }} />
+      )}
     </View>
   );
 }

@@ -1,13 +1,13 @@
 // Coach: ask the AI coach, or browse the exercise library. The chat lives in
 // components/coach.
 import Head from "expo-router/head";
+import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chat, chatColumn } from "@/components/coach/Chat";
-import { ExerciseList } from "@/components/train/ExerciseList";
-import { Button, Row, Screen, Segmented, Txt } from "@/components/ui";
+import { Button, ConfirmSheet, Row, Txt } from "@/components/ui";
 import { Backdrop } from "@/components/ui/Backdrop";
 import { APP_NAME } from "@/constants/brand";
 import { SPACE } from "@/constants/theme";
@@ -16,34 +16,13 @@ import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
 
 export default function Coach() {
-  const [tab, setTab] = useState<"chat" | "library">("chat");
   const chatCount = useStore((s) => s.chat.length);
   const clearChat = useStore((s) => s.clearChat);
+  const [reset, setReset] = useState(false);
+  const [session, setSession] = useState(0);
   const { c } = useTheme();
   const { gutter, isWide } = useLayout();
   const insets = useSafeAreaInsets();
-
-  const tabs = (
-    <Segmented
-      value={tab}
-      onChange={setTab}
-      options={[
-        { value: "chat", label: "Ask the coach" },
-        { value: "library", label: "Exercise library" },
-      ]}
-    />
-  );
-
-  if (tab === "library") {
-    return (
-      <Screen title="Coach">
-        <View style={{ gap: SPACE.md, maxWidth: 760 }}>
-          {tabs}
-          <ExerciseList />
-        </View>
-      </Screen>
-    );
-  }
 
   // The chat manages its own scroll + composer, so it sits outside <Screen>'s scroll view.
   return (
@@ -58,15 +37,20 @@ export default function Coach() {
             <Txt variant="display" style={{ flex: 1 }} accessibilityRole="header">
               Coach
             </Txt>
-            {chatCount > 0 && <Button label="New chat" variant="plain" onPress={clearChat} />}
+            {chatCount > 0 && <Button label="New chat" icon="add" variant="plain" onPress={() => setReset(true)} />}
           </Row>
-          {tabs}
+          <Row gap={SPACE.sm} wrap>
+            <Button label="Plan with AI" icon="sparkles" variant="secondary" onPress={() => router.navigate({ pathname: "/train", params: { planner: "week" } })} />
+            <Button label="Exercise library" variant="secondary" onPress={() => router.navigate({ pathname: "/train", params: { library: "1" } })} />
+          </Row>
         </View>
       </View>
       {/* The message box rides above the keyboard on phones. */}
       <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={{ flex: 1 }}>
-        <Chat />
+        <Chat key={session} />
       </KeyboardAvoidingView>
+      <ConfirmSheet visible={reset} title="Start a new chat?" body="This clears the current conversation." confirmLabel="Start new chat" destructive
+        onClose={() => setReset(false)} onConfirm={() => { clearChat(); setSession((current) => current + 1); setReset(false); }} />
     </View>
   );
 }

@@ -129,11 +129,14 @@ describe("prompts", () => {
 describe("training plan", () => {
   it("checks the request", () => {
     expect(schemas.coachPlan.safeParse({ days: 4, equipment: "gym", goal: "lean", context }).success).toBe(true);
+    expect(schemas.coachPlan.safeParse({ days: 1, weekday: 3, equipment: "none", context }).success).toBe(true);
+    expect(schemas.coachPlan.safeParse({ days: 1, weekday: 7, equipment: "none", context }).success).toBe(false);
     expect(schemas.coachPlan.safeParse({ days: 9, equipment: "gym", context }).success).toBe(false);
     expect(schemas.coachPlan.safeParse({ days: 3, equipment: "rocket", context }).success).toBe(false);
   });
   it("puts the request inside its own block", () => {
     const p: string = prompts.coachPlanPrompt({ days: 3, equipment: "none", request: "bad knee, no jumping", context });
+    expect(prompts.coachPlanPrompt({ days: 1, weekday: 3, equipment: "none", context })).toContain("single workout on weekday 3");
     expect(p).toContain("Exactly 3 training days");
     expect(p).toContain("<request>bad knee, no jumping</request>");
     expect(p).toContain("no equipment");

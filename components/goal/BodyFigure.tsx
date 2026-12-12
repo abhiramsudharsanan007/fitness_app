@@ -3,7 +3,7 @@
 // are you now" picker and the now → target picture all use it, so they always
 // match, and it can glide between shapes when a choice changes (useTween).
 // A soft silhouette on purpose: it shows a shape, not a person.
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Stop } from "react-native-svg";
 
 import { useTween } from "@/hooks/use-tween";
@@ -134,6 +134,8 @@ export const BodyFigure = memo(function BodyFigure({
   detail = "rgba(52, 36, 120, 0.28)",
   glide = true,
   id = "fig",
+  view = "front",
+  overlay,
 }: FigureShape & {
   sex: Sex;
   /** Height in pixels; the width is half of it. */
@@ -145,6 +147,8 @@ export const BodyFigure = memo(function BodyFigure({
   glide?: boolean;
   /** Unique per figure on a screen (gradient ids). */
   id?: string;
+  view?: "front" | "back";
+  overlay?: ReactNode;
 }) {
   const fatT = useTween(fat, 420);
   const muscleT = useTween(muscle, 420);
@@ -172,7 +176,13 @@ export const BodyFigure = memo(function BodyFigure({
       <Path d={s.torso} fill={fill} />
       <Circle cx={CX} cy={16.5} r={10 + F * 0.8} fill={color} />
 
-      {def > 0.02 && (
+      {view === "back" && (
+        <>
+          <Line x1={50} y1={35} x2={50} y2={91} stroke={detail} strokeWidth={1.25} />
+          <Path d="M34 49 Q40 64 48 68 M66 49 Q60 64 52 68 M35 88 Q41 84 48 91 M65 88 Q59 84 52 91" stroke={detail} strokeWidth={1.2} fill="none" />
+        </>
+      )}
+      {view === "front" && def > 0.02 && (
         <>
           {/* Chest line, centre line and abs; deltoid and quad hints. */}
           <Path
@@ -198,6 +208,7 @@ export const BodyFigure = memo(function BodyFigure({
           <Path d={`M${2 * CX - s.lx + 1},112 Q${2 * CX - s.lx - 2},124 ${2 * CX - (s.lx + 0.5)},134`} stroke={detail} strokeWidth={0.7} fill="none" opacity={def * 0.8} />
         </>
       )}
+      {overlay}
     </Svg>
   );
 });

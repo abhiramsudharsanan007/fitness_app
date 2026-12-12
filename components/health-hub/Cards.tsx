@@ -88,7 +88,7 @@ export function ReadinessCard({ onCheckIn, compact }: { onCheckIn?: () => void; 
     );
   return (
     <Card style={{ flexGrow: 1 }}>
-      <Head icon="flash" color={r ? BAND_COLOR[r.band] : DATA.sleep} title="Readiness" sub={r ? r.advice : "From last night’s sleep, soreness, stress, mood and recent training."} />
+      <Head icon="flash" color={r ? BAND_COLOR[r.band] : DATA.sleep} title="Readiness" sub={r ? "An estimate from today’s check-in and recent workout logs." : "Log last night’s sleep to see an estimate."} />
       {r ? (
         <View style={{ gap: SPACE.md }}>
           <View style={styles.readRow} accessible accessibilityLabel={`Readiness ${r.score} out of 100: ${r.title}`}>
@@ -102,14 +102,27 @@ export function ReadinessCard({ onCheckIn, compact }: { onCheckIn?: () => void; 
               <Meter value={r.score} max={100} color={BAND_COLOR[r.band]} height={6} />
             </View>
           </View>
+          <View style={{ gap: SPACE.xs }}>
+            <Txt variant="bodyStrong">What to do today</Txt>
+            <Txt variant="caption" tone="muted">{r.advice}</Txt>
+          </View>
+          <Txt variant="bodyStrong">What went into the score</Txt>
           <View style={styles.factors}>
             {r.factors.map((f) => (
-              <View key={f.label} style={[styles.factor, { backgroundColor: c.raised }]}>
+              <View key={f.key} style={[styles.factor, { backgroundColor: c.raised, width: "100%" }]}>
                 <Ionicons name={f.good ? "checkmark-circle" : "alert-circle"} size={13} color={f.good ? TONE.good : TONE.watch} />
-                <Txt variant="footnote">{f.label}</Txt>
+                <View style={{ flex: 1 }}>
+                  <Txt variant="captionStrong">{f.name}</Txt>
+                  <Txt variant="footnote" tone="muted">{f.label}</Txt>
+                </View>
+                <Txt variant="captionStrong" num>{f.max ? `${Math.round(f.points)} / ${f.max}` : f.points}</Txt>
               </View>
             ))}
           </View>
+          {r.missing.length > 0 && (
+            <Txt variant="caption" tone="muted">Partial check-in. The score uses neutral values until you log {r.missing.map((name) => name.toLowerCase()).join(", ")}.</Txt>
+          )}
+          {onCheckIn && <Button label="Update check-in" icon="sunny" variant="secondary" size="sm" onPress={onCheckIn} />}
         </View>
       ) : (
         onCheckIn && <Button label="Check in" icon="sunny" variant="secondary" size="sm" onPress={onCheckIn} />

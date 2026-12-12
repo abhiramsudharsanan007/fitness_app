@@ -20,13 +20,11 @@ import { Bubble, Thinking } from "./Bubble";
 import { Attachment, Composer } from "./Composer";
 
 const SUGGESTIONS = [
-  "Had 2 idli and sambar for breakfast",
-  "Bench press 3x10 at 60 kg, squats 3x8 at 80 kg",
-  "How did my last 7 days go?",
-  "What should I eat tonight to hit my protein?",
-  "Plan a 45-minute upper-body workout",
-  "Is my calorie target right for my goal?",
-];
+  { label: "Log a drink", example: "I drank 500 ml of water", icon: "water-outline" },
+  { label: "Log a workout", example: "Bench press 3x10 at 60 kg, squats 3x8 at 80 kg", icon: "barbell-outline" },
+  { label: "Review my week", example: "How did my last 7 days go?", icon: "stats-chart-outline" },
+  { label: "Find a meal idea", example: "Suggest a dinner I can make in 20 minutes", icon: "restaurant-outline" },
+] as const;
 
 /** The centred reading column shared by the chat and the Coach header. */
 export const chatColumn = { width: "100%", maxWidth: 760, alignSelf: "center" } as const;
@@ -34,24 +32,24 @@ export const chatColumn = { width: "100%", maxWidth: 760, alignSelf: "center" } 
 function Suggestions({ onPick }: { onPick: (s: string) => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ gap: SPACE.md, paddingTop: SPACE.sm }}>
-      <Txt variant="lead" tone="muted" style={{ maxWidth: 520 }}>
-        Ask about your meals, training or progress, or just tell it what you ate, lifted, drank or weighed and it offers to log it. After it suggests a meal or a workout, say “add it to my tracker”. The
-        coach sees a short summary of what you’ve logged, so answers fit you.
-      </Txt>
-      <View style={{ gap: 8 }}>
+    <View style={{ gap: SPACE.sm, paddingTop: SPACE.sm }}>
+      <Txt variant="tagline">What would you like help with?</Txt>
+      <View style={styles.suggestions}>
         {SUGGESTIONS.map((s) => (
           <Pressable
-            key={s}
-            onPress={() => onPick(s)}
+            key={s.label}
+            onPress={() => onPick(s.example)}
             accessibilityRole="button"
-            accessibilityLabel={`Ask the coach: ${s}`}
+            accessibilityLabel={s.label}
+            accessibilityHint="Adds an example to the message field"
             style={({ pressed }) => [styles.suggestion, { backgroundColor: c.surface, borderColor: c.hairline }, pressed && { transform: [{ scale: 0.98 }] }]}
           >
-            <Txt tone="primary" style={{ flex: 1 }}>
-              {s}
-            </Txt>
-            <Ionicons name="arrow-up-circle" size={22} color={c.primary} />
+            <Ionicons name={s.icon} size={21} color={c.primary} aria-hidden />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt variant="bodyStrong">{s.label}</Txt>
+              <Txt variant="caption" tone="muted" numberOfLines={2}>{s.example}</Txt>
+            </View>
+            <Ionicons name="arrow-forward" size={17} color={c.inkSubtle} aria-hidden />
           </Pressable>
         ))}
       </View>
@@ -85,6 +83,11 @@ export function Chat() {
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const scroll = useRef<ScrollView>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
 
   useEffect(() => {
     // An empty chat starts at the top, so its introduction is read first.
@@ -125,6 +128,7 @@ export function Chat() {
         setThinking(true);
         try {
           const parsed = await parseFood(description.slice(0, 480));
+          if (!alive.current) return;
           const { name, items, kcal, protein, carbs, fat, fiber } = parsed;
           if (!items.length) throw new Error("I couldn't find any food in that. Tell me what you ate, like \"had 2 eggs and toast\".");
           addChat({
@@ -195,7 +199,7 @@ export function Chat() {
         context: coachContext(),
         ...(img ? { image: { data: img.b64, mime: img.mime } } : {}),
       });
-      addChat({ role: "coach", text: reply });
+      if (alive.current) addChat({ role: "coach", text: reply });
     } catch (e) {
       setError(e instanceof Error ? e.message : "The coach couldn't answer. Try again.");
     } finally {
@@ -208,7 +212,7 @@ export function Chat() {
       <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: SPACE.lg }} keyboardShouldPersistTaps="handled">
         <View style={chatColumn}>
           {chat.length === 0 ? (
-            <Suggestions onPick={send} />
+            <Suggestions onPick={(example) => { setInput(example); setError(""); }} />
           ) : (
             <View style={{ gap: 10 }}>
               {chat.map((m) => (
@@ -231,5 +235,6 @@ export function Chat() {
 }
 
 const styles = StyleSheet.create({
-  suggestion: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: RADIUS.lg, paddingHorizontal: 16, paddingVertical: 14 },
+  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs },
+  suggestion: { flexDirection: "row", flexBasis: 260, flexGrow: 1, alignItems: "center", gap: SPACE.sm, borderWidth: 1, borderRadius: RADIUS.lg, padding: SPACE.sm },
 });

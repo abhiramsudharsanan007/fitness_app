@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
+import { useRouter } from "expo-router";
 import { useShallow } from "zustand/react/shallow";
 
 import { AccountSheet, Avatar } from "@/components/account/AccountSheet";
@@ -17,13 +18,16 @@ import { Insight } from "@/components/today/Insight";
 import { MoodTile } from "@/components/today/MoodTile";
 import { PlanTile } from "@/components/today/PlanTile";
 import { ActivityTile, ExerciseTile, FoodTile, SleepTile, StepsTile, WaterTile, WeightTile, WorkoutsTile } from "@/components/today/Tiles";
-import { Button, Cell, Grid, Screen } from "@/components/ui";
+import { Button, Card, Cell, Grid, Notice, Screen, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useLayout } from "@/hooks/use-theme";
 import { useFirstShow } from "@/hooks/use-tween";
 import { greeting, longDate } from "@/lib/date";
 import { hasPlan } from "@/lib/plan";
 import { useStore } from "@/lib/store";
+import { syncNow, useSync } from "@/lib/sync";
+import { hasNutritionTargets, isTeen } from "@/lib/health";
+import { RoutinePrompt } from "@/components/train/RoutineRules";
 import { TILE_META, TileKey, arrangeTiles, defaultHidden } from "@/lib/today-layout";
 
 type TileProps = { onLog: (k: QuickKind) => void };
@@ -47,7 +51,12 @@ const META = Object.fromEntries(TILE_META.map((t) => [t.key, t])) as Record<Tile
 
 export default function Today() {
   const { isWide } = useLayout();
+  const router = useRouter();
   const name = useStore((s) => s.profile.name);
+  const teen = useStore((s) => isTeen(s.profile.age));
+  const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
+  const focus = useStore((s) => s.settings.focus);
+  const sync = useSync((s) => s.phase);
   const [account, setAccount] = useState(false);
   const [adding, setAdding] = useState(false);
   const [log, setLog] = useState<QuickKind | null>(null);
@@ -65,8 +74,9 @@ export default function Today() {
       plan: hasPlan(s.plan),
     })),
   );
-  const tiles = useMemo(() => arrangeTiles(saved, defaultHidden(used)), [saved, used]);
-  const shown = tiles.filter((t) => t.shown && (cat === "all" || META[t.key].in.includes(cat)));
+  const tiles = useMemo(() => arrangeTiles(saved, defaultHidden(used).filter((key) => key !== "plan" && key !== "readiness")), [saved, used]);
+  const available = tiles.filter((t) => (hasTargets || !["activity", "food"].includes(t.key)) && (!teen || !["fasting", "weight"].includes(t.key)));
+  const shown = available.filter((t) => t.shown && (cat === "all" || META[t.key].in.includes(cat)));
 
   return (
     <Screen
@@ -84,11 +94,32 @@ export default function Today() {
       }
     >
       <View style={{ gap: SPACE.stack }}>
-        <GetStarted onLog={setLog} />
+        {(sync === "offline" || sync === "error") && <Notice tone="info" action={<Button label="Retry sync" size="sm" variant="plain" onPress={() => void syncNow()} />}>
+          {sync === "offline" ? "Offline. Changes are saved on this device." : "Account sync is delayed. Changes are saved on this device."}
+        </Notice>}
+        {cat === "all" && (
+          <Grid columns={3}>
+            {(["plan", "readiness"] as const).filter((key) => shown.some((tile) => tile.key === key)).map((key) => {
+              const Tile = TILES[key];
+              return <Cell key={key} columns={3} span={key === "plan" ? 2 : 1}><Tile onLog={setLog} /></Cell>;
+            })}
+          </Grid>
+        )}
+        <RoutinePrompt onLog={setLog} />
+        {!hasTargets && focus && (
+          <Card>
+            <View style={{ gap: SPACE.sm }}>
+              <Txt variant="bodyStrong">{focus === "strength" ? "Build strength" : focus === "movement" ? "Move more" : "Improve sleep"}</Txt>
+              <Button label={focus === "strength" ? "Open Train" : focus === "movement" ? "Log movement" : "Log sleep"}
+                variant="secondary" onPress={() => focus === "strength" ? router.navigate("/train") : setLog(focus === "movement" ? "active" : "sleep")} />
+            </View>
+          </Card>
+        )}
+        {!teen && <GetStarted onLog={setLog} />}
         <Insight onLog={setLog} />
         <Categories value={cat} onChange={setCat} />
         <Grid>
-          {shown.map(({ key }, i) => {
+          {shown.filter(({ key }) => cat !== "all" || (key !== "plan" && key !== "readiness")).map(({ key }, i) => {
             const Tile = TILES[key];
             return (
               <Cell key={`${cat}-${key}`} span={META[key].wide && cat === "all" ? 2 : 1}>
@@ -107,7 +138,7 @@ export default function Today() {
       <AccountSheet visible={account} onClose={() => setAccount(false)} />
       <QuickAddSheet visible={adding} onClose={() => setAdding(false)} onLog={setLog} />
       <QuickLog kind={log} onClose={() => setLog(null)} />
-      <EditToday visible={editing} onClose={() => setEditing(false)} tiles={tiles} />
+      <EditToday visible={editing} onClose={() => setEditing(false)} tiles={available} />
     </Screen>
   );
 }
