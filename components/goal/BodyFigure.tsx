@@ -4,6 +4,7 @@
 // match, and it can glide between shapes when a choice changes (useTween).
 // A soft silhouette on purpose: it shows a shape, not a person.
 import { memo, type ReactNode } from "react";
+import { Platform } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Stop } from "react-native-svg";
 
 import { useTween } from "@/hooks/use-tween";
@@ -161,7 +162,9 @@ export const BodyFigure = memo(function BodyFigure({
   const fill = `url(#${grad})`;
 
   return (
-    <Svg width={size / 2} height={size} viewBox="0 0 100 200" accessible={false}>
+    // Decorative: the card around it carries the label. On the web,
+    // react-native-svg would write `accessible` into the page as-is.
+    <Svg width={size / 2} height={size} viewBox="0 0 100 200" {...(Platform.OS === "web" ? { "aria-hidden": true } : { accessible: false })}>
       <Defs>
         <LinearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={color} stopOpacity={1} />

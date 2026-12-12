@@ -80,8 +80,50 @@ const LIMBS = [
   { from: 11, to: 13, width: 8, color: LIGHT },
 ] as const;
 
-function PoseStage({ name, poses: frames, seconds, middle, kettlebell }: {
-  name: string; poses: Frame[]; seconds: number | null; middle: boolean; kettlebell: boolean;
+/** What the figure holds, from the library's equipment field. */
+export type Held = "barbell" | "dumbbell" | "kettlebell" | null;
+export const heldFor = (equipment?: string): Held =>
+  equipment === "barbell" || equipment === "e-z curl bar" ? "barbell" : equipment === "dumbbell" ? "dumbbell" : null;
+
+const BAR = 128; // a bar wider than the shoulders, plates at both ends
+
+/** A barbell through both hands, turning with them. */
+function Barbell({ frames, progress }: { frames: Frame[]; progress: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const ax = axis(frames, 5, 0, progress.value), ay = axis(frames, 5, 1, progress.value);
+    const bx = axis(frames, 6, 0, progress.value), by = axis(frames, 6, 1, progress.value);
+    const angle = Math.atan2(by - ay, bx - ax);
+    // Keep the bar level-ish when the hands cross over in a side-on photo.
+    const level = Math.abs(angle) > Math.PI / 2 ? angle - Math.sign(angle) * Math.PI : angle;
+    return { left: (ax + bx) / 2 - BAR / 2, top: (ay + by) / 2 - 11, transform: [{ rotate: `${level}rad` }] };
+  });
+  return (
+    <Animated.View style={[styles.part, styles.barbell, style]}>
+      <View style={styles.barbellBar} />
+      <View style={[styles.barbellPlate, { left: 0 }]} />
+      <View style={[styles.barbellPlate, { left: 9 }]} />
+      <View style={[styles.barbellPlate, { right: 9 }]} />
+      <View style={[styles.barbellPlate, { right: 0 }]} />
+    </Animated.View>
+  );
+}
+
+/** A small dumbbell in one hand. */
+function Dumbbell({ frames, hand, progress }: { frames: Frame[]; hand: 5 | 6; progress: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: axis(frames, hand, 0, progress.value) - 11 }, { translateY: axis(frames, hand, 1, progress.value) - 6 }],
+  }));
+  return (
+    <Animated.View style={[styles.part, styles.dumbbell, style]}>
+      <View style={styles.dumbbellBar} />
+      <View style={[styles.dumbbellPlate, { left: 0 }]} />
+      <View style={[styles.dumbbellPlate, { right: 0 }]} />
+    </Animated.View>
+  );
+}
+
+function PoseStage({ name, poses: frames, seconds, middle, held }: {
+  name: string; poses: Frame[]; seconds: number | null; middle: boolean; held: Held;
 }) {
   const reduced = useReducedMotion();
   const progress = useSharedValue(0);
@@ -119,15 +161,17 @@ function PoseStage({ name, poses: frames, seconds, middle, kettlebell }: {
         <Bone frames={frames} from={7} to={8} progress={progress} width={15} color={DARK} />
         <Bone frames={frames} from={1} to={3} progress={progress} width={11} color={TOP} />
         <Bone frames={frames} from={3} to={5} progress={progress} width={8} color={SKIN} />
+        {held === "barbell" && <Barbell frames={frames} progress={progress} />}
         <Animated.View style={[styles.part, head]}><MascotFace /></Animated.View>
-        {kettlebell && <Animated.View style={[styles.part, bell]}><View style={styles.kettlebell} /></Animated.View>}
+        {held === "dumbbell" && <><Dumbbell frames={frames} hand={5} progress={progress} /><Dumbbell frames={frames} hand={6} progress={progress} /></>}
+        {held === "kettlebell" && <Animated.View style={[styles.part, bell]}><View style={styles.kettlebell} /></Animated.View>}
       </View>
     </View>
   );
 }
 
-export function CatalogMascot({ id, name, pace = null, hold = false }: {
-  id?: string; name: string; pace?: number | null; hold?: boolean;
+export function CatalogMascot({ id, name, equipment, pace = null, hold = false }: {
+  id?: string; name: string; equipment?: string; pace?: number | null; hold?: boolean;
 }) {
   const manual = id ? MANUAL[id] : undefined;
   const frames = manual ?? (id ? POSES[id] : undefined);
@@ -154,7 +198,7 @@ export function CatalogMascot({ id, name, pace = null, hold = false }: {
 
   return (
     <>
-      <PoseStage name={name} poses={frames} seconds={multiple && !hold ? pace ?? (playing ? 3 : null) : null} middle={pace === null && middle} kettlebell={!!manual} />
+      <PoseStage name={name} poses={frames} seconds={multiple && !hold ? pace ?? (playing ? 3 : null) : null} middle={pace === null && middle} held={manual ? "kettlebell" : heldFor(equipment)} />
       {multiple && pace === null && (
         <Row gap={SPACE.xs} wrap>
           {!reduced && !hold && <Button label={playing ? "Pause mascot" : "Play mascot"} icon={playing ? undefined : "play"} variant="secondary" size="sm" onPress={() => setPlaying(!playing)} />}
@@ -172,6 +216,13 @@ const styles = StyleSheet.create({
   canvas: { width: 300, height: 176 },
   part: { position: "absolute" },
   kettlebell: { width: 14, height: 13, borderRadius: 5, backgroundColor: "#E6AA75" },
+  // Plates in the same warm tone as the hand-drawn moves (ExerciseMascot).
+  barbell: { width: BAR, height: 22, justifyContent: "center" },
+  barbellBar: { height: 4, borderRadius: 2, backgroundColor: LIGHT },
+  barbellPlate: { position: "absolute", top: 0, width: 7, height: 22, borderRadius: 3, backgroundColor: "#E6AA75", borderWidth: 1, borderColor: "#B97F52" },
+  dumbbell: { width: 22, height: 12, justifyContent: "center" },
+  dumbbellBar: { height: 3, borderRadius: 2, backgroundColor: LIGHT },
+  dumbbellPlate: { position: "absolute", top: 0, width: 6, height: 12, borderRadius: 2, backgroundColor: "#E6AA75" },
   halo: { position: "absolute", top: 16, left: 80, width: 140, height: 140, borderRadius: 70, backgroundColor: "#2D2851", borderColor: "#3E3864", borderWidth: 1 },
   coach: { padding: SPACE.sm, borderRadius: 12 },
   coachText: { flex: 1 },

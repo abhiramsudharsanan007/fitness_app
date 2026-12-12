@@ -29,7 +29,7 @@ export function ExerciseReference({ name, children, mascot = false, pace, hold }
   const guide = guideFor(name);
   if (guide) return (
     <View style={{ gap: SPACE.sm }}>
-      {mascot && <CatalogMascot id={guide.id} name={guide.name} pace={pace} hold={hold || guide.category === "stretching"} />}
+      {mascot && <CatalogMascot id={guide.id} name={guide.name} equipment={guide.equipment} pace={pace} hold={hold || guide.category === "stretching"} />}
       <ExerciseDetails exercise={guide}>{children}</ExerciseDetails>
     </View>
   );
@@ -112,7 +112,7 @@ export default function ExerciseBrowser({ onPick, pickLabel = "Add to workout", 
                   <View style={styles.detail}>
                     {mascot
                       ? <MascotPlayer key={exercise.id} movement={mascot} />
-                      : <CatalogMascot key={exercise.id} id={exercise.id} name={exercise.name} hold={exercise.category === "stretching"} />}
+                      : <CatalogMascot key={exercise.id} id={exercise.id} name={exercise.name} equipment={exercise.equipment} hold={exercise.category === "stretching"} />}
                     {onPick && <Button label={pickLabel} onPress={() => onPick(exercise.name)} />}
                     <ExerciseDetails key={`details-${exercise.id}`} exercise={exercise} />
                   </View>
@@ -123,7 +123,7 @@ export default function ExerciseBrowser({ onPick, pickLabel = "Add to workout", 
         </View>
       )}
       {shown < filtered.length && <Button label="Show more exercises" variant="secondary" onPress={() => setShown(shown + PAGE_SIZE)} />}
-      {onPick && q && !guideFor(q) && <Button label={`Add “${q}” as a custom exercise`} variant="secondary" onPress={() => onPick(q)} />}
+      {onPick && q !== "" && !guideFor(q) && <Button label={`Add “${q}” as a custom exercise`} variant="secondary" onPress={() => onPick(q)} />}
     </View>
   );
 }
