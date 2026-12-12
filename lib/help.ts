@@ -34,7 +34,8 @@ export const HELP: HelpTopic[] = [
     points: [
       "Three rings fill through the day: Exercise (active minutes), Move (steps) and Fuel (protein). Close all three for a complete day.",
       "Each tile shows one thing. Tap a full tile to see its history; tap an empty one to log it.",
-      "Edit Today (at the bottom) hides and reorders tiles. Readiness, Medicines and Fasting appear once you use them.",
+      "Edit Today (at the bottom) hides and reorders tiles; your first tile sits at the top, next to today's training. Readiness shows on the Daily activity tile, and Medicines and Fasting appear once you use them.",
+      "This week counts from Monday, like the workout planner: exercise minutes, workouts and what you lifted.",
       "Your logging streak allows one missed day a week without breaking.",
     ],
   },
@@ -92,7 +93,7 @@ export const HELP: HelpTopic[] = [
     points: [
       "Train → Plan your week. Suggest a week builds one from your days, equipment and body goal. Ask the coach writes one with AI and can take requests like \"bad knee\". Build my own lets you write each day.",
       "Each weekday repeats every week. Change on a day can apply to every week or just that date.",
-      "Tick exercises as you do them, or tap Start this workout: finishing it ticks them for you.",
+      "Tick exercises as you do them, or tap Start this workout at the top of Train: finishing it ticks them for you. Empty workout starts one with nothing in it.",
       "The dots show each day: green done, red missed, a ring for rest. A workout on a rest day shows green too, without changing your score. The header counts planned days done so far.",
       "Today's training on Today shows the session planned for today, and Start this workout opens it in one tap.",
     ],

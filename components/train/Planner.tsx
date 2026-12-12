@@ -94,8 +94,6 @@ export function Planner() {
   const plan = useStore((s) => s.plan);
   const setPlan = useStore((s) => s.setPlan);
   const workouts = useStore((s) => s.workouts);
-  const active = useStore((s) => s.activeWorkout);
-  const startPlanned = useStore((s) => s.startPlanned);
   const today = todayKey();
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<null | "suggest" | "coach" | "week" | "day">(null);
@@ -127,7 +125,6 @@ export function Planner() {
   const ticked = doneOn(plan, selected, workouts);
   // Ticked by a saved workout: shown as done and not untickable by hand.
   const logged = doneOn({ ...plan, done: {} }, selected, workouts);
-  const isToday = selected === today;
   const future = selected > today;
   const status = statuses[dates.indexOf(selected)]?.status;
 
@@ -188,14 +185,7 @@ export function Planner() {
                 </Pressable>
               );
             })}
-            {isToday && status !== "done" && !active && (
-              <Button
-                label="Start this workout"
-                icon="play"
-                onPress={() => startPlanned(day.exercises.filter((e) => !ticked.has(planKey(e.name))), day.title)}
-                style={{ marginTop: SPACE.sm }}
-              />
-            )}
+            {/* Today's session starts from the card at the top of Train. */}
             {status === "missed" && (
               <Txt variant="caption" tone="muted">Missed this session? Tick the exercises you did, or use Change to update the day.</Txt>
             )}

@@ -55,19 +55,19 @@ export default function Eat() {
           </View>
           {!isToday && <Button label="Back to today" size="sm" variant="plain" onPress={() => setDate(today)} style={{ alignSelf: "center" }} />}
         </Card>
+      {/* Where the day stands and one-tap logging first; typing, photos and scanning after. */}
       <Grid>
         <Cell>
           <View style={{ gap: SPACE.stack }}>
-            <MealComposer date={date} isToday={isToday} onManual={() => setManual(true)} />
             <DayTotals date={date} />
+            <QuickAdd date={date} />
+            <MealComposer date={date} isToday={isToday} onManual={() => setManual(true)} />
           </View>
         </Cell>
-        {/* Meals, then ideas and quick add: keeps the two columns about even on desktop. */}
         <Cell>
           <View style={{ gap: SPACE.stack }}>
             <DayMeals date={date} isToday={isToday} />
             {isToday && coaching && <MealIdeas date={date} />}
-            <QuickAdd date={date} />
           </View>
         </Cell>
       </Grid>

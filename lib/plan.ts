@@ -95,6 +95,21 @@ export function dayStatus(
   return { status: date < today ? "missed" : "upcoming", done, total };
 }
 
+/**
+ * Today's planned session that is still to do: its title and the exercises not
+ * ticked yet. Null with no plan, on a rest or empty day, or once it's done.
+ */
+export function sessionToStart(plan: TrainingPlan, today: string, workouts: Parameters<typeof doneOn>[2]) {
+  if (!hasPlan(plan)) return null;
+  const day = planFor(plan, today);
+  if (!isWorkout(day)) return null;
+  const { status } = dayStatus(plan, today, today, workouts);
+  if (status === "done" || status === "extra") return null;
+  const ticked = doneOn(plan, today, workouts);
+  const left = day.exercises.filter((e) => !ticked.has(norm(e.name)));
+  return left.length ? { title: day.title, exercises: left, total: day.exercises.length } : null;
+}
+
 /** Planned workout days so far this week and how many were done (partial counts as half). */
 export function weekAdherence(plan: TrainingPlan, today: string, workouts: Parameters<typeof doneOn>[2]) {
   let planned = 0;

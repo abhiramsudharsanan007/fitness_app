@@ -1,6 +1,6 @@
 // Train: plan the week, start a workout, see the week, records and history. The pieces live
 // in components/train.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
@@ -18,6 +18,8 @@ import { WeekSummary } from "@/components/train/WeekSummary";
 import { Button, Card, Cell, Grid, Row, Screen, Segmented, Sheet, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useLayout } from "@/hooks/use-theme";
+import { todayKey } from "@/lib/date";
+import { sessionToStart } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 
 const SECTIONS = [
@@ -33,12 +35,15 @@ export default function Train() {
   const active = useStore((s) => s.activeWorkout);
   const startWorkout = useStore((s) => s.startWorkout);
   const addExercise = useStore((s) => s.addExercise);
+  const startPlanned = useStore((s) => s.startPlanned);
+  // With a session planned for today, the main button starts it.
+  const plan = useStore((s) => s.plan);
+  const workouts = useStore((s) => s.workouts);
+  const session = useMemo(() => sessionToStart(plan, todayKey(), workouts), [plan, workouts]);
   const [saved, setSaved] = useState<SavedWorkout | null>(null);
   const [section, setSection] = useState<(typeof SECTIONS)[number]["value"]>("plan");
   const [browse, setBrowse] = useState(false);
-  const [planning, setPlanning] = useState(false);
   const closePlanner = () => {
-    setPlanning(false);
     if (planner) router.setParams({ planner: "" });
   };
   const closeLibrary = () => {
@@ -46,7 +51,7 @@ export default function Train() {
     if (exercise || library) router.setParams({ exercise: "", library: "" });
   };
 
-  const planSheet = (planning || planner === "today" || planner === "week") && <CoachPlanSheet initialScope={planner === "today" ? "today" : "week"} onClose={closePlanner} />;
+  const planSheet = (planner === "today" || planner === "week") && <CoachPlanSheet initialScope={planner === "today" ? "today" : "week"} onClose={closePlanner} />;
   if (active) return <>
     <ActiveWorkout active={active} onSaved={setSaved} libraryExercise={exercise || undefined} showLibrary={library === "1"} onCloseLibrary={closeLibrary} showGuide={!planSheet} />
     {planSheet}
@@ -59,11 +64,30 @@ export default function Train() {
         <Card tone="tile" style={{ padding: isWide ? SPACE.lg : SPACE.md }}>
           <View style={[styles.hero, isWide && styles.heroWide]}>
             <View style={styles.heroText}>
-              <Txt variant={isWide ? "title" : "tagline"} tone="onTile">Start a session</Txt>
-              <Txt tone="onTileMuted">Build as you go, start with a muscle group, or review a suggested plan.</Txt>
+              {session ? (
+                <>
+                  <Txt variant="footnote" tone="onTileMuted">Today&apos;s training</Txt>
+                  <Txt variant={isWide ? "title" : "tagline"} tone="onTile">{session.title}</Txt>
+                  <Txt tone="onTileMuted">
+                    {session.exercises.length} of {session.total} exercises to go: {session.exercises.slice(0, 3).map((e) => e.name).join(", ")}
+                    {session.exercises.length > 3 ? " and more" : ""}.
+                  </Txt>
+                </>
+              ) : (
+                <>
+                  <Txt variant={isWide ? "title" : "tagline"} tone="onTile">Start a session</Txt>
+                  <Txt tone="onTileMuted">Build as you go, or start from an exercise in the library.</Txt>
+                </>
+              )}
               <Row gap={SPACE.xs} wrap style={{ marginTop: SPACE.xs }}>
-                <Button label="Start workout" icon="play" onPress={startWorkout} />
-                <Button label="Plan with AI" icon="sparkles" variant="plain" onTile onPress={() => setPlanning(true)} />
+                {session ? (
+                  <>
+                    <Button label="Start this workout" icon="play" onPress={() => startPlanned(session.exercises, session.title)} />
+                    <Button label="Empty workout" variant="plain" onTile onPress={startWorkout} />
+                  </>
+                ) : (
+                  <Button label="Start workout" icon="play" onPress={startWorkout} />
+                )}
                 <Button label="Browse by muscle" icon="body-outline" variant="plain" onTile onPress={() => setBrowse(true)} />
               </Row>
             </View>

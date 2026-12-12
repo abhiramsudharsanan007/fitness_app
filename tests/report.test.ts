@@ -5,7 +5,7 @@ import { addDays, dateKey, fromKey } from "@/lib/date";
 import { EMPTY_HEALTH } from "@/lib/health-hub";
 import { buildReport } from "@/lib/report";
 import type { DayLog } from "@/lib/store";
-import { arrangeTiles, defaultHidden, moveTile } from "@/lib/today-layout";
+import { arrangeTiles, defaultHidden, moveTile, phoneRows } from "@/lib/today-layout";
 
 const today = "2026-12-04";
 const ago = (n: number) => dateKey(addDays(fromKey(today), -n));
@@ -65,11 +65,18 @@ describe("Today layout", () => {
     expect(t[0]).toEqual({ key: "activity", shown: true });
     expect(t.map((x) => x.key).indexOf("mood")).toBeLessThan(t.map((x) => x.key).indexOf("steps"));
     expect(t.find((x) => x.key === "steps")?.shown).toBe(false);
-    expect(t).toHaveLength(14);
+    expect(t).toHaveLength(13);
   });
 
   it("moves a tile one place and stops at the ends", () => {
     expect(moveTile(["steps", "food", "mood"], "food", -1)).toEqual(["food", "steps", "mood"]);
     expect(moveTile(["steps", "food"], "steps", -1)).toEqual(["steps", "food"]);
+  });
+});
+
+describe("phone rows on Today", () => {
+  it("puts small tiles two to a row and gives the rest a row each", () => {
+    expect(phoneRows(["steps", "food", "sleep", "exercise", "water", "weight", "mood"])).toEqual([["steps", "food"], ["sleep"], ["exercise"], ["water", "weight"], ["mood"]]);
+    expect(phoneRows(["activity", "steps"])).toEqual([["activity"], ["steps"]]);
   });
 });

@@ -8,6 +8,7 @@ import {
   isWorkout,
   planFor,
   prunePlan,
+  sessionToStart,
   setDay,
   suggestWeek,
   toggleDone,
@@ -129,5 +130,17 @@ describe("cleanPlan and prunePlan", () => {
     const p = prunePlan({ ...EMPTY_PLAN, dates: { "2026-01-01": { rest: true }, [MON]: { rest: true } }, done: { "2026-01-01": ["x"] } }, WED);
     expect(Object.keys(p.dates)).toEqual([MON]);
     expect(p.done).toEqual({});
+  });
+});
+
+describe("sessionToStart", () => {
+  it("offers today's unfinished session, without what's already done", () => {
+    const p = setDay(EMPTY_PLAN, MON, legs, "week");
+    expect(sessionToStart(EMPTY_PLAN, MON, [])).toBeNull();
+    expect(sessionToStart(p, MON, [])).toMatchObject({ title: "Legs", total: 2 });
+    const half = sessionToStart(p, MON, [workout(MON, ["Squat"])]);
+    expect(half?.exercises.map((e) => e.name)).toEqual(["Romanian deadlift"]);
+    expect(sessionToStart(p, MON, [workout(MON, ["Squat", "Romanian deadlift"])])).toBeNull();
+    expect(sessionToStart(setDay(p, MON, { rest: true }, "date"), MON, [])).toBeNull();
   });
 });
