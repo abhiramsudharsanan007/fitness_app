@@ -12,6 +12,7 @@ import { Ionicons } from "@/components/ui/Icon";
 import { RADIUS, SPACE } from "@/constants/theme";
 import { timeNow, todayKey } from "@/lib/date";
 import { dailyInsight } from "@/lib/insight";
+import { hasNutritionTargets } from "@/lib/health";
 import { useStore } from "@/lib/store";
 import { usualCopy } from "@/lib/usual";
 
@@ -36,8 +37,9 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
   const [skip, setSkip] = useState(() => (skipped.day === today ? skipped.keys : []));
   const [done, setDone] = useState("");
   const addMeal = useStore((s) => s.addMeal);
+  const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
   const data = useStore(useShallow((s) => ({ meals: s.meals, days: s.days, workouts: s.workouts, weights: s.weights, targets: s.targets, prefs: s.foodPrefs })));
-  const insight = useMemo(() => dailyInsight({ today, hour, skip, ...data }), [data, hour, skip, today]);
+  const insight = useMemo(() => dailyInsight({ today, hour, skip: hasTargets ? skip : [...skip, "protein", "rings"], ...data }), [data, hasTargets, hour, skip, today]);
 
   // A short "Logged" note replaces the card for a moment after a one-tap log.
   useEffect(() => {

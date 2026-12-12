@@ -5,6 +5,7 @@ import { periodKeys, summarize, topExercises } from "./analytics";
 import type { CoachContext, WeeklyFacts } from "./api";
 import { lastNDays, todayKey } from "./date";
 import { dayTotals, useStore } from "./store";
+import { hasNutritionTargets } from "./health";
 
 const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
@@ -13,6 +14,7 @@ const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 export function coachContext(): CoachContext {
   const s = useStore.getState();
   const p = s.profile;
+  const hasTargets = hasNutritionTargets(p);
   const today = todayKey();
   const t = dayTotals(s.meals.filter((m) => m.date === today));
   const week = lastNDays(7);
@@ -23,21 +25,21 @@ export function coachContext(): CoachContext {
 
   const moods = week.map((k) => s.days[k]?.mood ?? 0).filter(Boolean);
   return {
-    profile: { name: p.name || undefined, sex: p.sex, age: p.age, heightCm: p.height, weightKg: p.weight, goalWeightKg: p.goalWeight, goalDays: p.goalDays },
+    profile: { name: p.name || undefined, sex: p.sex, age: p.age, heightCm: hasTargets ? p.height : 0, weightKg: hasTargets ? p.weight : 0, goalWeightKg: hasTargets ? p.goalWeight : 0, goalDays: hasTargets ? p.goalDays : 0 },
     diet: s.foodPrefs ? { diet: s.foodPrefs.diet, meats: s.foodPrefs.meats, cuisines: s.foodPrefs.cuisines } : null,
-    targets: { kcal: s.targets.kcal, protein: s.targets.protein, waterMl: s.targets.waterMl, steps: s.targets.steps },
-    today: { kcal: t.kcal, protein: t.protein, waterMl: s.days[today]?.waterMl ?? 0, steps: s.days[today]?.steps ?? 0 },
+    targets: { kcal: hasTargets ? s.targets.kcal : 0, protein: hasTargets ? s.targets.protein : 0, waterMl: s.targets.waterMl, steps: s.targets.steps },
+    today: { kcal: hasTargets ? t.kcal : 0, protein: hasTargets ? t.protein : 0, waterMl: s.days[today]?.waterMl ?? 0, steps: s.days[today]?.steps ?? 0 },
     week: {
       workouts: workouts.length,
       lifts,
       loggedDays: loggedDays.length,
-      avgKcal: Math.round(avg(loggedDays.map((k) => dayTotals(s.meals.filter((m) => m.date === k)).kcal))),
+      avgKcal: hasTargets ? Math.round(avg(loggedDays.map((k) => dayTotals(s.meals.filter((m) => m.date === k)).kcal))) : 0,
       avgSleep: round(avg(week.map((k) => s.days[k]?.sleepHours ?? 0).filter(Boolean)), 1),
       avgSteps: Math.round(avg(week.map((k) => s.days[k]?.steps ?? 0).filter(Boolean))),
       // 1 (rough) to 5 (great), only when they checked in this week.
       avgMood: moods.length ? round(avg(moods), 1) : null,
     },
-    weight: w.length > 1 ? { first: { kg: w[0].kg, date: w[0].date }, last: { kg: w[w.length - 1].kg, date: w[w.length - 1].date } } : null,
+    weight: hasTargets && w.length > 1 ? { first: { kg: w[0].kg, date: w[0].date }, last: { kg: w[w.length - 1].kg, date: w[w.length - 1].date } } : null,
   };
 }
 

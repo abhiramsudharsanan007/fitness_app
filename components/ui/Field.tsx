@@ -18,7 +18,7 @@ export interface FieldProps extends TextInputProps {
 }
 
 export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, secureTextEntry, ...rest }, ref) {
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   // Password fields get a show/hide button, so people can check what they typed.
   const [reveal, setReveal] = useState(false);
@@ -44,6 +44,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
         ]}
       >
         {icon ? <Ionicons name={icon} size={17} color={c.inkSubtle} /> : null}
+        <View style={styles.inputSlot}>
         <TextInput
           ref={ref}
           // Screen readers announce the field by its visible label.
@@ -59,19 +60,19 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
           }}
           style={[
             large ? { ...TYPE.title, ...font(600) } : TYPE.body,
-            { color: c.ink, flex: 1, paddingVertical: 10, lineHeight: undefined },
-            // Web inputs have an intrinsic ~20ch width that would push the unit out, so
-            // they start from width 0 and grow. Web only: on Android a zero-width
-            // start can leave the native text box with no room, and typing shows blank.
-            Platform.OS === "web" && ({ flexBasis: 0, width: 0, minWidth: 0, outlineStyle: "none" } as object),
-            // Android draws the password dots with the system font: with a custom
-            // font and tracking some phones show nothing at all while typing.
-            hidden && Platform.OS === "android" && { fontFamily: undefined, letterSpacing: 0 },
+            // The slot owns the flex width, so the input itself always has
+            // room to paint text, even beside a unit or password toggle.
+            { color: c.ink, width: "100%", minWidth: 0, paddingVertical: 10, lineHeight: undefined },
+            Platform.OS === "web" && ({ outlineStyle: "none", caretColor: c.ink, WebkitTextFillColor: "currentcolor", colorScheme: scheme } as object),
+            // Let the device paint editable text with its system font. This
+            // also covers the password field when switching between dot and text.
+            Platform.OS !== "web" && { fontFamily: undefined, letterSpacing: 0 },
             style,
           ]}
           secureTextEntry={hidden}
           {...rest}
         />
+        </View>
         {secureTextEntry ? (
           <Pressable
             onPress={() => setReveal((v) => !v)}
@@ -147,6 +148,7 @@ export function Segmented<T extends string | number>({
             accessibilityRole="tab"
             accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
+          aria-selected={active}
             style={({ pressed }) => [
               styles.chip,
               {
@@ -195,6 +197,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, label }: { value: 
 }
 
 const styles = StyleSheet.create({
+  inputSlot: { flex: 1, minWidth: 0 },
   box: { flexDirection: "row", alignItems: "center", gap: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {

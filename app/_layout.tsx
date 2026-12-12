@@ -1,12 +1,15 @@
 import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
-import { Stack } from "expo-router";
+import { Stack, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { ActivityIndicator, Platform, View } from "react-native";
 
 import { NewPasswordSheet } from "@/components/account/NewPasswordSheet";
 import { UndoToast } from "@/components/ui/UndoToast";
+import { Button, Txt } from "@/components/ui";
+import { SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { startAuth } from "@/lib/auth";
 import { APP_FONTS } from "@/lib/fonts";
@@ -19,6 +22,19 @@ import { useStore } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.canvas, padding: SPACE.lg, gap: SPACE.sm }}>
+      <Txt variant="tagline" center>Zenith couldn’t load this page</Txt>
+      <Button label={Platform.OS === "web" ? "Reload Zenith" : "Try again"} onPress={() => {
+        if (Platform.OS === "web") window.location.reload();
+        else void retry();
+      }} />
+    </View>
+  );
+}
 
 /** True once saved data has been read from device storage. */
 function useHydrated() {
@@ -69,7 +85,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
-  if (!ready) return null;
+  if (!mounted) return null;
+  if (!ready) return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.canvas, gap: SPACE.sm }}>
+      <ActivityIndicator color={c.primary} />
+      <Txt accessibilityLiveRegion="polite">{token && !synced ? "Loading your account…" : "Opening Zenith…"}</Txt>
+    </View>
+  );
 
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   const navTheme = {

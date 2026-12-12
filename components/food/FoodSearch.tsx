@@ -15,7 +15,7 @@ import { LocalFood, searchLocalFoods } from "@/lib/foods";
 import { FoodItem, useStore } from "@/lib/store";
 
 /** The last few different foods logged, newest first, with the portion used. */
-function recentItems(meals: { date: string; time: string; items: FoodItem[] }[], limit = 8): FoodItem[] {
+function recentItems(meals: { date: string; time: string; items: FoodItem[] }[], limit = 5): FoodItem[] {
   const seen = new Set<string>();
   const out: FoodItem[] = [];
   const sorted = [...meals].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));

@@ -1,5 +1,6 @@
 // Full breakdown of one logged meal: calories, macro split, and each item.
 import { Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
 import { Ionicons } from "@/components/ui/Icon";
 
 import { Button, IconButton, Meter, Segmented, Sheet, SplitBar, Txt } from "@/components/ui";
@@ -9,6 +10,7 @@ import { formatNumber, relativeDay, timeNow, todayKey } from "@/lib/date";
 import { FoodEntry, FoodItem, macroSplit, scaleItem, totalsFromItems, useStore } from "@/lib/store";
 import { offerUndo } from "@/lib/undo";
 import { MEAL_OPTIONS } from "./meal-time";
+import { MealDraftEditor } from "./composer/MealDraftEditor";
 
 function MacroColumn({ label, grams, share, target, color }: { label: string; grams: number; share: number; target: number; color: string }) {
   return (
@@ -38,6 +40,7 @@ function MacroColumn({ label, grams, share, target, color }: { label: string; gr
 }
 
 export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose: () => void }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { c } = useTheme();
   const targets = useStore((s) => s.targets);
   const updateMeal = useStore((s) => s.updateMeal);
@@ -54,6 +57,18 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
   const hasItemNutrition = m.items.some((i) => i.kcal > 0);
   const isToday = m.date === todayKey();
   const isFav = favorites.includes(m.name.trim().toLowerCase());
+  if (editingId === m.id) {
+    const items = hasItemNutrition ? m.items : [
+      { name: m.name, qty: "", kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber },
+      ...m.items.filter((item) => item.name !== m.name),
+    ];
+    return <Sheet visible title="Edit portions and nutrition" onClose={() => setEditingId(null)}>
+      <MealDraftEditor name={m.name} items={items} onCancel={() => setEditingId(null)} onApply={(name, edited) => {
+        updateMeal(m.id, { name, items: edited, ...totalsFromItems(edited) });
+        setEditingId(null);
+      }} />
+    </Sheet>;
+  }
 
   const setItems = (items: FoodItem[]) => updateMeal(m.id, { items, ...totalsFromItems(items) });
   const stepItem = (i: number, dir: 1 | -1) => {
@@ -119,6 +134,7 @@ export function MealDetail({ meal, onClose }: { meal: FoodEntry | null; onClose:
       </View>
 
       <Segmented value={m.meal} onChange={(v) => updateMeal(m.id, { meal: v })} options={MEAL_OPTIONS} />
+      <Button label="Edit portions and nutrition" variant="secondary" onPress={() => setEditingId(m.id)} />
 
       {/* Macros */}
       <View style={{ gap: SPACE.md }}>

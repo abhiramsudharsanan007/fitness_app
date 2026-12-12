@@ -42,6 +42,9 @@ export interface Targets {
 }
 
 export const DEFAULT_ACTIVE_MINUTES = 30;
+export const isTeen = (age: number) => age >= 13 && age < 20;
+export const hasNutritionTargets = ({ age, height, weight }: { age: number; height: number; weight: number }) =>
+  !isTeen(age) && height > 0 && weight > 0;
 
 /**
  * Daily targets from the profile and goal. A safe deficit/surplus is capped at
@@ -56,6 +59,9 @@ export function computeTargets(p: {
   goalWeight: number;
   goalDays: number;
 }, measuredTdee?: number): Targets & { dailyDelta: number; tdee: number } {
+  if (!hasNutritionTargets(p)) {
+    return { kcal: 0, protein: 0, carbs: 0, fat: 0, waterMl: 2000, steps: 8000, sleepHours: 8, dailyDelta: 0, tdee: 0 };
+  }
   const maintenance = measuredTdee ?? tdee(bmr(p.weight, p.height, p.age, p.sex), p.activityLevel);
   const kgToGo = p.goalWeight - p.weight;
   const rawDelta = p.goalDays > 0 ? (kgToGo * 7700) / p.goalDays : 0;
@@ -83,6 +89,12 @@ export interface WorkoutSet {
   reps: number;
   weight: number;
   done: boolean;
+  durationSec?: number;
+}
+
+export function plannedSetSeconds(text: string) {
+  const m = /^\s*(\d+)(?:\s*[–-]\s*\d+)?\s*(min(?:utes?)?|s(?:ec(?:onds?)?)?)\s*$/i.exec(text);
+  return m ? Math.min(7200, Math.max(1, Number(m[1]) * (m[2].toLowerCase().startsWith("m") ? 60 : 1))) : undefined;
 }
 
 export const setVolume = (s: WorkoutSet) => (s.done ? s.reps * s.weight : 0);

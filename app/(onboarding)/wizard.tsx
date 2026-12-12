@@ -13,7 +13,7 @@ import { APP_NAME } from "@/constants/brand";
 import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { formatNumber, todayKey } from "@/lib/date";
-import { ACTIVITY_LEVELS, computeTargets, Sex } from "@/lib/health";
+import { ACTIVITY_LEVELS, computeTargets, isTeen, Sex } from "@/lib/health";
 import { useStore } from "@/lib/store";
 import { formatWeight, fromKg, toKg, WeightUnit, weightRange } from "@/lib/units";
 import { BodyNowPicker, GoalPicker, PathView } from "@/components/goal/GoalParts";
@@ -45,6 +45,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [sex, setSex] = useState<Sex>("male");
   const [age, setAge] = useState("");
+  const [focus, setFocus] = useState<"strength" | "movement" | "sleep">("strength");
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [goal, setGoal] = useState("");
@@ -60,6 +61,7 @@ export default function Onboarding() {
   const [error, setError] = useState("");
 
   const ageN = Math.round(num(age));
+  const habitSetup = ageN < 20 || ageN > 100;
   const heightN = num(height);
   const weightKg = toKg(num(weight), unit);
   const estimated = estimateBodyFat(sex, ageN, weightKg, heightN);
@@ -90,7 +92,7 @@ export default function Onboarding() {
   }, [physique, name, sex, ageN, heightN, weightKg, goal, weight, unit, days, activity]);
   const plan = useMemo(() => computeTargets(profile), [profile]);
 
-  const steps = ["About you", "Your body now", "What are you aiming for?", mode === "body" ? "Your path" : "Your daily plan"];
+  const steps = habitSetup ? ["About you"] : ["About you", "Your body now", "What are you aiming for?", mode === "body" ? "Your path" : "Your daily plan"];
   const range = weightRange(unit);
 
   // Switching kg/lb converts what's already typed.
@@ -107,6 +109,11 @@ export default function Onboarding() {
     const inRange = (v: string) => num(v) >= range.min && num(v) <= range.max;
     if (step === 0) {
       if (profile.age < 13 || profile.age > 100) return setError("Enter an age between 13 and 100.");
+      if (isTeen(profile.age)) {
+        setSettings({ focus, autoTarget: false });
+        complete({ ...profile, height: 0, weight: 0, goalWeight: 0, goalDays: 0 });
+        return;
+      }
       if (profile.height < 120 || profile.height > 230) return setError("Enter your height in centimetres, e.g. 175.");
     }
     if (step === 1) {
@@ -118,6 +125,7 @@ export default function Onboarding() {
       if (mode === "weight" && goal && !inRange(goal)) return setError(`Enter a goal weight between ${range.min} and ${range.max} ${unit}.`);
     }
     if (step < steps.length - 1) return setStep(step + 1);
+    setSettings({ focus });
     complete(profile);
     if (physique && bodyGoal) {
       setHealth({ physique: { goal: bodyGoal, bodyFat: Math.round(bodyFat * 10) / 10, bfSource, experience, pace, setOn: todayKey(), startKg: weightKg } });
@@ -151,8 +159,12 @@ export default function Onboarding() {
 
           {step === 0 && (
             <View style={styles.body}>
-              <Txt tone="muted">These are used to estimate how many calories your body burns.</Txt>
-              <View style={{ gap: 6 }}>
+              <Txt variant="bodyStrong">What would you like to work on?</Txt>
+              <Segmented fill value={focus} onChange={setFocus} options={[
+                { value: "strength", label: "Build strength" }, { value: "movement", label: "Move more" }, { value: "sleep", label: "Improve sleep" },
+              ]} />
+              <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="28" unit="years" autoFocus />
+              {!habitSetup && <View style={{ gap: 6 }}>
                 <Txt variant="captionStrong" tone="muted">
                   Sex
                 </Txt>
@@ -164,15 +176,15 @@ export default function Onboarding() {
                     { value: "female", label: "Female" },
                   ]}
                 />
-              </View>
-              <View style={styles.row}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" placeholder="28" unit="years" autoFocus />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Field label="Height" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="175" unit="cm" />
-                </View>
-              </View>
+              </View>}
+              {!habitSetup && <Field label="Height" value={height} onChangeText={setHeight} keyboardType="decimal-pad" placeholder="175" unit="cm" />}
+              {!habitSetup && (
+                <Button label="Skip body measurements" variant="plain" onPress={() => {
+                  if (profile.age < 20 || profile.age > 100) return setError("Enter an age between 20 and 100.");
+                  setSettings({ focus, autoTarget: false });
+                  complete({ ...profile, height: 0, weight: 0, goalWeight: 0, goalDays: 0 });
+                }} />
+              )}
               <View style={{ gap: 6 }}>
                 <Txt variant="captionStrong" tone="muted">
                   How active are you?

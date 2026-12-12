@@ -1,5 +1,6 @@
 // Review step: the AI's estimate, item by item, before anything is saved.
 import { Image } from "expo-image";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Row, Segmented, Stat, Txt } from "@/components/ui";
@@ -7,12 +8,14 @@ import { DATA, RADIUS, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { ParsedFood } from "@/lib/api";
 import { formatNumber } from "@/lib/date";
-import { MealType } from "@/lib/store";
+import { FoodItem, MealType, totalsFromItems } from "@/lib/store";
 import { MEAL_OPTIONS } from "../meal-time";
+import { MealDraftEditor } from "./MealDraftEditor";
 
-export type Draft = ParsedFood & {
+export type Draft = Omit<ParsedFood, "items"> & {
+  items: FoodItem[];
   meal: MealType;
-  source: "ai" | "photo";
+  source: "ai" | "photo" | "suggestion";
   photoUri?: string;
 };
 
@@ -21,13 +24,22 @@ export function DraftReview({
   onChange,
   onSave,
   onReset,
+  resetLabel = "Start over",
 }: {
   draft: Draft;
   onChange: (d: Draft) => void;
   onSave: () => void;
   onReset: () => void;
+  resetLabel?: string;
 }) {
   const { c } = useTheme();
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return <MealDraftEditor name={draft.name} items={draft.items} onCancel={() => setEditing(false)} onApply={(name, items) => {
+      onChange({ ...draft, name, items, ...totalsFromItems(items) });
+      setEditing(false);
+    }} />;
+  }
   return (
     <View style={{ gap: SPACE.md }}>
       <View style={[styles.draft, { backgroundColor: c.raised }]}>
@@ -36,7 +48,7 @@ export function DraftReview({
           <View style={{ flex: 1 }}>
             <Txt variant="bodyStrong">{draft.name}</Txt>
             <Txt variant="footnote" tone="muted">
-              {draft.source === "photo" ? "Estimated from your photo" : "Estimated from your description"}
+              {draft.source === "photo" ? "Estimated from your photo" : draft.source === "ai" ? "Estimated from your description" : "Suggested meal"}
             </Txt>
           </View>
         </Row>
@@ -69,13 +81,14 @@ export function DraftReview({
           <Stat value={String(draft.fat)} unit="g" label="Fat" color={DATA.fat} size="metricSm" />
         </Row>
         <Txt variant="footnote" tone="subtle">
-          AI estimate. Portions vary; you can adjust each item after saving.
+          Review the portions and nutrition before logging.
         </Txt>
       </View>
       <Segmented value={draft.meal} onChange={(v) => onChange({ ...draft, meal: v })} options={MEAL_OPTIONS} />
       <Row gap={10} wrap>
         <Button label={`Add to ${draft.meal}`} onPress={onSave} />
-        <Button label="Start over" variant="pearl" onPress={onReset} />
+        <Button label="Edit portions and nutrition" variant="secondary" onPress={() => setEditing(true)} />
+        <Button label={resetLabel} variant="plain" onPress={onReset} />
       </Row>
     </View>
   );

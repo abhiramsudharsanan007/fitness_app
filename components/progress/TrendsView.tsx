@@ -13,6 +13,8 @@ import { useTrends } from "@/components/trends/useTrends";
 import { Cell, Grid, Segmented } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import type { RangeDays } from "@/lib/analytics";
+import { hasNutritionTargets } from "@/lib/health";
+import { useStore } from "@/lib/store";
 
 export const RANGES: { value: RangeDays; label: string }[] = [
   { value: 7, label: "7 days" },
@@ -22,30 +24,26 @@ export const RANGES: { value: RangeDays; label: string }[] = [
 
 export function TrendsView({ range, onRange }: { range: RangeDays; onRange: (r: RangeDays) => void }) {
   const t = useTrends(range);
+  const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
   return (
     <View style={{ gap: SPACE.stack }}>
-      <Segmented value={range} onChange={onRange} options={RANGES} />
-      <PeriodSummary t={t} />
+      <Segmented fill value={range} onChange={onRange} options={RANGES} />
+      {hasTargets && <KpiGrid t={t} />}
       <Grid>
-        <Cell>
-          <SmartTarget />
-        </Cell>
-        <Cell>
-          <WeeklyReview />
-        </Cell>
-      </Grid>
-      <Awards />
-      <KpiGrid t={t} />
-      <Grid>
-        <Cell span={2}>
+        {hasTargets && <Cell span={2}>
           <RingHistory t={t} />
-        </Cell>
-        {[CaloriesCard, MacrosCard, ActivityCard, MealTimesCard, TrainingCard, WeightCard, FoodsCard].map((C) => (
+        </Cell>}
+        {(hasTargets ? [CaloriesCard, MacrosCard, ActivityCard, MealTimesCard, TrainingCard, WeightCard, FoodsCard] : [ActivityCard, TrainingCard, MealTimesCard]).map((C) => (
           <Cell key={C.name}>
             <C t={t} />
           </Cell>
         ))}
       </Grid>
+      {hasTargets && <>
+        <Grid><Cell><WeeklyReview /></Cell><Cell><SmartTarget /></Cell></Grid>
+        <PeriodSummary t={t} />
+        <Awards />
+      </>}
     </View>
   );
 }

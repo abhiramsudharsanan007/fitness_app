@@ -33,6 +33,20 @@ export default function Root({ children }: PropsWithChildren) {
       </head>
       <body>
         {children}
+        <div id="zenith-recovery" hidden role="status" style={{ color: "CanvasText", background: "Canvas", colorScheme: "light dark", position: "fixed", inset: 0, padding: 24, placeContent: "center", textAlign: "center" }}>
+          <h1>Zenith couldn’t finish loading</h1>
+          <button type="button" id="zenith-reload">Reload Zenith</button>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var panel=document.getElementById("zenith-recovery"), root=document.getElementById("root");
+          if(!panel||!root)return;
+          document.getElementById("zenith-reload").addEventListener("click",function(){location.reload()});
+          setTimeout(function(){
+            function show(){panel.hidden=!!root.textContent.trim();panel.style.display=panel.hidden?"none":"grid"}
+            show();
+            new MutationObserver(show).observe(root,{childList:true,subtree:true,characterData:true});
+          },10000);
+        })();` }} />
         {/* Offline support and instant repeat visits. Production builds only:
             on the dev server files change constantly and must not be cached. */}
         {process.env.NODE_ENV === "production" ? (

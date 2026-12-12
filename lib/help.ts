@@ -34,7 +34,8 @@ export const HELP: HelpTopic[] = [
     points: [
       "Three rings fill through the day: Exercise (active minutes), Move (steps) and Fuel (protein). Close all three for a complete day.",
       "Each tile shows one thing. Tap a full tile to see its history; tap an empty one to log it.",
-      "Edit Today (at the bottom) hides and reorders tiles. Readiness, Medicines and Fasting appear once you use them.",
+      "Edit Today (at the bottom) hides and reorders tiles; your first tile sits at the top, next to today's training. Readiness shows on the Daily activity tile, and Medicines and Fasting appear once you use them.",
+      "This week counts from Monday, like the workout planner: exercise minutes, workouts and what you lifted.",
       "Your logging streak allows one missed day a week without breaking.",
     ],
   },
@@ -62,6 +63,8 @@ export const HELP: HelpTopic[] = [
       "Tell it what happened (\"drank 500 ml water\", \"weighed 78.4 kg\", \"walked 6000 steps\", \"slept 7 hours\") and it offers to log it. Nothing is saved until you tap Log, and Undo is there after.",
       "Training works the same way: \"bench press 3x10 at 60 kg, squats 5x5 100 kg\" logs a finished workout, \"ran 30 min\" or \"45 min yoga\" adds exercise minutes.",
       "When the coach suggests a meal or a workout, say \"add it to my tracker\". A suggested workout can be logged as done or started in Train.",
+      "Before you log, Edit meal and macros or Edit workout lets you fix the amounts. The four tiles on an empty chat put an example in the message box for you to change and send.",
+      "Exercise names in the coach's replies are links: tap one to open its form guide. Plan with AI and Exercise library at the top take you to Train.",
       "Water, weight, steps, sleep and training are read on your device; meals use the food reader on the server. Questions always go to the coach.",
       "Coach chats stay on this device. AI features have a daily limit.",
     ],
@@ -76,6 +79,10 @@ export const HELP: HelpTopic[] = [
       "The lifting coach suggests each set: work in 8–12 reps, then add weight (2.5 kg, 5 kg for legs). Under 8 reps it treats the lift as strength work.",
       "After three sessions with no progress it suggests a 10% lighter session to reset. Barbell lifts show warm-ups and plates per side.",
       "A set that beats your best estimated one-rep max earns a trophy.",
+      "The exercise library has about 870 exercises. Browse by muscle on the body map or filter by equipment; each one has step-by-step form instructions and a mascot that shows the movement.",
+      "Common lifts are saved under their everyday name: the library's \"Barbell Bench Press - Medium Grip\" becomes \"Bench press\", so your history, the lifting coach and your plan all count it.",
+      "During a workout, Demo and rep counter paces each rep (2, 3 or 4 seconds) and can count out loud. Timed moves like a plank get a hold timer. Either way, you check the reps, weight or seconds before the set is saved.",
+      "Routines can be built by hand, set by set. A routine rule shows a shortcut on Today at a time and on days you choose: a workout, the check-in or the food diary.",
     ],
   },
   {
@@ -86,7 +93,7 @@ export const HELP: HelpTopic[] = [
     points: [
       "Train → Plan your week. Suggest a week builds one from your days, equipment and body goal. Ask the coach writes one with AI and can take requests like \"bad knee\". Build my own lets you write each day.",
       "Each weekday repeats every week. Change on a day can apply to every week or just that date.",
-      "Tick exercises as you do them, or tap Start this workout: finishing it ticks them for you.",
+      "Tick exercises as you do them, or tap Start this workout at the top of Train: finishing it ticks them for you. Empty workout starts one with nothing in it.",
       "The dots show each day: green done, red missed, a ring for rest. A workout on a rest day shows green too, without changing your score. The header counts planned days done so far.",
       "Today's training on Today shows the session planned for today, and Start this workout opens it in one tap.",
     ],

@@ -57,10 +57,10 @@ const coachContext = z.object({
     name: line(40).optional(),
     sex: z.enum(['male', 'female']),
     age: bounded(10, 100),
-    heightCm: bounded(100, 250),
-    weightKg: bounded(25, 350, 1),
-    goalWeightKg: bounded(25, 350, 1),
-    goalDays: bounded(1, 2000),
+    heightCm: z.literal(0).or(bounded(100, 250)),
+    weightKg: z.literal(0).or(bounded(25, 350, 1)),
+    goalWeightKg: z.literal(0).or(bounded(25, 350, 1)),
+    goalDays: z.literal(0).or(bounded(1, 2000)),
   }),
   diet: diet.nullish(),
   targets: z.object({
@@ -108,7 +108,8 @@ const coachChat = z
 
 // ── Weekly training plan ────────────────────────────────────
 const coachPlan = z.object({
-  days: z.number().int().min(2).max(6),
+  days: z.number().int().min(1).max(6),
+  weekday: z.number().int().min(0).max(6).optional(),
   equipment: z.enum(['gym', 'dumbbells', 'none']),
   goal: z.enum(['lean', 'athletic', 'muscular', 'toned', 'strong', 'healthy']).optional(),
   experience: z.enum(['new', 'some', 'years']).optional(),

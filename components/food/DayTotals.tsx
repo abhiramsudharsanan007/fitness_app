@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Card, Meter, Row, SplitBar, Stat, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { formatNumber } from "@/lib/date";
+import { hasNutritionTargets } from "@/lib/health";
 import { dayTotals, macroSplit, useStore } from "@/lib/store";
 
 function Macro({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
@@ -19,8 +20,15 @@ function Macro({ label, value, target, color }: { label: string; value: number; 
 export function DayTotals({ date }: { date: string }) {
   const meals = useStore((s) => s.meals);
   const targets = useStore((s) => s.targets);
+  const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
   const totals = useMemo(() => dayTotals(meals.filter((x) => x.date === date)), [meals, date]);
   const split = macroSplit(totals);
+  if (!hasTargets) return (
+    <Card>
+      <Stat value={String(meals.filter((meal) => meal.date === date).length)} label="Meals logged" />
+      <Txt variant="caption" tone="muted">Use your food diary to remember what you ate and what you enjoyed.</Txt>
+    </Card>
+  );
 
   return (
     <Card>

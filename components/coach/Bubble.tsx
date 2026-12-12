@@ -1,6 +1,7 @@
 // One chat message: the user's on the right, the coach's on the left with
 // light formatting. Also the "Thinking" placeholder.
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
@@ -12,6 +13,7 @@ import { LogCard } from "./LogCard";
 
 /** Light formatting for model replies: bullets and bold markers. */
 export function Reply({ text }: { text: string }) {
+  const { c } = useTheme();
   const lines = text
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .split("\n")
@@ -22,13 +24,18 @@ export function Reply({ text }: { text: string }) {
         const bullet = /^\s*[-*•]\s+/.test(line);
         const clean = line.replace(/^\s*[-*•]\s+/, "").replace(/^#+\s*/, "");
         if (!clean.trim()) return null;
+        const content = clean.split(/\[exercise:([^\]\n]{1,70})\]/gi).map((part, index) => index % 2 ? (
+          <Txt key={index} color={c.primary} style={{ textDecorationLine: "underline" }} accessibilityRole="link"
+            accessibilityLabel={`View exercise guide for ${part.trim()}`}
+            onPress={() => router.navigate({ pathname: "/train", params: { exercise: part.trim() } })}>{part}</Txt>
+        ) : part);
         return bullet ? (
           <Row key={i} gap={8} align="flex-start" style={{ paddingLeft: 2 }}>
             <Txt tone="muted">•</Txt>
-            <Txt style={{ flex: 1 }}>{clean}</Txt>
+            <Txt style={{ flex: 1 }}>{content}</Txt>
           </Row>
         ) : (
-          <Txt key={i}>{clean}</Txt>
+          <Txt key={i}>{content}</Txt>
         );
       })}
     </View>

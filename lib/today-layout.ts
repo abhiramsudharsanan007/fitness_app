@@ -1,20 +1,20 @@
 // Which tiles Today shows and in what order. The user can reorder and hide
 // them (Edit Today); until they do, tiles that only matter to some people
 // (medicines, fasting, readiness before any check-in) appear once they're used.
-export type TileKey = "plan" | "readiness" | "activity" | "steps" | "food" | "sleep" | "water" | "exercise" | "workouts" | "weight" | "mood" | "meds" | "fasting" | "cycle";
+export type TileKey = "plan" | "readiness" | "activity" | "steps" | "food" | "sleep" | "water" | "exercise" | "weight" | "mood" | "meds" | "fasting" | "cycle";
 export type TileArea = "activity" | "sleep" | "food" | "body";
 
-export const TILE_META: { key: TileKey; label: string; in: TileArea[]; wide?: boolean }[] = [
+/** `wide`: two columns on big screens. `pair`: shares a row with another small tile on phones. */
+export const TILE_META: { key: TileKey; label: string; in: TileArea[]; wide?: boolean; pair?: boolean }[] = [
   { key: "activity", label: "Activity rings", in: ["activity"], wide: true },
   { key: "readiness", label: "Readiness", in: ["body", "sleep"], wide: true },
   { key: "plan", label: "Today's training", in: ["activity"], wide: true },
-  { key: "steps", label: "Steps", in: ["activity"] },
-  { key: "food", label: "Food", in: ["food"] },
-  { key: "sleep", label: "Sleep", in: ["sleep"] },
-  { key: "water", label: "Water", in: ["food"] },
-  { key: "exercise", label: "Exercise minutes", in: ["activity"] },
-  { key: "workouts", label: "Workouts", in: ["activity"] },
-  { key: "weight", label: "Weight", in: ["body"] },
+  { key: "steps", label: "Steps", in: ["activity"], pair: true },
+  { key: "food", label: "Food", in: ["food"], pair: true },
+  { key: "sleep", label: "Sleep", in: ["sleep"], pair: true },
+  { key: "water", label: "Water", in: ["food"], pair: true },
+  { key: "exercise", label: "This week (exercise and workouts)", in: ["activity"] },
+  { key: "weight", label: "Weight", in: ["body"], pair: true },
   { key: "mood", label: "Mood", in: ["body", "sleep"] },
   { key: "meds", label: "Medicines", in: ["body"] },
   { key: "fasting", label: "Fasting", in: ["food"] },
@@ -60,4 +60,19 @@ export function moveTile(keys: TileKey[], key: TileKey, by: -1 | 1): TileKey[] {
   const next = [...keys];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
+}
+
+/**
+ * Rows for a phone: small tiles next to each other in twos, in order; any
+ * other tile, or a small one left without a partner, gets a row to itself.
+ */
+export function phoneRows(keys: TileKey[]): TileKey[][] {
+  const pair = new Set(TILE_META.filter((t) => t.pair).map((t) => t.key));
+  const rows: TileKey[][] = [];
+  for (const k of keys) {
+    const last = rows[rows.length - 1];
+    if (pair.has(k) && last?.length === 1 && pair.has(last[0])) last.push(k);
+    else rows.push([k]);
+  }
+  return rows;
 }

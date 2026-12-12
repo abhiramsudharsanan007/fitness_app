@@ -1,19 +1,23 @@
 // The workout in progress: exercises and sets, a rest timer between sets,
 // and finishing or discarding the session.
 import * as Haptics from "expo-haptics";
-import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Platform, View } from "react-native";
 
-import { Button, Card, Cell, EmptyState, Grid, Row, Screen, Segmented, Sheet, Stat, StickyBar, Txt } from "@/components/ui";
+import { Button, Card, Cell, EmptyState, Grid, Meter, Row, Screen, Segmented, Sheet, Stat, StickyBar, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
 import { formatDuration, formatNumber } from "@/lib/date";
 import { completedSets, workoutVolume } from "@/lib/health";
 import { newRecords } from "@/lib/records";
 import { ActiveWorkout as Active, useStore } from "@/lib/store";
+import { offerUndo } from "@/lib/undo";
 import { ExerciseCard } from "./ExerciseCard";
 import { ExerciseList } from "./ExerciseList";
 import type { SavedWorkout } from "./SavedBanner";
+
+const WorkoutGuide = lazy(() => import("./WorkoutGuide"));
 
 const REST_OPTIONS = [
   { value: 60, label: "1:00" },
@@ -54,12 +58,17 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ActiveWorkout({ active, onSaved }: { active: Active; onSaved: (s: SavedWorkout | null) => void }) {
+export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, onCloseLibrary, showGuide = true }: {
+  active: Active; onSaved: (s: SavedWorkout | null) => void; libraryExercise?: string; showLibrary?: boolean;
+  onCloseLibrary: () => void; showGuide?: boolean;
+}) {
   const addExercise = useStore((s) => s.addExercise);
   const finishWorkout = useStore((s) => s.finishWorkout);
   const discardWorkout = useStore((s) => s.discardWorkout);
 
   const [picker, setPicker] = useState(false);
+  const setGuide = useStore((s) => s.setWorkoutGuide);
+  const focused = useIsFocused();
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
   const [restSec, setRestSec] = useState(90);
   const now = useNow(true);
@@ -68,7 +77,30 @@ export function ActiveWorkout({ active, onSaved }: { active: Active; onSaved: (s
   const elapsed = formatDuration(Math.round((now - active.startedAt) / 1000));
   const volume = workoutVolume(active.exercises);
   const sets = completedSets(active.exercises);
+  const totalSets = active.exercises.reduce((total, exercise) => total + exercise.sets.length, 0);
   const empty = active.exercises.length === 0;
+  const guide = active.guide;
+  const guided = focused && showGuide && !showLibrary && !libraryExercise ? active.exercises.find((ex) => ex.id === guide?.exerciseId) : undefined;
+  const guidedIndex = guide?.setIndex ?? -1;
+  const guidedSet = guided?.sets[guidedIndex];
+  const nextExercise = active.exercises.find((ex) => ex.sets.some((set) => !set.done));
+  const nextIndex = nextExercise?.sets.findIndex((set) => !set.done) ?? -1;
+  const nextSet = nextExercise?.sets[nextIndex];
+  const following = guided?.sets.slice(guidedIndex + 1).some((set) => !set.done)
+    ? guided
+    : active.exercises.find((exercise) => exercise.id !== guided?.id && exercise.sets.some((set) => !set.done));
+
+  const openGuide = (exerciseId: string) => {
+    const index = active.exercises.find((exercise) => exercise.id === exerciseId)?.sets.findIndex((set) => !set.done) ?? -1;
+    setGuide({ exerciseId, setIndex: index, progress: 0 });
+  };
+  const guideExerciseId = guide?.exerciseId;
+  const saveProgress = useCallback((progress: number, pace?: number) => {
+    const latest = useStore.getState().activeWorkout?.guide;
+    if (latest && latest.exerciseId === guideExerciseId && latest.setIndex === guidedIndex && (latest.progress !== progress || latest.pace !== pace)) {
+      setGuide({ ...latest, progress, pace });
+    }
+  }, [guideExerciseId, guidedIndex, setGuide]);
 
   const finish = () => {
     setConfirm(null);
@@ -78,10 +110,24 @@ export function ActiveWorkout({ active, onSaved }: { active: Active; onSaved: (s
     onSaved(w ? { w, prs: newRecords(w, before) } : null);
   };
 
+  const logGuidedSet = (reps: number, weight: number, durationSec?: number) => {
+    if (!guided || !guidedSet) return;
+    const id = guided.id;
+    const currentSet = () => useStore.getState().activeWorkout?.exercises.find((ex) => ex.id === id)?.sets[guidedIndex];
+    if (currentSet() !== guidedSet) return;
+    useStore.getState().updateSet(id, guidedIndex, { reps, weight, durationSec, done: true });
+    const recorded = currentSet();
+    setGuide(undefined);
+    rest.start(restSec);
+    offerUndo(`Logged ${durationSec !== undefined ? `${durationSec} seconds` : `${reps} ${reps === 1 ? "rep" : "reps"}`} of ${guided.name}.`, () => {
+      if (recorded && currentSet() === recorded) useStore.getState().updateSet(id, guidedIndex, guidedSet);
+    });
+  };
+
   return (
     <Screen
       title="Workout"
-      subtitle={`Started ${new Date(active.startedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
+      subtitle={active.title ?? `Started ${new Date(active.startedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
       action={<Button label="Discard" variant="plain" destructive onPress={() => setConfirm("discard")} />}
       footer={
         <StickyBar>
@@ -106,6 +152,20 @@ export function ActiveWorkout({ active, onSaved }: { active: Active; onSaved: (s
       }
     >
       <View style={{ gap: SPACE.md }}>
+        {totalSets > 0 && (
+          <Card tone="tile" style={{ gap: SPACE.sm }}>
+            <Txt variant="captionStrong" tone="onTileMuted">{sets} of {totalSets} sets complete</Txt>
+            <Meter value={sets} max={totalSets} color={DATA.training} onTile height={5} label="Workout progress" />
+            {nextExercise && nextSet ? <>
+              <View style={{ gap: 3 }}>
+                <Txt variant="captionStrong" tone="onTileMuted">Up next · Set {nextIndex + 1} of {nextExercise.sets.length}</Txt>
+                <Txt variant="tagline" tone="onTile">{nextExercise.name}</Txt>
+                <Txt variant="caption" tone="onTileMuted">{nextSet.durationSec !== undefined ? formatDuration(nextSet.durationSec) : `${nextSet.reps} reps`} · {nextSet.weight ? `${formatNumber(nextSet.weight)} kg` : "No weight added"}</Txt>
+              </View>
+              <Button label="Open next set" icon="play" onPress={() => { rest.stop(); openGuide(nextExercise.id); }} style={{ alignSelf: "flex-start" }} />
+            </> : <Txt variant="tagline" tone="onTile">All sets complete</Txt>}
+          </Card>
+        )}
         {empty ? (
           <Card>
             <EmptyState
@@ -120,7 +180,7 @@ export function ActiveWorkout({ active, onSaved }: { active: Active; onSaved: (s
             <Grid>
               {active.exercises.map((ex) => (
                 <Cell key={ex.id}>
-                  <ExerciseCard ex={ex} onRest={() => rest.start(restSec)} />
+                  <ExerciseCard ex={ex} onRest={() => rest.start(restSec)} onGuide={() => openGuide(ex.id)} />
                 </Cell>
               ))}
             </Grid>
@@ -136,15 +196,32 @@ export function ActiveWorkout({ active, onSaved }: { active: Active; onSaved: (s
         </View>
       </View>
 
-      <Sheet visible={picker} onClose={() => setPicker(false)} title="Add exercise">
+      {(picker || libraryExercise || showLibrary) && <Sheet visible onClose={() => { setPicker(false); onCloseLibrary(); }} title="Add exercise">
         <ExerciseList
-          compact
+          key={libraryExercise || "library"}
+          initialExercise={libraryExercise}
           onPick={(name) => {
             addExercise(name);
             setPicker(false);
+            onCloseLibrary();
           }}
         />
-      </Sheet>
+      </Sheet>}
+
+      {guided && (
+        <Sheet visible title={guided.name} onClose={() => setGuide(undefined)}>
+          {guidedSet && <Row gap={SPACE.xs} wrap>
+            <Txt variant="captionStrong" style={{ flex: 1 }}>Set {guidedIndex + 1} of {guided.sets.length}</Txt>
+            <Txt variant="caption" tone="muted">{guidedSet.durationSec !== undefined ? formatDuration(guidedSet.durationSec) : `${guidedSet.reps} reps · ${formatNumber(guidedSet.weight)} kg`}</Txt>
+          </Row>}
+          <Suspense fallback={<ActivityIndicator accessibilityLabel="Loading workout guide" />}>
+            <WorkoutGuide key={`${guided.id}-${guidedIndex}`} name={guided.name} reps={guidedSet?.reps} weight={guidedSet?.weight} durationSec={guidedSet?.durationSec} progress={guide?.progress} initialPace={guide?.pace} onProgress={saveProgress} onLog={logGuidedSet} />
+          </Suspense>
+          {guidedSet && <Txt variant="caption" tone="muted">
+            {following ? `Next: ${following.id === guided.id ? "another set of " : ""}${following.name}` : "Last planned set"}
+          </Txt>}
+        </Sheet>
+      )}
 
       <Sheet
         visible={confirm === "finish"}

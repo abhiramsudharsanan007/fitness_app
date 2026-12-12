@@ -76,6 +76,7 @@ export interface CoachPlanDay {
 /** A training week from the coach. The server checks and completes it (7 days). */
 export const coachPlan = (req: {
   days: number;
+  weekday?: number;
   equipment: "gym" | "dumbbells" | "none";
   goal?: string;
   experience?: string;

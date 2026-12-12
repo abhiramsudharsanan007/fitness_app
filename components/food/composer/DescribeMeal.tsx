@@ -1,7 +1,7 @@
 // "Describe" step: type what you ate, the AI estimates it.
 import { StyleSheet, View } from "react-native";
 
-import { Button, Field, Row } from "@/components/ui";
+import { Button, Field } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 
 const EXAMPLES = [
@@ -17,14 +17,12 @@ export function DescribeMeal({
   error,
   busy,
   onEstimate,
-  onManual,
 }: {
   text: string;
   onChangeText: (t: string) => void;
   error: string;
   busy: boolean;
   onEstimate: () => void;
-  onManual: () => void;
 }) {
   return (
     <View style={{ gap: SPACE.md }}>
@@ -45,10 +43,7 @@ export function DescribeMeal({
           ))}
         </View>
       )}
-      <Row gap={10} wrap>
-        <Button label="Estimate calories" icon="sparkles" onPress={onEstimate} loading={busy} disabled={!text.trim()} />
-        <Button label="Enter manually" variant="plain" onPress={onManual} />
-      </Row>
+      <Button label="Estimate nutrition" icon="sparkles" onPress={onEstimate} loading={busy} disabled={!text.trim()} style={{ alignSelf: "flex-start" }} />
     </View>
   );
 }

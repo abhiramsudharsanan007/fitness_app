@@ -26,7 +26,6 @@ export const ART_BG = {
   sleep: "#2b2a7a",
   activity: "#1c1a4a",
   exercise: "#4a1838",
-  workouts: "#2a1f5c",
   weight: "#123a4a",
   mood: "#33276e",
 } as const;
@@ -277,28 +276,6 @@ export function ExerciseArt() {
       <Rect x="0" y="0" width="360" height="180" fill="url(#exSky)" />
       <Path d="M200 40 H250 l8 -16 9 32 9 -40 9 36 7 -12 H360" stroke="#ffb3c4" strokeOpacity={0.3} strokeWidth={3} strokeLinejoin="round" fill="none" />
       <Path d="M300 30 C 330 70, 350 92, 340 132 a42 42 0 0 1 -84 0 C 252 104, 276 92, 282 62 C 292 82, 300 84, 300 30Z" fill="#ff9a8a" opacity={0.14} />
-    </Layer>
-  );
-}
-
-export function WorkoutsArt() {
-  return (
-    <Layer>
-      <Defs>
-        <LinearGradient id="woSky" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#2a1f5c" />
-          <Stop offset="1" stopColor="#5a2a70" />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="360" height="180" fill="url(#woSky)" />
-      <Path
-        d="M262 40 h76 M268 28 v24 M277 22 v36 M323 22 v36 M332 28 v24"
-        stroke="#d9ceff"
-        strokeOpacity={0.22}
-        strokeWidth={7}
-        strokeLinecap="round"
-        transform="rotate(-14 300 40)"
-      />
     </Layer>
   );
 }

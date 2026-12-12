@@ -65,7 +65,7 @@ function Counter({ label, value, onChange, max }: { label: string; value: number
   );
 }
 
-export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function CheckIn({ visible, onClose, readinessOnly = false }: { visible: boolean; onClose: () => void; readinessOnly?: boolean }) {
   const { c } = useTheme();
   const today = todayKey();
   const day = useStore((s) => s.days[today]);
@@ -93,27 +93,27 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
   useEffect(() => {
     if (!visible) return;
     setAsk({
-      sleep: day?.sleepHours === undefined,
-      mood: day?.mood === undefined,
-      weight: !weighed,
-      body: day?.soreness === undefined && day?.stress === undefined,
-      habits: new Date().getHours() >= 17 && day?.caffeine === undefined && day?.alcohol === undefined,
+      sleep: readinessOnly || day?.sleepHours === undefined,
+      mood: readinessOnly || day?.mood === undefined,
+      weight: !readinessOnly && !weighed,
+      body: readinessOnly || (day?.soreness === undefined && day?.stress === undefined),
+      habits: !readinessOnly && new Date().getHours() >= 17 && day?.caffeine === undefined && day?.alcohol === undefined,
     });
-    setSoreness(undefined);
-    setStress(undefined);
+    setSoreness(readinessOnly ? day?.soreness : undefined);
+    setStress(readinessOnly ? day?.stress : undefined);
     setCoffee(0);
     setDrinks(0);
     setNote(day?.note ?? "");
-    setHours("");
+    setHours(readinessOnly && day?.sleepHours !== undefined ? String(day.sleepHours) : "");
     setBed("");
     setWake("");
-    setMood(undefined);
+    setMood(readinessOnly ? day?.mood : undefined);
     setKg("");
     setWater(0);
     setError("");
     // Only when it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [visible, readinessOnly]);
 
   if (!visible) return null;
 
@@ -122,7 +122,7 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
   const fromTimes = bedT && wakeT ? hoursBetween(bedT, wakeT) : null;
   const hour = new Date().getHours();
   const morning = hour < 12;
-  const title = morning ? "Morning check-in" : hour >= 17 ? "Evening check-in" : "Check-in";
+  const title = readinessOnly ? "Readiness check-in" : morning ? "Morning check-in" : hour >= 17 ? "Evening check-in" : "Check-in";
   const nothingToAsk = !ask.sleep && !ask.mood && !ask.weight && !ask.body;
 
   const filled = !!(hours.trim() || fromTimes !== null || mood !== undefined || kg.trim() || water || soreness !== undefined || stress !== undefined || coffee || drinks || note.trim() !== (day?.note ?? ""));
@@ -146,11 +146,15 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
     }
 
     const patch: { sleepHours?: number; bedTime?: string; wakeTime?: string; mood?: number; soreness?: number; stress?: number; caffeine?: number; alcohol?: number } = {};
-    if (sleep !== undefined) Object.assign(patch, { sleepHours: sleep }, fromTimes !== null ? { bedTime: bedT!, wakeTime: wakeT! } : {});
+    if (sleep !== undefined) {
+      patch.sleepHours = sleep;
+      if (fromTimes !== null) Object.assign(patch, { bedTime: bedT!, wakeTime: wakeT! });
+      else if (readinessOnly && day?.sleepHours !== sleep) Object.assign(patch, { bedTime: undefined, wakeTime: undefined });
+    }
     if (mood !== undefined) patch.mood = mood;
-    if (soreness !== undefined) patch.soreness = soreness;
+    if (readinessOnly || soreness !== undefined) patch.soreness = soreness;
     if (note.trim() !== (day?.note ?? "")) Object.assign(patch, { note: note.trim().slice(0, 500) || undefined });
-    if (stress !== undefined) patch.stress = stress;
+    if (readinessOnly || stress !== undefined) patch.stress = stress;
     // Evening counters: saving says "I counted", so zero is a real answer.
     if (ask.habits && (coffee || drinks || filled)) Object.assign(patch, { caffeine: coffee, alcohol: drinks });
     if (Object.keys(patch).length) updateDay(today, patch);
@@ -164,7 +168,7 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
       visible
       onClose={onClose}
       title={title}
-      footer={<Button label={filled ? "Save check-in" : "Close"} onPress={filled ? save : onClose} full size="lg" />}
+      footer={<Button label={readinessOnly || filled ? "Save check-in" : "Close"} onPress={readinessOnly || filled ? save : onClose} full size="lg" />}
     >
       <View style={{ gap: SPACE.lg }}>
         {nothingToAsk && (
@@ -256,7 +260,7 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
           />
         )}
 
-        <View style={{ gap: SPACE.sm }}>
+        {!readinessOnly && <View style={{ gap: SPACE.sm }}>
           <Txt variant="bodyStrong">Water</Txt>
           <Txt variant="caption" tone="muted">
             {((day?.waterMl ?? 0) / 1000).toFixed(1)} L so far today{water ? `, plus ${water} ml` : ""}.
@@ -267,9 +271,9 @@ export function CheckIn({ visible, onClose }: { visible: boolean; onClose: () =>
             ))}
             {water > 0 && <Button label="Reset" variant="plain" size="sm" onPress={() => setWater(0)} />}
           </View>
-        </View>
+        </View>}
 
-        <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="Headache, great run, late night…" multiline maxLength={500} />
+        {!readinessOnly && <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="Headache, great run, late night…" multiline maxLength={500} />}
 
         {error ? (
           <Txt variant="caption" tone="danger" accessibilityLiveRegion="polite">
