@@ -46,6 +46,8 @@ export function PlanTile() {
       : day?.rest
         ? "Recovery is when muscles grow. A walk or some stretching is plenty."
         : "Nothing on the plan today. Add a session on Train if you feel like it.";
+  // The card itself names the exercises on one line; the count is on the bar below.
+  const names = left.map((e) => e.name).join(", ");
   const done = status?.status === "done" || status?.status === "extra";
   const lighter = left.map((exercise) => ({ ...exercise, sets: Math.max(1, exercise.sets - 1) }));
   const canStart = !done && left.length > 0;
@@ -76,8 +78,8 @@ export function PlanTile() {
             Today&apos;s training
           </Txt>
           <Txt variant="tagline" tone="onTile">{displayTitle}</Txt>
-          <Txt variant="caption" tone="onTileMuted">
-            {active ? "Continue from your last saved set." : sub}
+          <Txt variant="caption" tone="onTileMuted" numberOfLines={!active && names ? 1 : undefined}>
+            {active ? "Continue from your last saved set." : names || sub}
           </Txt>
         </View>
         <Ionicons name="chevron-forward" size={18} color={c.onTileMuted} />
@@ -93,7 +95,7 @@ export function PlanTile() {
           onPress={active ? openTrain : canStart ? () => start(left) : openPlanner}
         />
         {!active && canStart && left.some((exercise) => exercise.sets > 1) && (
-          <Button label="Preview a lighter session" variant="plain" onTile onPress={() => setPreview(true)} />
+          <Button label="Go lighter" accessibilityLabel="Go lighter: preview a lighter session" variant="plain" onTile onPress={() => setPreview(true)} />
         )}
       </View>
       {preview && <Sheet visible title="Lighter session" onClose={() => setPreview(false)}

@@ -34,8 +34,8 @@ export const AUTO_ITEMS: { key: AutoKey; label: string; hint: string }[] = [
   { key: "meds", label: "Medicines", hint: "The ones you’ve added in Progress → Health" },
 ];
 const AUTO_KEYS = AUTO_ITEMS.map((i) => i.key);
-/** Steps have a tile and a ring already, so they're off until switched on. */
-export const DEFAULT_OFF: AutoKey[] = ["steps"];
+/** Protein is on the calories card and both have a ring, so they're off until switched on. */
+export const DEFAULT_OFF: AutoKey[] = ["protein", "steps"];
 
 export const MAX_HABITS = 10;
 export const HABIT_LENGTH = 40;

@@ -22,7 +22,7 @@ import { dayTotals, useStore } from "@/lib/store";
 import { readiness } from "@/lib/wellness";
 import { useWeightUnit } from "@/lib/units";
 import { MiniBars } from "./MiniBars";
-import { ActivityArt, ART_BG, ExerciseArt, FoodArt, SleepArt, StepsArt, WaterArt, WeightArt } from "./TileArt";
+import { ActivityArt, ART_BG, ArtFade, ExerciseArt, FoodArt, SleepArt, StepsArt, WaterArt, WeightArt } from "./TileArt";
 
 type LogProps = { onLog?: (k: QuickKind) => void };
 
@@ -132,7 +132,15 @@ function SceneTile({ title, label, onPress, art, bg, overlay, full, children }: 
   const half = useContext(HalfTile);
   return (
     <Tile title={title} onArt label={label} onPress={onPress} style={[{ minHeight: half ? 150 : 170, borderWidth: 0, backgroundColor: bg }, half && styles.half]} overlay={overlay}>
-      {art}
+      {half ? (
+        <>
+          {/* Lifted, so the picture sits above the numbers. */}
+          <View style={[styles.halfArt, !!overlay && { opacity: 0.6 }]}>{art}</View>
+          <ArtFade color={bg} high={!!overlay} />
+        </>
+      ) : (
+        art
+      )}
       <View style={{ flex: 1, justifyContent: "flex-end", maxWidth: full || half ? undefined : "66%", paddingBottom: overlay ? 48 : 0 }}>{children}</View>
     </Tile>
   );
@@ -292,8 +300,8 @@ export function ExerciseTile() {
   const sessions = `${week.length} ${week.length === 1 ? "workout" : "workouts"}`;
   return (
     <SceneTile
-      title="This week"
-      label={`This week: ${total} exercise minutes, ${sessions}. Open history`}
+      title="Exercise this week"
+      label={`Exercise this week: ${total} minutes, ${sessions}. Open history`}
       onPress={() => router.navigate("/metric/exercise" as Href)}
       art={<ExerciseArt />}
       bg={ART_BG.exercise}
@@ -409,6 +417,7 @@ export function SleepTile({ onLog }: LogProps) {
 }
 
 export function WeightTile() {
+  const half = useContext(HalfTile);
   const weights = useStore((s) => s.weights);
   const goal = useStore((s) => s.profile.goalWeight);
   const w = useWeightUnit();
@@ -429,7 +438,7 @@ export function WeightTile() {
           onArt
           value={latest ? formatNumber(w.show(latest), 1) : "–"}
           unit={w.unit}
-          sub={`Goal ${w.fmt(goal)}, ${Math.round(progress * 100)}% of the way`}
+          sub={half ? `Goal ${w.fmt(goal)}` : `Goal ${w.fmt(goal)}, ${Math.round(progress * 100)}% of the way`}
         />
         <SceneProgress value={progress} label={`${Math.round(progress * 100)}% of the way to your goal weight`} />
       </View>
@@ -440,6 +449,7 @@ export function WeightTile() {
 const styles = StyleSheet.create({
   tile: { borderRadius: RADIUS.xl, padding: 20, minHeight: 150 },
   half: { padding: 16 },
+  halfArt: { position: "absolute", top: -36, bottom: 36, left: 0, right: 0, pointerEvents: "none" },
   overlay: { position: "absolute", left: 20, right: 20, bottom: 20, alignItems: "flex-start", pointerEvents: "box-none" },
   ringIcon: {
     width: 26,

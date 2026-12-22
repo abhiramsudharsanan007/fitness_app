@@ -12,6 +12,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
       "port": 8081
+    },
+    {
+      "name": "built",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve-dist.js", "4173"],
+      "port": 4173
     }
   ]
 }

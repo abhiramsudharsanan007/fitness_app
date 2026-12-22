@@ -56,7 +56,7 @@ test("a daily draft from Coach keeps the repeating week and previews a lighter w
   expect(await readWeek()).toEqual(before);
 
   await page.getByRole("tab", { name: "Today", exact: true }).click();
-  await button(page, "Preview a lighter session").click();
+  await button(page, "Go lighter: preview a lighter session").click();
   await expect(page.getByRole("heading", { name: "Lighter session" })).toBeVisible();
   await button(page, "Start lighter session").click();
   await expect(page.getByRole("heading", { name: "Workout", exact: true })).toBeVisible();

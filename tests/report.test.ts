@@ -57,6 +57,8 @@ describe("Today layout", () => {
     const t = arrangeTiles(undefined, defaultHidden({ fasting: false, checkedIn: false }));
     expect(t.filter((x) => !x.shown).map((x) => x.key)).toEqual(["readiness", "food", "sleep", "water", "meds", "fasting", "cycle"]);
     expect(defaultHidden({ fasting: true, checkedIn: true, cycle: true, plan: false })).toEqual([...COVERED, "plan"]);
+    // Steps are on the rings; without rings they keep their tile.
+    expect(defaultHidden({ rings: true, fasting: true, checkedIn: true, cycle: true })).toEqual([...COVERED, "steps"]);
   });
 
   it("switches off what the checklist covers in older layouts, but not in newer ones", () => {

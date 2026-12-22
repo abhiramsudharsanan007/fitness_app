@@ -27,7 +27,7 @@ test("habits are added, ticked, kept after a reload, and removed with Undo", asy
   await audit(page);
   await page.getByRole("switch", { name: "Steps on the checklist" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(button(page, /^Steps: .* of 9,000/)).toHaveCount(2); // the tile and the list
+  await expect(button(page, /^Steps: .* of 9,000/)).toBeVisible();
 
   const habit = page.getByRole("checkbox", { name: "Call mum" });
   await habit.click();

@@ -36,7 +36,7 @@ export function EditToday({ visible, onClose, tiles }: { visible: boolean; onClo
       }
     >
       <Txt variant="caption" tone="muted">
-        Switch tiles on or off and move them with the arrows. Food, water, sleep and medicines are already at the top of Today.
+        Switch tiles on or off and move them with the arrows. Food, water, sleep, steps and medicines already show elsewhere on Today.
       </Txt>
       <View style={[styles.list, { backgroundColor: c.raised }]}>
         {tiles.map((t, i) => (

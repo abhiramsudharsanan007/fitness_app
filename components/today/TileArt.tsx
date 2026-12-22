@@ -30,6 +30,23 @@ export const ART_BG = {
   mood: "#33276e",
 } as const;
 
+/** On half-width tiles the text needs the whole width, so the lower part of the picture fades into its colour. */
+export function ArtFade({ color, high }: { color: string; /** The text starts higher up (a button sits under it). */ high?: boolean }) {
+  const id = `fade${color.slice(1)}${high ? "h" : ""}`;
+  return (
+    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset={high ? "0" : "0.2"} stopColor={color} stopOpacity={0} />
+          <Stop offset={high ? "0.36" : "0.5"} stopColor={color} stopOpacity={0.94} />
+          <Stop offset="1" stopColor={color} stopOpacity={1} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
 /** 0 → 1 over `ms`, forever: back and forth (`yoyo`) or starting over. Stays at 0 with reduced motion. */
 function useLoop(ms: number, yoyo = true) {
   const reduce = useReducedMotion();

@@ -17,7 +17,7 @@ test("sign-in screen shows the brand and the way in", async ({ page }) => {
 test("demo opens on Today with rings and tiles", async ({ page }) => {
   await startDemo(page);
   await expect(page.getByRole("img", { name: /Today’s rings/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Steps:/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Weight:/ })).toBeVisible();
 });
 
 test("mood check-in toggles", async ({ page }) => {
@@ -109,16 +109,16 @@ test("logging vitals updates the Health view", async ({ page }) => {
 
 test("Edit Today hides a tile and Reset brings it back", async ({ page }) => {
   await startDemo(page);
-  const steps = page.getByRole("button", { name: /^Steps:/ });
-  await expect(steps).toBeVisible();
+  const weight = page.getByRole("button", { name: /^Weight:/ });
+  await expect(weight).toBeVisible();
   await page.getByRole("button", { name: "Edit Today" }).click();
-  await page.getByRole("switch", { name: "Show Steps" }).click();
+  await page.getByRole("switch", { name: "Show Weight" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(steps).toHaveCount(0);
+  await expect(weight).toHaveCount(0);
   await page.getByRole("button", { name: "Edit Today" }).click();
   await page.getByRole("button", { name: "Reset" }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(steps).toBeVisible();
+  await expect(weight).toBeVisible();
 });
 
 test("a deleted weigh-in can be undone", async ({ page }) => {

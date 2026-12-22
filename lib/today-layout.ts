@@ -14,7 +14,7 @@ export const TILE_META: { key: TileKey; label: string; wide?: boolean; pair?: bo
   { key: "sleep", label: "Sleep", pair: true },
   { key: "water", label: "Water", pair: true },
   { key: "weight", label: "Weight", pair: true },
-  { key: "exercise", label: "This week (exercise and workouts)" },
+  { key: "exercise", label: "Exercise this week" },
   { key: "mood", label: "Mood" },
   { key: "meds", label: "Medicines" },
   { key: "fasting", label: "Fasting" },
@@ -34,8 +34,9 @@ export interface SavedTiles {
 const KEYS = TILE_META.map((t) => t.key);
 
 /** What a new user doesn't see until they use it. */
-export function defaultHidden(used: { fasting: boolean; checkedIn: boolean; cycle?: boolean; plan?: boolean }): TileKey[] {
+export function defaultHidden(used: { /** The activity rings show, with the steps on them. */ rings?: boolean; fasting: boolean; checkedIn: boolean; cycle?: boolean; plan?: boolean }): TileKey[] {
   const out: TileKey[] = [...COVERED];
+  if (used.rings) out.push("steps");
   if (used.plan === false) out.push("plan");
   if (!used.cycle) out.push("cycle");
   if (!used.checkedIn) out.push("readiness");

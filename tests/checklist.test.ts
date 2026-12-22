@@ -22,7 +22,7 @@ const keys = (x: ChecklistInput, date = TODAY) => dayChecklist(date, x).map((i) 
 
 describe("the daily checklist", () => {
   it("ticks goals off from what's logged", () => {
-    const items = dayChecklist(TODAY, input({ meals: [meal(70), meal(50), meal(99, "2026-12-21")], days: { [TODAY]: { waterMl: 1250, sleepHours: 7.5, activeMinutes: 10 } } }));
+    const items = dayChecklist(TODAY, input({ settings: { off: ["steps"] }, meals: [meal(70), meal(50), meal(99, "2026-12-21")], days: { [TODAY]: { waterMl: 1250, sleepHours: 7.5, activeMinutes: 10 } } }));
     expect(items.map((i) => [i.key, i.done])).toEqual([["training", false], ["protein", true], ["water", false], ["sleep", true]]);
     expect(items[2]).toMatchObject({ progress: 0.5, detail: "1.25 of 2.5 litres" });
     expect(dayScore(items)).toMatchObject({ done: 2, total: 4 });
@@ -36,7 +36,7 @@ describe("the daily checklist", () => {
   });
 
   it("gives no protein goal without nutrition targets", () => {
-    expect(keys(input({ nutrition: false }))).toEqual(["training", "water", "sleep"]);
+    expect(keys(input({ settings: { off: ["steps"] }, nutrition: false }))).toEqual(["training", "water", "sleep"]);
   });
 
   it("counts habits from the day they were added, and medicines from the first one taken", () => {
@@ -61,7 +61,7 @@ describe("the daily checklist", () => {
 
 describe("checklist settings", () => {
   it("survives bad data", () => {
-    expect(cleanChecklist(null)).toEqual({ off: ["steps"], habits: [] });
+    expect(cleanChecklist(null)).toEqual({ off: ["protein", "steps"], habits: [] });
     expect(cleanChecklist({ off: ["water", "nope"], habits: [{ id: "a", name: " Read " }, { id: "a", name: "Twice" }, { id: "b", name: "" }, null] })).toEqual({ off: ["water"], habits: [{ id: "a", name: "Read", since: "" }] });
     expect(cleanChecklist({ off: [] }).off).toEqual([]);
   });

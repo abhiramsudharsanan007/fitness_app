@@ -160,7 +160,7 @@ export function demoData(today = new Date()) {
     plan: demoPlan(workouts),
     settings: {
       appearance: "system" as const,
-      checklist: { off: ["steps" as const], habits: [{ id: "demo-stretch", name: "Stretch for 10 minutes", since: dateKey(addDays(today, -12)) }] },
+      checklist: { off: ["protein" as const, "steps" as const], habits: [{ id: "demo-stretch", name: "Stretch for 10 minutes", since: dateKey(addDays(today, -12)) }] },
     },
   };
 }

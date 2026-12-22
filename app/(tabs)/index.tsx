@@ -74,7 +74,7 @@ export default function Today() {
       plan: hasPlan(s.plan),
     })),
   );
-  const tiles = useMemo(() => arrangeTiles(saved, defaultHidden(used).filter((key) => key !== "plan" && key !== "readiness")), [saved, used]);
+  const tiles = useMemo(() => arrangeTiles(saved, defaultHidden({ ...used, rings: hasTargets }).filter((key) => key !== "plan" && key !== "readiness")), [saved, used, hasTargets]);
   const available = tiles.filter((t) => (hasTargets || !["activity", "food"].includes(t.key)) && (!teen || !["fasting", "weight"].includes(t.key)));
   const shown = available.filter((t) => t.shown).map((t) => t.key);
   // Readiness rides on the activity tile when both show; training has its own place at the top.
