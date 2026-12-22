@@ -1,18 +1,22 @@
 // The workout in progress: exercises and sets, a rest timer between sets,
-// and finishing or discarding the session.
+// and finishing or discarding the session. Saving a set from the guide opens
+// one "between sets" panel: what was saved (with Undo), the rest countdown and
+// the next set, with Start next set as the one main action. The rest end time
+// and that panel are kept on the workout, so a refresh mid-rest keeps them.
 import * as Haptics from "expo-haptics";
 import { useIsFocused } from "@react-navigation/native";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 
+import { Ionicons } from "@/components/ui/Icon";
+
 import { Button, Card, Cell, EmptyState, Grid, Meter, Row, Screen, Segmented, Sheet, Stat, StickyBar, Txt } from "@/components/ui";
-import { DATA, SPACE } from "@/constants/theme";
+import { DATA, RING, SPACE } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
 import { formatDuration, formatNumber } from "@/lib/date";
 import { completedSets, workoutVolume } from "@/lib/health";
 import { newRecords } from "@/lib/records";
 import { ActiveWorkout as Active, useStore } from "@/lib/store";
-import { offerUndo } from "@/lib/undo";
 import { ExerciseCard } from "./ExerciseCard";
 import { ExerciseList } from "./ExerciseList";
 import type { SavedWorkout } from "./SavedBanner";
@@ -26,24 +30,29 @@ const REST_OPTIONS = [
   { value: 180, label: "3:00" },
 ];
 
-/** Counts down between sets; buzzes when rest is over. */
-function useRestTimer(now: number) {
-  const [endsAt, setEndsAt] = useState<number | null>(null);
+/** Counts down between sets (the end time lives on the workout); buzzes when rest is over. */
+function useRestTimer(now: number, endsAt: number | undefined) {
+  const setBetweenSets = useStore((s) => s.setBetweenSets);
+  const setEndsAt = useCallback((restEndsAt: number | undefined) => setBetweenSets({ restEndsAt }), [setBetweenSets]);
   const left = endsAt ? Math.max(0, Math.round((endsAt - now) / 1000)) : 0;
   useEffect(() => {
     if (endsAt && left === 0) {
-      setEndsAt(null);
+      setEndsAt(undefined);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
-  }, [left, endsAt]);
+  }, [left, endsAt, setEndsAt]);
   return {
-    running: endsAt !== null,
+    running: !!endsAt,
     left,
     start: (sec: number) => setEndsAt(Date.now() + sec * 1000),
-    add: (sec: number) => setEndsAt((t) => (t ?? Date.now()) + sec * 1000),
-    stop: () => setEndsAt(null),
+    add: (sec: number) => setEndsAt((endsAt ?? Date.now()) + sec * 1000),
+    stop: () => setEndsAt(undefined),
   };
 }
+
+/** "10 reps · 60 kg" or "0:45". */
+const setText = (set: { reps: number; weight: number; durationSec?: number }) =>
+  set.durationSec !== undefined ? formatDuration(set.durationSec) : `${set.reps} ${set.reps === 1 ? "rep" : "reps"} · ${set.weight ? `${formatNumber(set.weight)} kg` : "no weight"}`;
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -72,7 +81,8 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
   const [restSec, setRestSec] = useState(90);
   const now = useNow(true);
-  const rest = useRestTimer(now);
+  const rest = useRestTimer(now, active.restEndsAt);
+  const setBetweenSets = useStore((s) => s.setBetweenSets);
 
   const elapsed = formatDuration(Math.round((now - active.startedAt) / 1000));
   const volume = workoutVolume(active.exercises);
@@ -116,12 +126,27 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
     const currentSet = () => useStore.getState().activeWorkout?.exercises.find((ex) => ex.id === id)?.sets[guidedIndex];
     if (currentSet() !== guidedSet) return;
     useStore.getState().updateSet(id, guidedIndex, { reps, weight, durationSec, done: true });
-    const recorded = currentSet();
     setGuide(undefined);
-    rest.start(restSec);
-    offerUndo(`Logged ${durationSec !== undefined ? `${durationSec} seconds` : `${reps} ${reps === 1 ? "rep" : "reps"}`} of ${guided.name}.`, () => {
-      if (recorded && currentSet() === recorded) useStore.getState().updateSet(id, guidedIndex, guidedSet);
-    });
+    setBetweenSets({ restEndsAt: Date.now() + restSec * 1000, justSaved: { exerciseId: id, setIndex: guidedIndex, before: guidedSet } });
+  };
+
+  // The between-sets panel: shown after a set saved from the guide, until the next one starts.
+  const saved = active.justSaved;
+  const savedExercise = saved ? active.exercises.find((ex) => ex.id === saved.exerciseId) : undefined;
+  const savedSet = savedExercise?.sets[saved?.setIndex ?? -1];
+  const upNext = savedExercise?.sets.some((set) => !set.done) ? savedExercise : active.exercises.find((ex) => ex.sets.some((set) => !set.done));
+  const upNextIndex = upNext?.sets.findIndex((set) => !set.done) ?? -1;
+  const between = !!(saved && savedExercise && savedSet?.done) && focused && showGuide && !showLibrary && !libraryExercise && !guided;
+  const startNext = () => {
+    if (!upNext) return;
+    setBetweenSets({ restEndsAt: undefined, justSaved: undefined });
+    openGuide(upNext.id);
+  };
+  const undoSaved = () => {
+    if (!saved || !savedExercise) return;
+    useStore.getState().updateSet(saved.exerciseId, saved.setIndex, saved.before);
+    setBetweenSets({ restEndsAt: undefined, justSaved: undefined });
+    setGuide({ exerciseId: saved.exerciseId, setIndex: saved.setIndex, progress: 0 });
   };
 
   return (
@@ -131,7 +156,8 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
       action={<Button label="Discard" variant="plain" destructive onPress={() => setConfirm("discard")} />}
       footer={
         <StickyBar>
-          {rest.running ? (
+          {/* While the between-sets panel is open, the rest lives there. */}
+          {rest.running && !between ? (
             <>
               <View style={{ flex: 1 }}>
                 <Metric label="Rest" value={formatDuration(rest.left)} />
@@ -162,7 +188,7 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
                 <Txt variant="tagline" tone="onTile">{nextExercise.name}</Txt>
                 <Txt variant="caption" tone="onTileMuted">{nextSet.durationSec !== undefined ? formatDuration(nextSet.durationSec) : `${nextSet.reps} reps`} · {nextSet.weight ? `${formatNumber(nextSet.weight)} kg` : "No weight added"}</Txt>
               </View>
-              <Button label="Open next set" icon="play" onPress={() => { rest.stop(); openGuide(nextExercise.id); }} style={{ alignSelf: "flex-start" }} />
+              <Button label="Start next set" icon="play" onPress={() => { setBetweenSets({ restEndsAt: undefined, justSaved: undefined }); openGuide(nextExercise.id); }} style={{ alignSelf: "flex-start" }} />
             </> : <Txt variant="tagline" tone="onTile">All sets complete</Txt>}
           </Card>
         )}
@@ -220,6 +246,57 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
           {guidedSet && <Txt variant="caption" tone="muted">
             {following ? `Next: ${following.id === guided.id ? "another set of " : ""}${following.name}` : "Last planned set"}
           </Txt>}
+        </Sheet>
+      )}
+
+      {between && savedExercise && savedSet && saved && (
+        <Sheet
+          visible
+          title="Set saved"
+          onClose={() => setBetweenSets({ justSaved: undefined })}
+          footer={
+            upNext ? (
+              <Button label="Start next set" icon="play" full size="lg" onPress={startNext} />
+            ) : (
+              <Button label="Finish workout" full size="lg" onPress={() => { setBetweenSets({ restEndsAt: undefined, justSaved: undefined }); setConfirm("finish"); }} />
+            )
+          }
+        >
+          <View style={{ gap: SPACE.lg }}>
+            <Row gap={SPACE.sm}>
+              <Ionicons name="checkmark-circle" size={26} color={RING.move} />
+              <View style={{ flex: 1 }}>
+                <Txt variant="bodyStrong">{savedExercise.name}, set {saved.setIndex + 1} of {savedExercise.sets.length}</Txt>
+                <Txt variant="caption" tone="muted" num>{setText(savedSet)}</Txt>
+              </View>
+              <Button label="Undo" variant="plain" size="sm" onPress={undoSaved} />
+            </Row>
+            <View style={{ alignItems: "center", gap: SPACE.xs }}>
+              <Txt variant="caption" tone="muted">{rest.running ? "Rest" : "Rest done"}</Txt>
+              <Txt variant="numeral" num accessibilityLiveRegion="polite" accessibilityLabel={rest.running ? `Rest: ${rest.left} seconds left` : "Rest done"}>
+                {formatDuration(rest.running ? rest.left : 0)}
+              </Txt>
+              {rest.running ? (
+                <Row gap={SPACE.xs}>
+                  <Button label="+30 s" variant="pearl" size="sm" onPress={() => rest.add(30)} />
+                  <Button label="Skip rest" variant="plain" size="sm" onPress={rest.stop} />
+                </Row>
+              ) : (
+                <Txt variant="caption" tone="muted">Ready when you are.</Txt>
+              )}
+            </View>
+            <View style={{ gap: 2 }}>
+              <Txt variant="captionStrong" tone="muted">{upNext ? `Up next · set ${upNextIndex + 1} of ${upNext.sets.length}` : "All planned sets done"}</Txt>
+              {upNext ? (
+                <>
+                  <Txt variant="bodyStrong">{upNext.id === savedExercise.id ? `Another set of ${upNext.name}` : upNext.name}</Txt>
+                  <Txt variant="caption" tone="muted" num>{setText(upNext.sets[upNextIndex])}</Txt>
+                </>
+              ) : (
+                <Txt variant="caption" tone="muted">Add another exercise, or finish and save the workout.</Txt>
+              )}
+            </View>
+          </View>
         </Sheet>
       )}
 

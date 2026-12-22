@@ -110,8 +110,8 @@ export function Planner() {
           Decide your training days ahead and tick them off as you go. Finishing a workout ticks its exercises for you.
         </Txt>
         <View style={styles.actions}>
-          <Button label="Suggest a week" icon="sparkles" onPress={() => setSheet("suggest")} />
-          <Button label="Ask the coach" icon="chatbubble-ellipses-outline" variant="secondary" onPress={() => setSheet("coach")} />
+          <Button label="Suggest a week" icon="calendar-outline" onPress={() => setSheet("suggest")} />
+          <Button label="Plan with AI" icon="sparkles" variant="secondary" onPress={() => setSheet("coach")} />
           <Button label="Build my own" variant="plain" onPress={() => setSheet("week")} />
         </View>
         {sheet === "suggest" && <SuggestSheet onClose={() => setSheet(null)} />}
@@ -205,7 +205,7 @@ export function Planner() {
         )}
       </View>
       <View style={styles.actions}>
-        <Button label="Ask the coach" icon="chatbubble-ellipses-outline" variant="secondary" size="sm" onPress={() => setSheet("coach")} />
+        <Button label="Plan with AI" icon="sparkles" variant="secondary" size="sm" onPress={() => setSheet("coach")} />
       </View>
       <View style={{ flexDirection: "row", marginTop: SPACE.xs }}>
         <HelpLink topic="plan" />

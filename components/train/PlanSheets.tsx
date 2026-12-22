@@ -230,7 +230,7 @@ export function CoachPlanSheet({ onClose, initialScope = "week" }: { onClose: ()
     <Sheet
       visible
       onClose={onClose}
-      title="Ask the coach for a plan"
+      title="Plan with AI"
       footer={
         draft ? (
           <View style={styles.footer}>
@@ -315,7 +315,7 @@ export function WeekSheet({ onClose }: { onClose: () => void }) {
         <WeekPreview plan={plan} onPick={(wd) => setEditing(dates[wd])} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs }}>
           <Button label="Start from a suggested week" icon="sparkles" variant="plain" onPress={() => setDraftType("suggest")} />
-          <Button label="Ask the coach for a new week" icon="chatbubble-ellipses-outline" variant="secondary" onPress={() => setDraftType("coach")} />
+          <Button label="Plan a new week with AI" icon="sparkles" variant="secondary" onPress={() => setDraftType("coach")} />
         </View>
       </View>
     </Sheet>

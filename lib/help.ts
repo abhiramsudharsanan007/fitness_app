@@ -82,6 +82,7 @@ export const HELP: HelpTopic[] = [
       "The exercise library has about 870 exercises. Browse by muscle on the body map or filter by equipment; each one has step-by-step form instructions and a mascot that shows the movement.",
       "Common lifts are saved under their everyday name: the library's \"Barbell Bench Press - Medium Grip\" becomes \"Bench press\", so your history, the lifting coach and your plan all count it.",
       "During a workout, Demo and rep counter paces each rep (2, 3 or 4 seconds) and can count out loud. Timed moves like a plank get a hold timer. Either way, you check the reps, weight or seconds before the set is saved.",
+      "After you save a set, one panel shows it was saved (with Undo), counts down your rest and shows what's next. Start next set carries on; the rest timer survives a refresh.",
       "Routines can be built by hand, set by set. A routine rule shows a shortcut on Today at a time and on days you choose: a workout, the check-in or the food diary.",
     ],
   },
@@ -91,7 +92,7 @@ export const HELP: HelpTopic[] = [
     icon: "calendar",
     summary: "Plan days ahead and tick them off",
     points: [
-      "Train → Plan your week. Suggest a week builds one from your days, equipment and body goal. Ask the coach writes one with AI and can take requests like \"bad knee\". Build my own lets you write each day.",
+      "Train → Plan your week. Suggest a week builds one from your days, equipment and body goal. Plan with AI writes today's workout or the whole week and can take requests like \"bad knee\". Build my own lets you write each day.",
       "Each weekday repeats every week. Change on a day can apply to every week or just that date.",
       "Tick exercises as you do them, or tap Start this workout at the top of Train: finishing it ticks them for you. Empty workout starts one with nothing in it.",
       "The dots show each day: green done, red missed, a ring for rest. A workout on a rest day shows green too, without changing your score. The header counts planned days done so far.",

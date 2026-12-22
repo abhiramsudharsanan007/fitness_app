@@ -41,11 +41,11 @@ test("an existing week can open an AI draft without replacing the saved plan", a
   const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem("fitness-store") ?? "{}").state?.plan.week);
   const before = await snapshot();
   await page.goto("/train");
-  await page.getByRole("button", { name: "Ask the coach", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Ask the coach for a plan" })).toBeVisible();
+  await page.getByRole("button", { name: "Plan with AI", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Plan with AI" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Edit week", exact: true }).click();
-  await page.getByRole("button", { name: "Ask the coach for a new week", exact: true }).click();
+  await page.getByRole("button", { name: "Plan a new week with AI", exact: true }).click();
   await expect(page.getByRole("button", { name: "Make my plan", exact: true })).toBeVisible();
   expect(await snapshot()).toEqual(before);
 });

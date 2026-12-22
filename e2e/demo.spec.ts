@@ -64,6 +64,7 @@ test("search shows recent foods before typing, one tap logs one", async ({ page 
 test("the lifting coach sets today's target, with plates for the bar", async ({ page }) => {
   await startDemo(page);
   await page.goto("/train");
+  await page.getByRole("tab", { name: "History", exact: true }).click();
   await page.getByRole("button", { name: /Bench press/ }).first().click();
   await page.getByRole("button", { name: "Repeat this workout" }).click();
   await expect(page.getByText(/^Today: /).first()).toBeVisible();
@@ -207,7 +208,7 @@ test("the period summary shares as a picture", async ({ page }) => {
 test("the week plan ticks exercises off", async ({ page }) => {
   await startDemo(page);
   await page.goto("/train");
-  await expect(page.getByText("This week")).toBeVisible();
+  await expect(page.getByText("This week", { exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d/ })).toHaveCount(7);
   // The demo plan always has a session today, with nothing ticked yet.
   await page.getByRole("tab", { name: /, today:/ }).click();

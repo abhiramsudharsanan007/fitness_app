@@ -164,6 +164,7 @@ export function demoData(today = new Date()) {
  * A 4-day week that fits the sample workouts: the days already trained this
  * week hold the exercises that were done (so they show as done, not missed),
  * and the rest of the sessions fall on today and every other day after it.
+ * Today always gets one, so the demo has something to start.
  */
 function demoPlan(workouts: Workout[]): TrainingPlan {
   const base = suggestWeek({ goal: "athletic", days: 4, equipment: "gym", experience: "some" });
@@ -175,7 +176,8 @@ function demoPlan(workouts: Workout[]): TrainingPlan {
   let planned = 0;
   for (const d of dates.filter((x) => x < today)) {
     const w = workouts.find((x) => x.date === d);
-    if (!w || planned >= 4) continue;
+    // At most 3, so today always has a session (late in the week too).
+    if (!w || planned >= 3) continue;
     week[weekdayOf(d)] = { title: "Full body", exercises: w.exercises.map((e) => ({ name: e.name, sets: e.sets.length, reps: "8–12" })) };
     planned++;
   }

@@ -108,6 +108,10 @@ export interface ActiveWorkout {
   title?: string;
   routineOccurrence?: { id: string; date: string };
   guide?: { exerciseId: string; setIndex: number; progress: number; pace?: number };
+  /** When the rest between sets ends (ms). Kept here so a refresh doesn't lose it. */
+  restEndsAt?: number;
+  /** The set just saved from the guide, and how it was before (for Undo), while the between-sets panel shows. */
+  justSaved?: { exerciseId: string; setIndex: number; before: WorkoutSet };
 }
 
 export interface WeightEntry {
@@ -307,6 +311,8 @@ export interface State {
   removeRoutine: (id: string) => void;
   startRoutine: (r: Routine, occurrence?: ActiveWorkout["routineOccurrence"]) => void;
   setWorkoutGuide: (guide: ActiveWorkout["guide"]) => void;
+  /** Rest timer and the between-sets panel. */
+  setBetweenSets: (patch: Pick<ActiveWorkout, "restEndsAt" | "justSaved">) => void;
   addExercise: (name: string) => void;
   removeExercise: (exerciseId: string) => void;
   addSet: (exerciseId: string) => void;
@@ -571,6 +577,7 @@ export const useStore = create<State>()(
             : { activeWorkout: createSession(r.exercises, r.name, occurrence) },
         ),
       setWorkoutGuide: (guide) => set((s) => s.activeWorkout ? { activeWorkout: { ...s.activeWorkout, guide } } : {}),
+      setBetweenSets: (patch) => set((s) => (s.activeWorkout ? { activeWorkout: { ...s.activeWorkout, ...patch } } : {})),
       addExercise: (raw) =>
         set((s) => {
           const w = s.activeWorkout ?? createSession();

@@ -18,7 +18,7 @@ test("guided reps fill the active sets and are saved in workout history", async 
   await page.getByRole("button", { name: "Add set", exact: true }).click();
   await page.getByRole("textbox", { name: "Set 2 reps" }).fill("3");
 
-  const guide = page.getByRole("button", { name: "Demo and rep counter for Pushups" });
+  const guide = page.getByRole("button", { name: "Demo and rep counter for Push-up" });
   const start = page.getByRole("button", { name: "Start count" });
   const secondPace = page.getByRole("tab", { name: "2 sec" });
   await guide.click();
@@ -37,7 +37,10 @@ test("guided reps fill the active sets and are saved in workout history", async 
   await expect(page.getByRole("checkbox", { name: "Mark set 1 done" })).toBeChecked({ timeout: 8_000 });
   expect(await page.evaluate(() => Reflect.get(window, "guidedVoice"))).toEqual(["Ready", "1", "2"]);
 
-  await guide.click();
+  // One panel after the set: saved, rest and what's next.
+  await expect(page.getByText("Set saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Another set of Push-up")).toBeVisible();
+  await page.getByRole("button", { name: "Start next set" }).last().click();
   await secondPace.click();
   await start.click();
   await expect(page.getByLabel("1 of 3 reps")).toBeVisible();
@@ -46,6 +49,9 @@ test("guided reps fill the active sets and are saved in workout history", async 
   await page.getByRole("button", { name: "Save set", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Mark set 2 done" })).toBeChecked();
   await page.getByRole("button", { name: "Skip rest" }).click();
+  await expect(page.getByText("Rest done", { exact: true })).toBeVisible();
+  // Sets are left (new exercises start with 3), so close the panel and finish from the bar.
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await page.getByRole("button", { name: "Save workout" }).click();
 
@@ -99,7 +105,7 @@ test("Glutes opens custom movement guides and only loads photos on request", asy
   await page.getByRole("button", { name: "Butt Lift (Bridge), show how to", exact: true }).click();
   await expect(page.getByRole("img", { name: "Zenith mascot demonstrating a glute bridge" })).toBeVisible();
   await page.getByRole("button", { name: "Start with this exercise" }).click();
-  await page.getByRole("button", { name: "Demo and rep counter for Butt Lift (Bridge)" }).click();
+  await page.getByRole("button", { name: "Demo and rep counter for Glute bridge" }).click();
   await expect(page.getByRole("img", { name: "Zenith mascot demonstrating a glute bridge" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start count" })).toBeVisible();
 });
@@ -160,13 +166,13 @@ test("a workout routine can be built, scheduled on Today, and logged as a timed 
   await page.goto("/");
   await expect(page.getByText("Do my quick hold", { exact: true })).toBeVisible();
   await button("Start routine").click();
-  await button("Open next set").click();
+  await button("Start next set").click();
   await button("Log time manually").click();
   await expect(page.getByRole("textbox", { name: "Actual seconds" })).toHaveValue("45");
   await page.getByRole("textbox", { name: "Actual seconds" }).fill("32");
   await button("Save timed set").click();
   await button("Skip rest").click();
-  await button("Finish").click();
+  await button("Finish workout").click();
   await button("Save workout").click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("fitness-store") ?? "{}").state?.workouts.at(-1)?.exercises[0]?.sets[0])).toMatchObject({ reps: 0, durationSec: 32 });
 });

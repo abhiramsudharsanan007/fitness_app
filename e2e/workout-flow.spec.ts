@@ -45,7 +45,7 @@ test("a daily draft from Coach keeps the repeating week and previews a lighter w
 
   await page.getByRole("tab", { name: "Coach", exact: true }).click();
   await button(page, "Plan with AI").click();
-  await expect(page.getByRole("heading", { name: "Ask the coach for a plan" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan with AI" })).toBeVisible();
   const scope = page.getByRole("tablist").filter({ has: page.getByRole("tab", { name: "This week", exact: true }) });
   await scope.getByRole("tab", { name: "Today", exact: true }).click();
   await button(page, "Use a device suggestion").click();
@@ -73,7 +73,7 @@ test("refresh restores saved sets and pauses the in-progress rep counter", async
   await button(page, "Add set").click();
   await page.getByRole("textbox", { name: "Set 2 reps" }).fill("3");
   await page.getByRole("checkbox", { name: "Mark set 1 done" }).check();
-  await button(page, "Open next set").click();
+  await button(page, "Start next set").click();
   await page.getByRole("tab", { name: "2 sec", exact: true }).click();
   await button(page, "Start count").click();
   await expect(page.getByLabel("1 of 3 reps")).toBeVisible();
@@ -186,4 +186,24 @@ test.describe("after a web update", () => {
     await page.reload();
     await expect(page.getByRole("heading", { name: "Train", exact: true })).toBeVisible();
   });
+});
+
+test("between sets: saved, rest and next in one panel that survives a refresh", async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole("tab", { name: "Train", exact: true }).click();
+  await button(page, "Browse by muscle").click();
+  await page.getByRole("textbox", { name: "Search exercises" }).fill("pushups");
+  await button(page, "Pushups, show how to").click();
+  await button(page, "Start with this exercise").click();
+  await button(page, "Start next set").click();
+  await button(page, "Log manually").click();
+  await button(page, "Save set").click();
+  await expect(page.getByText("Set saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Another set of Push-up")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Set saved", { exact: true })).toBeVisible();
+  await expect(button(page, "Skip rest")).toBeVisible();
+  await button(page, "Undo").click();
+  await expect(page.getByText("Set 1 of 3", { exact: true })).toBeVisible();
 });
