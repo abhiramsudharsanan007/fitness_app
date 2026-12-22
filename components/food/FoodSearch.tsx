@@ -167,7 +167,7 @@ export function FoodSearch({ onPick, onRecent }: { onPick: (p: BarcodeProduct) =
             </View>
           )}
           <Txt variant="caption" tone="muted">
-            Exact numbers without AI: about 100 everyday Indian and international foods built in, plus USDA&apos;s food database and Open Food Facts for branded products.
+            Everyday Indian and international foods, plus branded products.
           </Txt>
         </View>
       ) : (

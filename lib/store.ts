@@ -17,7 +17,7 @@ import { suggestNext } from "./overload";
 import type { ChecklistSettings } from "./checklist";
 import type { SavedTiles } from "./today-layout";
 import { DayExtra, EMPTY_HEALTH, HealthProfile } from "./health-hub";
-import { EMPTY_PLAN, PlanExercise, TrainingPlan } from "./plan";
+import { startReps, EMPTY_PLAN, PlanExercise, TrainingPlan } from "./plan";
 
 export interface Profile {
   name: string;
@@ -166,6 +166,8 @@ export interface Settings {
   autoTargetOn?: string;
   /** Today's tiles as the user arranged them (lib/today-layout.ts). */
   tiles?: SavedTiles;
+  /** The Monday of the last weekly check-in opened or waved away (lib/weekly.ts). */
+  recapSeen?: string;
   /** The daily checklist: goals switched off and the user's habits (lib/checklist.ts). */
   checklist?: ChecklistSettings;
   /** Daily reminders, times as HH:MM (lib/reminders-plan.ts). */
@@ -544,9 +546,8 @@ export const useStore = create<State>()(
           const exercises = planned.map((e) => {
             const next = suggestNext(e.name, s.workouts);
             const durationSec = plannedSetSeconds(e.reps);
-            const reps = durationSec ? 0 : Math.max(1, parseInt(e.reps, 10) || 10);
             const sets = Array.from({ length: e.sets }, (_, i) => ({
-              reps,
+              reps: durationSec ? 0 : startReps(e.reps, next?.sets[i]?.reps ?? next?.sets.at(-1)?.reps),
               weight: durationSec ? 0 : next?.sets[i]?.weight ?? next?.sets.at(-1)?.weight ?? 0,
               ...(durationSec ? { durationSec } : {}),
             }));

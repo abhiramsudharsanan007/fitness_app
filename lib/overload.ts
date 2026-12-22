@@ -49,6 +49,17 @@ export function sessionsOf(name: string, workouts: Workout[]): PlannedSet[][] {
     .filter((sets) => sets.length > 0);
 }
 
+/** The last finished session of an exercise, set by set (timed sets too), for "Last time" beside today's numbers. */
+export function lastSession(name: string, workouts: Workout[]): (PlannedSet & { durationSec?: number })[] {
+  const key = exerciseKey(name);
+  let found: Workout | undefined;
+  for (const w of workouts) {
+    if (!w.exercises.some((e) => exerciseKey(e.name) === key && e.sets.length)) continue;
+    if (!found || w.date > found.date || (w.date === found.date && w.startedAt > found.startedAt)) found = w;
+  }
+  return found?.exercises.filter((e) => exerciseKey(e.name) === key).flatMap((e) => e.sets.map(({ reps, weight, durationSec }) => ({ reps, weight, durationSec }))) ?? [];
+}
+
 const best = (sets: PlannedSet[]) => Math.max(0, ...sets.map((s) => e1rm(s.weight, s.reps)));
 const fmtSets = (sets: PlannedSet[]) => {
   const w = sets[0]?.weight ?? 0;

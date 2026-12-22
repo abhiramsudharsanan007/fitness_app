@@ -95,6 +95,12 @@ export function dayStatus(
   return { status: date < today ? "missed" : "upcoming", done, total };
 }
 
+/** A plan's rep range, like "6–10". */
+export const isRepRange = (reps: string) => /^\s*\d+\s*[–-]\s*\d+\s*$/.test(reps);
+
+/** Reps to start a planned set with: the lifting coach's when the plan leaves a range open, else the plan's own. */
+export const startReps = (reps: string, coach?: number) => (isRepRange(reps) && coach ? coach : Math.max(1, parseInt(reps, 10) || 10));
+
 /**
  * Today's planned session that is still to do: its title and the exercises not
  * ticked yet. Null with no plan, on a rest or empty day, or once it's done.

@@ -9,7 +9,7 @@ import { Ionicons } from "@/components/ui/Icon";
 import { RADIUS, RING, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { todayKey } from "@/lib/date";
-import { dayStatus, doneOn, hasPlan, isWorkout, planFor, planKey } from "@/lib/plan";
+import { isRepRange, dayStatus, doneOn, hasPlan, isWorkout, planFor, planKey } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 
 export function PlanTile() {
@@ -49,7 +49,7 @@ export function PlanTile() {
   // The card itself names the exercises on one line; the count is on the bar below.
   const names = left.map((e) => e.name).join(", ");
   const done = status?.status === "done" || status?.status === "extra";
-  const lighter = left.map((exercise) => ({ ...exercise, sets: Math.max(1, exercise.sets - 1) }));
+  const lighter = left.map((exercise) => ({ ...exercise, sets: Math.max(1, exercise.sets - 1), reps: isRepRange(exercise.reps) ? String(parseInt(exercise.reps, 10)) : exercise.reps }));
   const canStart = !done && left.length > 0;
   const activeSets = active?.exercises.flatMap((exercise) => exercise.sets);
   const total = activeSets?.length ?? (isWorkout(day) ? day.exercises.length : 0);

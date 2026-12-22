@@ -5,7 +5,7 @@
 // and that panel are kept on the workout, so a refresh mid-rest keeps them.
 import * as Haptics from "expo-haptics";
 import { useIsFocused } from "@react-navigation/native";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 
 import { Ionicons } from "@/components/ui/Icon";
@@ -15,6 +15,7 @@ import { DATA, RING, SPACE } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
 import { formatDuration, formatNumber } from "@/lib/date";
 import { completedSets, workoutVolume } from "@/lib/health";
+import { lastSession } from "@/lib/overload";
 import { newRecords } from "@/lib/records";
 import { ActiveWorkout as Active, useStore } from "@/lib/store";
 import { ExerciseCard } from "./ExerciseCard";
@@ -52,7 +53,14 @@ function useRestTimer(now: number, endsAt: number | undefined) {
 
 /** "10 reps · 60 kg" or "0:45". */
 const setText = (set: { reps: number; weight: number; durationSec?: number }) =>
-  set.durationSec !== undefined ? formatDuration(set.durationSec) : `${set.reps} ${set.reps === 1 ? "rep" : "reps"} · ${set.weight ? `${formatNumber(set.weight)} kg` : "no weight"}`;
+  set.durationSec !== undefined ? formatDuration(set.durationSec) : `${set.reps} ${set.reps === 1 ? "rep" : "reps"} · ${set.weight ? `${formatNumber(set.weight, 1)} kg` : "no weight"}`;
+
+/** What the same set was last time, under today's numbers. */
+function LastTime({ name, index, onTile }: { name: string; index: number; onTile?: boolean }) {
+  const workouts = useStore((s) => s.workouts);
+  const set = useMemo(() => lastSession(name, workouts)[index], [name, index, workouts]);
+  return set ? <Txt variant="caption" tone={onTile ? "onTileMuted" : "muted"} num>Last time: {setText(set)}</Txt> : null;
+}
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -186,7 +194,8 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
               <View style={{ gap: 3 }}>
                 <Txt variant="captionStrong" tone="onTileMuted">Up next · Set {nextIndex + 1} of {nextExercise.sets.length}</Txt>
                 <Txt variant="tagline" tone="onTile">{nextExercise.name}</Txt>
-                <Txt variant="caption" tone="onTileMuted">{nextSet.durationSec !== undefined ? formatDuration(nextSet.durationSec) : `${nextSet.reps} reps`} · {nextSet.weight ? `${formatNumber(nextSet.weight)} kg` : "No weight added"}</Txt>
+                <Txt variant="caption" tone="onTileMuted">{nextSet.durationSec !== undefined ? formatDuration(nextSet.durationSec) : `${nextSet.reps} reps`} · {nextSet.weight ? `${formatNumber(nextSet.weight, 1)} kg` : "No weight added"}</Txt>
+                <LastTime name={nextExercise.name} index={nextIndex} onTile />
               </View>
               <Button label="Start next set" icon="play" onPress={() => { setBetweenSets({ restEndsAt: undefined, justSaved: undefined }); openGuide(nextExercise.id); }} style={{ alignSelf: "flex-start" }} />
             </> : <Txt variant="tagline" tone="onTile">All sets complete</Txt>}
@@ -238,8 +247,9 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
         <Sheet visible title={guided.name} onClose={() => setGuide(undefined)}>
           {guidedSet && <Row gap={SPACE.xs} wrap>
             <Txt variant="captionStrong" style={{ flex: 1 }}>Set {guidedIndex + 1} of {guided.sets.length}</Txt>
-            <Txt variant="caption" tone="muted">{guidedSet.durationSec !== undefined ? formatDuration(guidedSet.durationSec) : `${guidedSet.reps} reps · ${formatNumber(guidedSet.weight)} kg`}</Txt>
+            <Txt variant="caption" tone="muted">{guidedSet.durationSec !== undefined ? formatDuration(guidedSet.durationSec) : `${guidedSet.reps} reps · ${formatNumber(guidedSet.weight, 1)} kg`}</Txt>
           </Row>}
+          {guidedSet && <LastTime name={guided.name} index={guidedIndex} />}
           <Suspense fallback={<ActivityIndicator accessibilityLabel="Loading workout guide" />}>
             <WorkoutGuide key={`${guided.id}-${guidedIndex}`} name={guided.name} reps={guidedSet?.reps} weight={guidedSet?.weight} durationSec={guidedSet?.durationSec} progress={guide?.progress} initialPace={guide?.pace} onProgress={saveProgress} onLog={logGuidedSet} />
           </Suspense>
@@ -291,6 +301,7 @@ export function ActiveWorkout({ active, onSaved, libraryExercise, showLibrary, o
                 <>
                   <Txt variant="bodyStrong">{upNext.id === savedExercise.id ? `Another set of ${upNext.name}` : upNext.name}</Txt>
                   <Txt variant="caption" tone="muted" num>{setText(upNext.sets[upNextIndex])}</Txt>
+                  <LastTime name={upNext.name} index={upNextIndex} />
                 </>
               ) : (
                 <Txt variant="caption" tone="muted">Add another exercise, or finish and save the workout.</Txt>

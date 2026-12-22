@@ -86,7 +86,7 @@ export function Stat({
   );
 }
 
-/** Vertical bars with day labels; highlights the last bar (today). */
+/** Vertical bars with day labels; highlights today, the last bar unless `current` says otherwise. */
 export function BarChart({
   data,
   color,
@@ -94,6 +94,7 @@ export function BarChart({
   height = 140,
   format = (v: number) => formatNumber(v),
   latestLabel = "Today",
+  current,
 }: {
   data: { label: string; value: number; key: string }[];
   color: string;
@@ -102,12 +103,14 @@ export function BarChart({
   format?: (v: number) => string;
   /** Caption for the newest bar when nothing is hovered. */
   latestLabel?: string;
+  /** Key of the bar to highlight when it isn't the last one. */
+  current?: string;
 }) {
   const { c } = useTheme();
   const max = Math.max(goal ?? 0, ...data.map((d) => d.value), 1);
   const goalTop = goal ? height - (goal / max) * height : null;
   const [selected, setSelected] = useState<number | null>(null);
-  const shown = selected ?? data.length - 1;
+  const shown = selected ?? (data.some((d) => d.key === current) ? data.findIndex((d) => d.key === current) : data.length - 1);
   // Dense charts (a month of days) get thinner gaps and fewer labels.
   const gap = data.length > 14 ? 3 : 8;
   const barW = data.length > 14 ? 6 : 10;

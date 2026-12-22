@@ -13,6 +13,8 @@ export type InsightAction = {
   label: string;
   to?: "/food" | "/train" | "/coach";
   log?: "water" | "sleep" | "steps" | "checkin";
+  /** Open the weekly check-in for the week starting this Monday. */
+  recap?: string;
   /** Log this usual meal again, in one tap. */
   usual?: UsualMeal;
 };
@@ -34,6 +36,8 @@ export interface InsightInput {
   weights: WeightEntry[];
   targets: Targets;
   prefs: FoodPrefs | null;
+  /** The Monday of a finished week whose check-in is waiting (lib/weekly.ts). */
+  recap?: string | null;
   /** Insight keys the user waved away today. */
   skip?: string[];
 }
@@ -83,6 +87,16 @@ const RULES: Rule[] = [
       title: "Good morning. How did you sleep?",
       body: "Log last night’s sleep, how you feel and your weight in one go.",
       action: { label: "Check in", log: "checkin" },
+    },
+
+  // Sunday evening and Monday: look back on the week, once.
+  (x) =>
+    !!x.recap && {
+      key: "recap",
+      icon: "sparkles",
+      title: "Your week is ready",
+      body: "See how it went and pick one thing for the week ahead.",
+      action: { label: "See my week", recap: x.recap },
     },
 
   // The meal they nearly always have at this time, ready to log in one tap.

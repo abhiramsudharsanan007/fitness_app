@@ -1,8 +1,10 @@
 // Progress → Trends: the last week, month or three months against the period
 // before. The cards live in components/trends and components/insights.
+import { useState } from "react";
 import { View } from "react-native";
 
 import { Awards } from "@/components/insights/Awards";
+import { LevelCard } from "@/components/insights/LevelCard";
 import { SmartTarget } from "@/components/insights/SmartTarget";
 import { WeeklyReview } from "@/components/insights/WeeklyReview";
 import { ActivityCard, CaloriesCard, FoodsCard, MacrosCard, MealTimesCard, TrainingCard, WeightCard } from "@/components/trends/Cards";
@@ -10,7 +12,7 @@ import { KpiGrid } from "@/components/trends/KpiGrid";
 import { PeriodSummary } from "@/components/trends/PeriodSummary";
 import { RingHistory } from "@/components/trends/RingHistory";
 import { useTrends } from "@/components/trends/useTrends";
-import { Cell, Grid, Segmented } from "@/components/ui";
+import { Button, Cell, Grid, Segmented } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import type { RangeDays } from "@/lib/analytics";
 import { hasNutritionTargets } from "@/lib/health";
@@ -25,6 +27,11 @@ export const RANGES: { value: RangeDays; label: string }[] = [
 export function TrendsView({ range, onRange }: { range: RangeDays; onRange: (r: RangeDays) => void }) {
   const t = useTrends(range);
   const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
+  // Four charts answer most questions; the rest open on request.
+  const [more, setMore] = useState(false);
+  const cards = hasTargets
+    ? [CaloriesCard, ActivityCard, TrainingCard, WeightCard, ...(more ? [MacrosCard, MealTimesCard, FoodsCard] : [])]
+    : [ActivityCard, TrainingCard, MealTimesCard];
   return (
     <View style={{ gap: SPACE.stack }}>
       <Segmented fill value={range} onChange={onRange} options={RANGES} />
@@ -33,15 +40,18 @@ export function TrendsView({ range, onRange }: { range: RangeDays; onRange: (r: 
         {hasTargets && <Cell span={2}>
           <RingHistory t={t} />
         </Cell>}
-        {(hasTargets ? [CaloriesCard, MacrosCard, ActivityCard, MealTimesCard, TrainingCard, WeightCard, FoodsCard] : [ActivityCard, TrainingCard, MealTimesCard]).map((C) => (
+        {cards.map((C) => (
           <Cell key={C.name}>
             <C t={t} />
           </Cell>
         ))}
       </Grid>
+      {hasTargets && <Button label={more ? "Show less about food" : "More about your food"} icon={more ? "chevron-up" : "chevron-down"} variant="secondary" onPress={() => setMore(!more)} style={{ alignSelf: "center" }} />}
+      {!hasTargets && <LevelCard />}
       {hasTargets && <>
         <Grid><Cell><WeeklyReview /></Cell><Cell><SmartTarget /></Cell></Grid>
         <PeriodSummary t={t} />
+        <LevelCard />
         <Awards />
       </>}
     </View>

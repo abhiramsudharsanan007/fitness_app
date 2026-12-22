@@ -1,10 +1,10 @@
-// Progress → Body: body goal, weight, body measurements, recent days, targets and profile.
+// Progress → Body: body goal, weight, body measurements, targets and profile.
 // The cards live in components/body.
 import { useState } from "react";
 import { View } from "react-native";
 
 import { AccountSheet } from "@/components/account/AccountSheet";
-import { MeasurementsCard, ProfileCard, RecentCard, TargetsCard, WeightCard } from "@/components/body/Cards";
+import { MeasurementsCard, ProfileCard, TargetsCard, WeightCard } from "@/components/body/Cards";
 import { ConnectionsLink } from "@/components/body/ConnectionsLink";
 import { GoalCard } from "@/components/goal/GoalCard";
 import { TapeCard } from "@/components/health-hub/Tape";
@@ -22,7 +22,6 @@ export function BodyView() {
 
   return (
     <View style={{ gap: SPACE.stack }}>
-      <ConnectionsLink />
       <Grid>
         {hasTargets && <Cell span={2}>
           <GoalCard />
@@ -36,9 +35,6 @@ export function BodyView() {
         {!teen && <Cell span={2}>
           <TapeCard />
         </Cell>}
-        {hasTargets && <Cell span={2}>
-          <RecentCard />
-        </Cell>}
         {hasTargets && <Cell>
           <TargetsCard />
         </Cell>}
@@ -46,6 +42,7 @@ export function BodyView() {
           <ProfileCard onAccount={() => setAccount(true)} />
         </Cell>}
       </Grid>
+      <ConnectionsLink />
       <QuickLog kind={quick} onClose={() => setQuick(null)} />
       <AccountSheet visible={account} onClose={() => setAccount(false)} />
     </View>

@@ -396,10 +396,15 @@ export function MedicalIdCard() {
 
 // ── Alerts and patterns ───────────────────────
 
-export function AlertsCard() {
+export function useAlerts() {
   const today = todayKey();
   const { days, weights, targets } = useStore(useShallow((s) => ({ days: s.days, weights: s.weights, targets: s.targets })));
-  const list = useMemo(() => alerts(today, days, weights, targets), [today, days, weights, targets]);
+  return useMemo(() => alerts(today, days, weights, targets), [today, days, weights, targets]);
+}
+
+/** Shown only when there is something to look at. */
+export function AlertsCard() {
+  const list = useAlerts();
   return (
     <Card>
       <Head icon="pulse" color={list.length ? TONE.watch : TONE.good} title="Worth a look" sub={list.length ? "Trends in your readings. Not a diagnosis." : "Nothing in your recent readings needs attention."} />

@@ -18,12 +18,12 @@ export function WeekSummary() {
   return (
     <Card>
       <SectionTitle title="This week so far" />
-      <Row gap={SPACE.xl} wrap align="flex-start" style={{ marginBottom: SPACE.lg }}>
-        <Stat value={String(recent.length)} label="Workouts" />
-        <Stat value={formatNumber(volume)} unit="kg" label="Volume" color={DATA.training} />
-        <Stat value={formatLength(time)} label="Time" />
+      <Row gap={SPACE.lg} wrap justify="space-between" align="flex-start" style={{ marginBottom: SPACE.lg }}>
+        <Stat size="metricSm" value={String(recent.length)} label="Workouts" />
+        <Stat size="metricSm" value={formatNumber(volume)} unit="kg" label="Volume" color={DATA.training} />
+        <Stat size="metricSm" value={formatLength(time)} label="Time" />
       </Row>
-      <BarChart data={byDay} color={DATA.training} format={(v) => `${formatNumber(v)} kg`} height={120} />
+      <BarChart data={byDay} current={today} color={DATA.training} format={(v) => `${formatNumber(v)} kg`} height={120} />
     </Card>
   );
 }

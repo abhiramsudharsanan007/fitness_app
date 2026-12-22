@@ -125,11 +125,13 @@ function IdeaRow({ s, onLog, onEdit, onHide }: { s: Suggestion; onLog: () => voi
             {s.protein} g protein
           </Txt>
         </View>
+        <View style={styles.ideaActions}>
+          <Button label="Edit" variant="plain" size="sm" onPress={onEdit} accessibilityLabel={`Edit suggested meal ${s.idea.name}`} />
+          <Button label="Not for me" variant="plain" size="sm" onPress={onHide} accessibilityLabel={`Not for me: hide ${s.idea.name}`} />
+        </View>
       </View>
       <View style={{ alignItems: "flex-end", gap: 6 }}>
         <Button label="Log" icon="add" variant="secondary" size="sm" onPress={onLog} accessibilityLabel={`Log ${s.idea.name}, ${s.kcal} kcal`} />
-        <Button label="Edit" variant="plain" size="sm" onPress={onEdit} accessibilityLabel={`Edit suggested meal ${s.idea.name}`} />
-        <IconButton icon="eye-off-outline" label={`Not for me: hide ${s.idea.name}`} tone="plain" size={32} onPress={onHide} />
       </View>
     </View>
   );
@@ -249,5 +251,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: SPACE.md },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40 },
+  ideaActions: { flexDirection: "row", gap: 4, marginLeft: -12 },
   idea: { flexDirection: "row", gap: 12, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
 });

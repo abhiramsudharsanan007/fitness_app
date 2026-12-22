@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useShallow } from "zustand/react/shallow";
 
+import { WeekRecapSheet } from "@/components/insights/WeekRecapSheet";
 import type { QuickKind } from "@/components/health/QuickLog";
 import { GradientFill, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
@@ -15,6 +16,7 @@ import { dailyInsight } from "@/lib/insight";
 import { hasNutritionTargets } from "@/lib/health";
 import { useStore } from "@/lib/store";
 import { usualCopy } from "@/lib/usual";
+import { recapWeek, weekRecap } from "@/lib/weekly";
 
 /** The current hour, refreshed every 10 minutes so the nudge follows the day. */
 function useHour() {
@@ -39,8 +41,18 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
   const addMeal = useStore((s) => s.addMeal);
   const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
   const data = useStore(useShallow((s) => ({ meals: s.meals, days: s.days, workouts: s.workouts, weights: s.weights, targets: s.targets, prefs: s.foodPrefs })));
+  const plan = useStore((s) => s.plan);
+  const recapSeen = useStore((s) => s.settings.recapSeen);
+  const setSettings = useStore((s) => s.setSettings);
+  const [recapOpen, setRecapOpen] = useState<string | null>(null);
+  // The finished week, if it has something in it and hasn't been looked at.
+  const recap = useMemo(() => {
+    const monday = recapWeek(today, hour);
+    return monday && monday !== recapSeen && weekRecap(monday, { ...data, plan, nutrition: hasTargets, today }).logged > 0 ? monday : null;
+  }, [today, hour, recapSeen, data, plan, hasTargets]);
+  const recapSheet = recapOpen && <WeekRecapSheet monday={recapOpen} onClose={() => setRecapOpen(null)} />;
   // The streak itself is on the week strip.
-  const insight = useMemo(() => dailyInsight({ today, hour, skip: [...skip, "streak", ...(hasTargets ? [] : ["protein", "rings"])], ...data }), [data, hasTargets, hour, skip, today]);
+  const insight = useMemo(() => dailyInsight({ today, hour, recap, skip: [...skip, "streak", ...(hasTargets ? [] : ["protein", "rings"])], ...data }), [data, hasTargets, hour, recap, skip, today]);
 
   // A short "Logged" note replaces the card for a moment after a one-tap log.
   useEffect(() => {
@@ -64,12 +76,15 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
       </View>
     );
   }
-  if (!insight) return null;
+  if (!insight) return recapSheet || null;
 
   const act = insight.action;
   const onPress = () => {
     if (!act) return;
-    if (act.usual) {
+    if (act.recap) {
+      setRecapOpen(act.recap);
+      setSettings({ recapSeen: act.recap });
+    } else if (act.usual) {
       const copy = usualCopy(act.usual);
       addMeal({ ...copy, date: today, time: timeNow() });
       setDone(`${copy.name} logged for ${copy.meal}.`);
@@ -77,12 +92,14 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
     else if (act.to) router.navigate(act.to);
   };
   const notNow = () => {
+    if (act?.recap) setSettings({ recapSeen: act.recap });
     const keys = [...skip, insight.key];
     skipped = { day: today, keys };
     setSkip(keys);
   };
 
   return (
+    <>
     <View style={styles.card}>
       <GradientFill />
       {/* A low sun in the corner, like the logo. */}
@@ -121,6 +138,8 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
         </Pressable>
       </View>
     </View>
+    {recapSheet}
+    </>
   );
 }
 

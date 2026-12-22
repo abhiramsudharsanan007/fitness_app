@@ -5,7 +5,11 @@ import Animated, { cancelAnimation, Easing, type SharedValue, useAnimatedStyle, 
 type Point = readonly [number, number];
 type Pose = readonly [head: Point, shoulder: Point, elbow: Point, hand: Point, hip: Point, knee: Point, foot: Point, rearKnee?: Point, rearFoot?: Point];
 // equipment = what's held (seen side-on, a barbell is a round plate); bench = lying on a flat bench.
-type Move = { start: Pose; middle: Pose; equipment?: "dumbbell" | "barbell"; bench?: boolean; hipBench?: boolean; loadAtHip?: boolean };
+// cable = where a machine's cable comes from; bar = a fixed bar the hands hold; seat/sled = the machine's pads.
+type Move = {
+  start: Pose; middle: Pose; equipment?: "dumbbell" | "barbell" | "handle"; bench?: boolean; hipBench?: boolean; loadAtHip?: boolean;
+  cable?: Point; bar?: boolean; seat?: boolean; sled?: boolean;
+};
 
 const BRIDGE = {
   start: [[78, 145], [107, 148], [136, 150], [168, 151], [157, 147], [191, 112], [218, 155]],
@@ -57,6 +61,46 @@ const MOVES = {
     start: [[67, 85], [96, 104], [97, 130], [97, 154], [158, 105], [161, 149], [203, 151], [158, 149], [199, 151]],
     middle: [[67, 85], [96, 104], [97, 130], [97, 154], [158, 105], [205, 105], [205, 63], [158, 149], [199, 151]],
   },
+  deadlift: {
+    start: [[104, 74], [122, 92], [125, 117], [128, 141], [160, 108], [136, 131], [151, 155]],
+    middle: [[138, 26], [141, 50], [139, 76], [137, 100], [145, 96], [149, 127], [151, 155]],
+    equipment: "barbell",
+  },
+  romanianDeadlift: {
+    start: [[138, 26], [141, 50], [139, 76], [137, 100], [145, 96], [149, 127], [151, 155]],
+    middle: [[104, 78], [124, 92], [128, 113], [133, 134], [168, 103], [147, 128], [151, 155]],
+    equipment: "barbell",
+  },
+  row: {
+    start: [[101, 66], [120, 82], [121, 107], [122, 131], [163, 99], [143, 128], [151, 155]],
+    middle: [[101, 66], [120, 82], [143, 74], [136, 98], [163, 99], [143, 128], [151, 155]],
+    equipment: "barbell",
+  },
+  overheadPress: {
+    start: [[140, 26], [141, 50], [124, 68], [119, 45], [145, 96], [149, 127], [151, 155]],
+    middle: [[136, 27], [141, 50], [148, 27], [151, 5], [145, 96], [149, 127], [151, 155]],
+    equipment: "barbell",
+  },
+  pulldown: {
+    start: [[152, 52], [158, 76], [150, 51], [146, 27], [160, 122], [128, 124], [130, 154]],
+    middle: [[156, 52], [162, 76], [165, 101], [145, 84], [160, 122], [128, 124], [130, 154]],
+    equipment: "handle", cable: [146, -12], seat: true,
+  },
+  pullup: {
+    start: [[137, 48], [146, 68], [143, 44], [140, 20], [148, 114], [142, 143], [167, 150]],
+    middle: [[138, 13], [146, 38], [128, 41], [140, 20], [148, 84], [142, 113], [167, 120]],
+    bar: true,
+  },
+  pushdown: {
+    start: [[138, 26], [141, 50], [141, 76], [118, 64], [145, 96], [149, 127], [151, 155]],
+    middle: [[138, 26], [141, 50], [141, 76], [130, 100], [145, 96], [149, 127], [151, 155]],
+    equipment: "handle", cable: [116, -12],
+  },
+  legPress: {
+    start: [[222, 76], [212, 99], [200, 119], [184, 132], [176, 130], [154, 108], [134, 88]],
+    middle: [[222, 76], [212, 99], [200, 119], [184, 132], [176, 130], [180, 102], [152, 104]],
+    sled: true,
+  },
 } satisfies Record<string, Move>;
 
 export type MascotMove = keyof typeof MOVES;
@@ -67,6 +111,14 @@ const MOVEMENT_NAMES: Record<string, MascotMove> = {
   pushup: "pushup", pushups: "pushup",
   dumbbellcurl: "curl", dumbbellbicepcurl: "curl",
   benchpress: "bench", barbellbenchpress: "bench", barbellbenchpressmediumgrip: "bench",
+  deadlift: "deadlift", barbelldeadlift: "deadlift", conventionaldeadlift: "deadlift",
+  romaniandeadlift: "romanianDeadlift", barbellromaniandeadlift: "romanianDeadlift", rdl: "romanianDeadlift",
+  barbellrow: "row", bentoverrow: "row", bentoverbarbellrow: "row",
+  overheadpress: "overheadPress", barbelloverheadpress: "overheadPress", ohp: "overheadPress", militarypress: "overheadPress", standingmilitarypress: "overheadPress",
+  latpulldown: "pulldown", latpulldowns: "pulldown", widegriplatpulldown: "pulldown",
+  pullup: "pullup", pullups: "pullup",
+  tricepspushdown: "pushdown", triceppushdown: "pushdown", tricepspushdowns: "pushdown",
+  legpress: "legPress",
   glutebridge: "bridge", bodyweightglutebridge: "bridge", buttliftbridge: "bridge",
   barbellglutebridge: "barbellBridge",
   singlelegglutebridge: "singleLegBridge", singlelegbridge: "singleLegBridge",
@@ -86,6 +138,8 @@ const LABELS: Record<MascotMove, string> = {
   squat: "a bodyweight squat", barbellSquat: "a barbell squat", pushup: "a push-up", curl: "a dumbbell curl", bench: "a bench press",
   bridge: "a glute bridge", barbellBridge: "a barbell glute bridge", singleLegBridge: "a single-leg glute bridge",
   hipThrust: "a hip thrust", barbellHipThrust: "a barbell hip thrust", kickback: "a glute kickback",
+  deadlift: "a deadlift", romanianDeadlift: "a Romanian deadlift", row: "a barbell row", overheadPress: "an overhead press",
+  pulldown: "a lat pulldown", pullup: "a pull-up", pushdown: "a triceps pushdown", legPress: "a leg press",
 };
 
 function mix(a: Point, b: Point, cycle: number) {
@@ -123,6 +177,17 @@ function Joint({ move, point, width, height, progress, children, lift = 0 }: {
     return { transform: [{ translateX: x - width / 2 }, { translateY: y - height / 2 - lift }] };
   });
   return <Animated.View style={[styles.part, { left: 0, top: 0, width, height }, style]}>{children}</Animated.View>;
+}
+
+/** A machine's cable, from its fixed top to the hand. */
+function Cable({ move, from, progress }: { move: Move; from: Point; progress: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const [x, y] = mix(move.start[3], move.middle[3], progress.value);
+    const dx = x - from[0], dy = y - from[1];
+    const width = Math.hypot(dx, dy);
+    return { left: (x + from[0] - width) / 2, top: (y + from[1] - 2) / 2, width, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] };
+  });
+  return <Animated.View style={[styles.part, { height: 2, backgroundColor: "#8E88B0" }, style]} />;
 }
 
 export function MascotFace() {
@@ -170,6 +235,10 @@ export function ExerciseMascot({ movement, seconds, middle }: { movement: Mascot
             <View style={[styles.benchLeg, { left: move.hipBench ? 48 : 112 }]} />
           </View>
         )}
+        {move.seat && <><View style={styles.seatPost} /><View style={styles.seat} /></>}
+        {move.sled && <><View style={styles.backrest} /><View style={styles.sledPost} /></>}
+        {move.bar && <><View style={styles.barPost} /><View style={styles.fixedBar} /></>}
+        {move.cable && <Cable move={move} from={move.cable} progress={progress} />}
         <Limb move={move} from={4} to={7} stroke={15} color="#494B9A" progress={progress} offset={7} />
         <Limb move={move} from={7} to={8} stroke={11} color="#494B9A" progress={progress} offset={7} />
         {move.start[8] && <Joint move={move} point={8} width={23} height={10} progress={progress}><View style={[styles.shoe, { opacity: 0.7 }]} /></Joint>}
@@ -183,6 +252,8 @@ export function ExerciseMascot({ movement, seconds, middle }: { movement: Mascot
         <Joint move={move} point={0} width={29} height={28} progress={progress}>
           <MascotFace />
         </Joint>
+        {move.sled && <Joint move={move} point={6} width={8} height={52} progress={progress}><View style={styles.sledPlate} /></Joint>}
+        {move.equipment === "handle" && <Joint move={move} point={3} width={30} height={6} progress={progress}><View style={styles.handle} /></Joint>}
         {move.equipment === "dumbbell" && <Joint move={move} point={3} width={27} height={18} progress={progress}>
           <View style={styles.bar} /><View style={styles.plate} /><View style={[styles.plate, { right: 0 }]} />
         </Joint>}
@@ -209,6 +280,14 @@ const styles = StyleSheet.create({
   bench: { position: "absolute", left: 65, top: 119, width: 148, height: 43 },
   benchPad: { width: 138, height: 9, borderRadius: 4, backgroundColor: "#8174A8" },
   benchLeg: { position: "absolute", left: 17, top: 7, width: 7, height: 36, borderRadius: 3, backgroundColor: FLOOR },
+  seat: { position: "absolute", left: 140, top: 133, width: 44, height: 8, borderRadius: 4, backgroundColor: "#8174A8" },
+  seatPost: { position: "absolute", left: 158, top: 138, width: 8, height: 24, backgroundColor: FLOOR },
+  backrest: { position: "absolute", left: 171, top: 125, width: 70, height: 9, borderRadius: 4, backgroundColor: "#8174A8", transform: [{ rotate: "-40deg" }] },
+  sledPost: { position: "absolute", left: 200, top: 138, width: 8, height: 24, backgroundColor: FLOOR },
+  sledPlate: { flex: 1, borderRadius: 4, backgroundColor: "#E6AA75", transform: [{ translateX: -7 }, { translateY: -6 }, { rotate: "45deg" }] },
+  barPost: { position: "absolute", left: 138, top: -14, width: 4, height: 34, backgroundColor: FLOOR },
+  fixedBar: { position: "absolute", left: 133, top: 13, width: 14, height: 14, borderRadius: 7, backgroundColor: "#8E88B0", borderWidth: 2, borderColor: SHOE },
+  handle: { flex: 1, borderRadius: 3, backgroundColor: "#E6AA75" },
   bar: { width: 27, height: 4, top: 7, borderRadius: 2, backgroundColor: SHOE },
   plate: { position: "absolute", top: 0, width: 6, height: 18, borderRadius: 3, backgroundColor: "#E6AA75" },
   barbellPlate: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#E6AA75", borderWidth: 2, borderColor: "#B97F52", alignItems: "center", justifyContent: "center" },

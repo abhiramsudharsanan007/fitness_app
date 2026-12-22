@@ -10,7 +10,10 @@ import { useTheme } from "@/hooks/use-theme";
 import { periodKeys } from "@/lib/analytics";
 import { weeklyReview } from "@/lib/api";
 import { weeklyFacts } from "@/lib/coach";
+import { todayKey } from "@/lib/date";
 import { useStore } from "@/lib/store";
+import { lastWeek } from "@/lib/weekly";
+import { WeekRecapSheet } from "./WeekRecapSheet";
 
 export function WeeklyReview() {
   const { c } = useTheme();
@@ -18,6 +21,7 @@ export function WeeklyReview() {
   const setReview = useStore((s) => s.setWeeklyReview);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [recap, setRecap] = useState<string | null>(null);
 
   const from = periodKeys(7)[0];
   const current = review && review.from === from ? review : null;
@@ -72,6 +76,8 @@ export function WeeklyReview() {
           {error ? <Notice tone="danger">{error}</Notice> : null}
         </View>
       )}
+      <Button label="See last week in numbers" variant="plain" onPress={() => setRecap(lastWeek(todayKey(), new Date().getHours()))} style={{ alignSelf: "flex-start", marginTop: SPACE.xs }} />
+      {recap && <WeekRecapSheet monday={recap} onClose={() => setRecap(null)} />}
     </Card>
   );
 }

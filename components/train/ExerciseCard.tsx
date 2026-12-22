@@ -12,7 +12,7 @@ import { Button, Card, IconButton, Txt } from "@/components/ui";
 import { font, RADIUS, SPACE, TABULAR, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { formatNumber } from "@/lib/date";
-import { bestE1rm, formatSets, isBarbell, platesPerSide, suggestNext, warmUps } from "@/lib/overload";
+import { bestE1rm, formatSets, isBarbell, lastSession, platesPerSide, suggestNext, warmUps } from "@/lib/overload";
 import { e1rm } from "@/lib/records";
 import { ExerciseEntry, useStore } from "@/lib/store";
 
@@ -50,6 +50,10 @@ function NumberCell({ value, onChange, label }: { value: number; onChange: (n: n
   );
 }
 
+/** "60 × 10", "12 reps" without weight, or "45 s". */
+const lastText = (s: { reps: number; weight: number; durationSec?: number }) =>
+  s.durationSec !== undefined ? `${s.durationSec} s` : s.weight ? `${formatNumber(s.weight, 1)} × ${s.reps}` : `${s.reps} reps`;
+
 export function ExerciseCard({ ex, onRest, onGuide }: { ex: ExerciseEntry; onRest: () => void; onGuide: () => void }) {
   const { c } = useTheme();
   const updateSet = useStore((s) => s.updateSet);
@@ -62,6 +66,7 @@ export function ExerciseCard({ ex, onRest, onGuide }: { ex: ExerciseEntry; onRes
 
   const timed = ex.sets.some((set) => set.durationSec !== undefined);
   const next = useMemo(() => timed ? null : suggestNext(ex.name, workouts), [ex.name, timed, workouts]);
+  const last = useMemo(() => lastSession(ex.name, workouts), [ex.name, workouts]);
   const record = useMemo(() => bestE1rm(ex.name, workouts), [ex.name, workouts]);
   const started = ex.sets.some((s) => s.done);
   const differs = !!next && (next.sets.length !== ex.sets.length || next.sets.some((p, i) => p.weight !== ex.sets[i].weight || p.reps !== ex.sets[i].reps));
@@ -97,9 +102,6 @@ export function ExerciseCard({ ex, onRest, onGuide }: { ex: ExerciseEntry; onRes
               <Txt variant="footnote" tone="muted">
                 {next.note}
               </Txt>
-              <Txt variant="footnote" tone="subtle" num>
-                Last time: {formatSets(next.last)}
-              </Txt>
             </View>
           )}
           {warm.length > 0 && (
@@ -116,11 +118,10 @@ export function ExerciseCard({ ex, onRest, onGuide }: { ex: ExerciseEntry; onRes
       )}
 
       <View style={styles.setHeader}>
-      {["Set", "kg", timed ? "Seconds" : "Reps"].map((h, i) => (
-          <Txt key={h} variant="footnote" tone="subtle" style={i === 0 ? styles.colSet : styles.colNum}>
-            {h}
-          </Txt>
-        ))}
+        <Txt variant="footnote" tone="subtle" style={styles.colSet}>Set</Txt>
+        {last.length > 0 && <Txt variant="footnote" tone="subtle" style={styles.colLast}>Last time</Txt>}
+        <Txt variant="footnote" tone="subtle" center style={styles.colNum}>kg</Txt>
+        <Txt variant="footnote" tone="subtle" center style={styles.colNum}>{timed ? "Seconds" : "Reps"}</Txt>
         <View style={styles.colDone} />
       </View>
 
@@ -142,6 +143,11 @@ export function ExerciseCard({ ex, onRest, onGuide }: { ex: ExerciseEntry; onRes
               </View>
             )}
           </Pressable>
+          {last.length > 0 && (
+            <Txt variant="caption" tone="muted" num style={styles.colLast} accessibilityLabel={last[i] ? `Last time: ${lastText(last[i])}` : "No set like this last time"}>
+              {last[i] ? lastText(last[i]) : "–"}
+            </Txt>
+          )}
           <View style={styles.colNum}>
             <NumberCell value={set.weight} label={`Set ${i + 1} weight in kg`} onChange={(n) => updateSet(ex.id, i, { weight: n })} />
           </View>
@@ -179,9 +185,10 @@ const styles = StyleSheet.create({
   setHeader: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, marginBottom: 4 },
   setRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 5, paddingHorizontal: 6, borderRadius: RADIUS.md },
   colSet: { width: 32, flexDirection: "row", alignItems: "center" },
-  coach: { borderRadius: RADIUS.md, padding: 12, gap: 6, marginBottom: SPACE.sm },
+  coach: { borderRadius: RADIUS.md, padding: 12, gap: 6, marginTop: SPACE.sm, marginBottom: SPACE.sm },
   best: { marginLeft: 2 },
-  colNum: { flex: 1 },
+  colNum: { flex: 1, minWidth: 0 },
+  colLast: { width: 66 },
   colDone: { width: 32 },
   numCell: { borderWidth: 1, borderRadius: RADIUS.sm, paddingVertical: 8, paddingHorizontal: 10, textAlign: "center", minHeight: 40, ...font(600) },
   check: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, alignItems: "center", justifyContent: "center" },

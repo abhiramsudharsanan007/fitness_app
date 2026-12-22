@@ -39,6 +39,7 @@ export const HELP: HelpTopic[] = [
       "Each tile shows one thing. Tap a full tile to see its history; tap an empty one to log it.",
       "Edit Today (at the bottom) hides and reorders tiles; Food, water, sleep, steps and medicines are off to begin with because the rest of Today covers them. Readiness shows on the Daily activity tile, and Fasting appears once you use it.",
       "Exercise this week counts from Monday, like the workout planner: exercise minutes, workouts and what you lifted.",
+      "From Sunday evening to Monday, the purple card offers your week: how it went, what went well and one thing to try next. Progress → Trends has it any time.",
       "Your logging streak allows one missed day a week without breaking.",
     ],
   },
@@ -81,6 +82,7 @@ export const HELP: HelpTopic[] = [
     summary: "Workouts, routines and progression",
     points: [
       "Start a workout in Train, add exercises and tick sets as you go. Save a workout as a routine to repeat it.",
+      "While you train, what you did last time sits beside each set, so you know what to match or beat.",
       "The lifting coach suggests each set: work in 8–12 reps, then add weight (2.5 kg, 5 kg for legs). Under 8 reps it treats the lift as strength work.",
       "After three sessions with no progress it suggests a 10% lighter session to reset. Barbell lifts show warm-ups and plates per side.",
       "A set that beats your best estimated one-rep max earns a trophy.",
@@ -122,7 +124,8 @@ export const HELP: HelpTopic[] = [
     icon: "stats-chart",
     summary: "Trends, Body and Health",
     points: [
-      "Trends: your week or month at a glance, with averages, charts and a picture to share.",
+      "Trends: your week or month at a glance, with averages, charts and a picture to share. More about your food opens macros, meal times and top foods.",
+      "Your level grows with points for logging, moving and sleeping 7 hours or more, each counted once a day. Eating less never earns points.",
       "Body: body goal, weight with its trend line, tape measurements, daily targets and profile.",
       "Health: readiness, blood pressure and other readings, medicines, sleep consistency, fasting, cycle, and \"what affects what\" once you have 30+ days.",
       "Doctor report: Health → Report makes a 30 or 90 day summary to print or save as a PDF.",

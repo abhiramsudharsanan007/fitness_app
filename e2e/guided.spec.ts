@@ -121,9 +121,14 @@ test("the catalog mascot opens for reference-derived and hand-drawn exercises", 
   await page.goto("/train");
   await page.getByRole("button", { name: "Browse by muscle" }).click();
   const search = page.getByRole("textbox", { name: "Search exercises" });
+  // A common lift has a hand-drawn move, with its machine.
   await search.fill("Leg Press");
   await page.getByRole("button", { name: "Leg Press, show how to", exact: true }).click();
-  const figure = page.getByRole("img", { name: "Zenith mascot showing Leg Press" });
+  await expect(page.getByRole("img", { name: "Zenith mascot demonstrating a leg press" })).toBeVisible();
+
+  await search.fill("Barbell Hack Squat");
+  await page.getByRole("button", { name: "Barbell Hack Squat, show how to", exact: true }).click();
+  const figure = page.getByRole("img", { name: "Zenith mascot showing Barbell Hack Squat" });
   await expect(figure).toBeVisible();
   const pose = () => figure.evaluate((stage) => Array.from(stage.querySelectorAll("div"), (part) => part.style.transform).join("|"));
   const before = await pose();

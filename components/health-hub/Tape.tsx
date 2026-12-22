@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { Button, Card, Field, Sheet, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { navyBodyFat, TAPE, TapeKey, tapeHistory, waistToHeight } from "@/lib/body";
-import { formatNumber, relativeDay, todayKey } from "@/lib/date";
+import { formatNumber, todayKey } from "@/lib/date";
 import { useStore } from "@/lib/store";
 import { Head, styles, Tag, Vital } from "./Cards";
 
@@ -44,7 +44,7 @@ export function TapeCard() {
                 value={formatNumber(h!.latest.value, 1)}
                 unit={unit}
                 date={h!.latest.date}
-                tag={ch ? <Tag label={`${ch > 0 ? "+" : ""}${formatNumber(ch, 1)} ${unit} since ${relativeDay(h!.before!.date)}`} tone={good === null ? "info" : good ? "good" : "watch"} /> : undefined}
+                tag={ch ? <Tag label={`${ch > 0 ? "+" : ""}${formatNumber(ch, 1)} ${unit}`} tone={good === null ? "info" : good ? "good" : "watch"} /> : undefined}
               />
             );
           })}

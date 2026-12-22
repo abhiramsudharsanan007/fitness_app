@@ -64,3 +64,22 @@ test("a past day in the week strip opens its list and its food diary", async ({ 
   await button(page, "Open the food diary").click();
   await expect(page.getByRole("tab", { name: /Tuesday/ })).toHaveAttribute("aria-selected", "true");
 });
+
+test("on Monday, last week's check-in opens once and its idea joins the checklist", async ({ page }) => {
+  // The Monday of the current week, mid-morning: demo data is dated from the browser's clock.
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setHours(10, 0, 0, 0);
+  await page.clock.setFixedTime(d);
+  await startDemo(page);
+  await button(page, "See my week").click();
+  const sheet = page.getByRole("dialog"); // named only by its heading
+  await expect(sheet.getByText("One thing for the week ahead")).toBeVisible();
+  await expect(sheet.getByText(/points to level/)).toBeVisible();
+  await audit(page);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(button(page, "See my week")).toHaveCount(0);
+  await page.goto("/trends");
+  await button(page, "See last week in numbers").click();
+  await expect(page.getByRole("heading", { name: "Your week" })).toBeVisible();
+});

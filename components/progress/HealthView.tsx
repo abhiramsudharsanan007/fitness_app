@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AlertsCard, FastingCard, FindingsCard, MedicalIdCard, MedsCard, ReadinessCard, ReportLink, SleepCard, VitalsCard } from "@/components/health-hub/Cards";
+import { AlertsCard, FastingCard, FindingsCard, MedicalIdCard, MedsCard, ReadinessCard, ReportLink, SleepCard, useAlerts, VitalsCard } from "@/components/health-hub/Cards";
 import { CycleCard } from "@/components/health-hub/Cycle";
 import { RemindersCard } from "@/components/health-hub/Reminders";
 import { CheckIn } from "@/components/health/CheckIn";
@@ -16,6 +16,7 @@ import { isTeen } from "@/lib/health";
 export function HealthView() {
   const [checkIn, setCheckIn] = useState(false);
   const teen = useStore((s) => isTeen(s.profile.age));
+  const alerted = useAlerts().length > 0;
   // Cycle tracking for women, or anyone who has used it.
   const cycle = useStore((s) => s.profile.sex === "female" || Object.values(s.days).some((d) => d.period));
   return (
@@ -24,9 +25,9 @@ export function HealthView() {
         <Cell>
           <ReadinessCard onCheckIn={() => setCheckIn(true)} />
         </Cell>
-        <Cell>
+        {alerted && <Cell>
           <AlertsCard />
-        </Cell>
+        </Cell>}
         <Cell span={2}>
           <VitalsCard />
         </Cell>

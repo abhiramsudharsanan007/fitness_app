@@ -1,3 +1,4 @@
+import { startReps } from "@/lib/plan";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -142,5 +143,13 @@ describe("sessionToStart", () => {
     expect(half?.exercises.map((e) => e.name)).toEqual(["Romanian deadlift"]);
     expect(sessionToStart(p, MON, [workout(MON, ["Squat", "Romanian deadlift"])])).toBeNull();
     expect(sessionToStart(setDay(p, MON, { rest: true }, "date"), MON, [])).toBeNull();
+  });
+});
+
+describe("starting a planned set", () => {
+  it("lets the coach fill an open range, and keeps a set number", () => {
+    expect(startReps("6–10", 11)).toBe(11);
+    expect(startReps("6-10")).toBe(6);
+    expect(startReps("10", 12)).toBe(10);
   });
 });

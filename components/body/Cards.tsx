@@ -1,15 +1,14 @@
-// The cards on Body: weight, body measurements, a two-week trend, daily
+// The cards on Body: weight, BMI and energy, daily
 // targets and the profile.
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { syncLine } from "@/components/account/AccountSheet";
-import { BarChart, Button, Card, Divided, Divider, LineChart, Meter, Row, ScaleBar, SectionTitle, Segmented, Stat, Txt } from "@/components/ui";
-import { DATA, DataKey, SPACE } from "@/constants/theme";
-import { useLayout } from "@/hooks/use-theme";
-import { formatNumber, lastNDays, relativeDay, shortDay } from "@/lib/date";
+import { Button, Card, Divided, Divider, LineChart, Meter, Row, ScaleBar, SectionTitle, Segmented, Stat, Txt } from "@/components/ui";
+import { DATA, SPACE } from "@/constants/theme";
+import { formatNumber, relativeDay } from "@/lib/date";
 import { ACTIVITY_LEVELS, bmi, bmiCategory, bmr, tdee } from "@/lib/health";
-import { dayTotals, useStore } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { weightTrend } from "@/lib/trend";
 import { useWeightUnit } from "@/lib/units";
 import { syncNow, useSync } from "@/lib/sync";
@@ -57,7 +56,6 @@ export function WeightCard({ onLog }: { onLog: () => void }) {
         <Stat value={formatNumber(u.show(latest), 1)} unit={u.unit} label="Now" color={DATA.weight} />
         {trend.length > 2 && trendNow !== undefined && <Stat value={formatNumber(u.show(trendNow), 1)} unit={u.unit} label="Trend" />}
         <Stat value={formatNumber(u.show(start), 1)} unit={u.unit} label="Start" />
-        <Stat value={formatNumber(u.show(profile.goalWeight), 1)} unit={u.unit} label="Goal" />
       </Row>
       <Meter value={progress} max={1} color={DATA.weight} height={8} />
       <Txt variant="caption" tone="muted" num style={{ marginTop: 6, marginBottom: SPACE.md }}>
@@ -104,7 +102,7 @@ export function MeasurementsCard() {
   const rest = bmr(p.weight, p.height, p.age, p.sex);
   return (
     <Card>
-      <SectionTitle title="Body measurements" detail="Calculated from your height, weight, age and activity." />
+      <SectionTitle title="BMI and energy" detail="Calculated from your height, weight, age and activity." />
       <Row gap={10} align="baseline" style={{ marginBottom: SPACE.sm }}>
         <Stat value={bmiValue ? bmiValue.toFixed(1) : "—"} label="Body mass index" />
         <Txt variant="bodyStrong" tone="muted">
@@ -120,72 +118,6 @@ export function MeasurementsCard() {
       <Txt variant="footnote" tone="subtle" style={{ marginTop: SPACE.md }}>
         BMI doesn’t account for muscle. Use it alongside your weight trend, not on its own.
       </Txt>
-    </Card>
-  );
-}
-
-type Metric = "kcal" | "protein" | "water" | "steps" | "sleep";
-const METRICS: { value: Metric; label: string; color: DataKey; unit: string; digits?: number }[] = [
-  { value: "kcal", label: "Calories", color: "calories", unit: "kcal" },
-  { value: "protein", label: "Protein", color: "protein", unit: "g" },
-  { value: "water", label: "Water", color: "water", unit: "L", digits: 2 },
-  { value: "steps", label: "Steps", color: "steps", unit: "steps" },
-  { value: "sleep", label: "Sleep", color: "sleep", unit: "h", digits: 2 },
-];
-
-/** One metric over the last 7 or 14 days. Trends has the longer view. */
-export function RecentCard() {
-  const targets = useStore((s) => s.targets);
-  const meals = useStore((s) => s.meals);
-  const days = useStore((s) => s.days);
-  const { isWide } = useLayout();
-  const [metric, setMetric] = useState<Metric>("kcal");
-  const [range, setRange] = useState<7 | 14>(7);
-
-  const keys = useMemo(() => lastNDays(range), [range]);
-  const meta = METRICS.find((m) => m.value === metric)!;
-  const series = useMemo(
-    () =>
-      keys.map((k) => {
-        const t = dayTotals(meals.filter((x) => x.date === k));
-        const d = days[k] ?? {};
-        const value = { kcal: t.kcal, protein: t.protein, water: (d.waterMl ?? 0) / 1000, steps: d.steps ?? 0, sleep: d.sleepHours ?? 0 }[metric];
-        return { key: k, label: shortDay(k), value };
-      }),
-    [keys, meals, days, metric],
-  );
-  const goal = { kcal: targets.kcal, protein: targets.protein, water: targets.waterMl / 1000, steps: targets.steps, sleep: targets.sleepHours }[metric];
-  const logged = series.filter((d) => d.value > 0);
-  const average = logged.length ? logged.reduce((a, d) => a + d.value, 0) / logged.length : 0;
-  const fmt = (v: number) => formatNumber(v, meta.digits ?? 0);
-
-  const rangePicker = (
-    <Segmented
-      value={range}
-      onChange={setRange}
-      options={[
-        { value: 7, label: "7 days" },
-        { value: 14, label: "14 days" },
-      ]}
-    />
-  );
-
-  return (
-    <Card>
-      <SectionTitle
-        title="Trends"
-        detail={
-          logged.length
-            ? `Average ${fmt(average)} ${meta.unit} on ${logged.length} logged ${logged.length === 1 ? "day" : "days"}, target ${fmt(goal)}`
-            : `Nothing logged in the last ${range} days`
-        }
-        action={isWide ? rangePicker : undefined}
-      />
-      <View style={{ marginBottom: SPACE.md, gap: SPACE.sm }}>
-        <Segmented value={metric} onChange={setMetric} options={METRICS.map((m) => ({ value: m.value, label: m.label }))} />
-        {!isWide && rangePicker}
-      </View>
-      <BarChart data={series} color={DATA[meta.color]} goal={goal} height={160} format={(v) => `${fmt(v)} ${meta.unit}`} />
     </Card>
   );
 }

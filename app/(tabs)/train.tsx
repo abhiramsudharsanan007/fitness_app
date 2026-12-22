@@ -69,8 +69,7 @@ export default function Train() {
                   <Txt variant="footnote" tone="onTileMuted">Today&apos;s training</Txt>
                   <Txt variant={isWide ? "title" : "tagline"} tone="onTile">{session.title}</Txt>
                   <Txt tone="onTileMuted">
-                    {session.exercises.length} of {session.total} exercises to go: {session.exercises.slice(0, 3).map((e) => e.name).join(", ")}
-                    {session.exercises.length > 3 ? " and more" : ""}.
+                    {session.exercises.length === session.total ? `${session.total} ${session.total === 1 ? "exercise" : "exercises"}` : `${session.exercises.length} of ${session.total} exercises to go`}
                   </Txt>
                 </>
               ) : (
