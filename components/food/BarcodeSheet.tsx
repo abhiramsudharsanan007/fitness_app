@@ -1,5 +1,6 @@
-// Scan or type a barcode → Open Food Facts → choose a portion → add.
-// Also used for foods picked from search (pass `initial`), skipping the scan.
+// A scanned or typed barcode → Open Food Facts → choose a portion → add. The
+// scanning itself happens in camera/FoodCamera. Also used for foods picked from
+// search (pass `initial`), which go straight to the portion.
 import { Ionicons } from "@/components/ui/Icon";
 import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
@@ -12,7 +13,6 @@ import { BarcodeProduct, lookupBarcode } from "@/lib/api";
 import { ScannedCode, readScannedCode } from "@/lib/codes";
 import { formatNumber } from "@/lib/date";
 import { FoodEntry, MealType } from "@/lib/store";
-import { BarcodeScanner, scannerSupported } from "./BarcodeScanner";
 import { MEAL_OPTIONS } from "./meal-time";
 
 export function BarcodeSheet({
@@ -21,6 +21,8 @@ export function BarcodeSheet({
   defaultMeal,
   onAdd,
   initial,
+  scanned,
+  onScan,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -28,6 +30,10 @@ export function BarcodeSheet({
   onAdd: (entry: Omit<FoodEntry, "id" | "date" | "time">) => void;
   /** A food chosen from search: go straight to the portion step. */
   initial?: BarcodeProduct | null;
+  /** What the camera read: looked up at once. Without it, the number is typed here. */
+  scanned?: string;
+  /** Open the camera again. */
+  onScan?: () => void;
 }) {
   const { c } = useTheme();
   const [code, setCode] = useState("");
@@ -36,7 +42,6 @@ export function BarcodeSheet({
   const [product, setProduct] = useState<BarcodeProduct | null>(null);
   const [grams, setGrams] = useState("100");
   const [meal, setMeal] = useState<MealType>(defaultMeal);
-  const [scanKey, setScanKey] = useState(0);
   // A QR code that isn't a product: show what it says instead of looking it up.
   const [other, setOther] = useState<Exclude<
     ScannedCode,
@@ -67,26 +72,18 @@ export function BarcodeSheet({
       setGrams(String(p.servingGrams ? Math.round(p.servingGrams) : 100));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't look that up.");
-      setScanKey((k) => k + 1); // restart the camera for another try
     } finally {
       setBusy(false);
     }
   }, []);
 
   // Whatever the camera read: barcode numbers and product QR codes are looked up.
-  const onScan = useCallback(
-    (raw: string) => {
-      const read = readScannedCode(raw);
-      if (read.kind === "product") return find(read.code);
-      setOther(read);
-    },
-    [find],
-  );
-
-  const scanAgain = () => {
-    setOther(null);
-    setScanKey((k) => k + 1);
-  };
+  useEffect(() => {
+    if (!visible || !scanned) return;
+    const read = readScannedCode(scanned);
+    if (read.kind === "product") void find(read.code);
+    else setOther(read);
+  }, [visible, scanned, find]);
 
   if (!visible) return null;
 
@@ -142,7 +139,7 @@ export function BarcodeSheet({
           ? "Add food"
           : product
             ? "Add packaged food"
-            : "Scan a barcode or QR code"
+            : "Look up a barcode"
       }
       footer={
         product ? (
@@ -160,10 +157,7 @@ export function BarcodeSheet({
               <Button
                 label="Scan another"
                 variant="plain"
-                onPress={() => {
-                  setProduct(null);
-                  setScanKey((k) => k + 1);
-                }}
+                onPress={onScan}
               />
             )}
             <Button label={`Add to ${meal}`} onPress={add} disabled={g <= 0} />
@@ -217,7 +211,7 @@ export function BarcodeSheet({
                   label="Scan again"
                   icon="scan-outline"
                   size="sm"
-                  onPress={scanAgain}
+                  onPress={onScan}
                 />
                 {other.kind === "link" && /^https?:\/\//i.test(other.url) && (
                   <Button
@@ -230,13 +224,9 @@ export function BarcodeSheet({
                 )}
               </View>
             </View>
-          ) : (
-            scannerSupported() && (
-              <BarcodeScanner key={scanKey} onCode={onScan} />
-            )
-          )}
+          ) : null}
           <Field
-            label={scannerSupported() ? "Or type the number" : "Barcode number"}
+            label={other ? "Or type the number" : "Barcode number"}
             value={code}
             onChangeText={(t) => {
               setCode(t);
@@ -246,8 +236,9 @@ export function BarcodeSheet({
             placeholder="8901234567890"
             error={error}
             onSubmitEditing={() => find(code)}
-            autoFocus={!scannerSupported()}
+            autoFocus={!scanned}
           />
+          {!other && onScan ? <Button label="Scan with the camera" icon="barcode-outline" variant="secondary" onPress={onScan} /> : null}
           <Txt variant="footnote" tone="subtle">
             Product data from Open Food Facts, a free, open database of packaged
             foods.

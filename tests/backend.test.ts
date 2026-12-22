@@ -71,6 +71,15 @@ describe("request schemas", () => {
     expect(schemas.foodParse.parse({ description: " 2 idli ", hour: 8 })).toEqual({ description: "2 idli", hour: 8 });
   });
 
+  it("checks a correction to an estimate", () => {
+    const items = [{ name: "Chicken curry", qty: "1 bowl", kcal: 320.4, protein: 24, carbs: 9, fat: 20 }];
+    const ok = schemas.foodFix.parse({ correction: " it was paneer,\nnot chicken ", meal: "lunch", name: "Chicken curry", items });
+    expect(ok.correction).toBe("it was paneer, not chicken");
+    expect(ok.items[0]).toMatchObject({ kcal: 320, fiber: 0 });
+    expect(schemas.foodFix.safeParse({ correction: " ", meal: "lunch", name: "x", items }).success).toBe(false);
+    expect(schemas.foodFix.safeParse({ correction: "half", meal: "lunch", name: "x", items: [] }).success).toBe(false);
+  });
+
   it("accepts a weekly review and caps the lifts", () => {
     const ok = schemas.weeklyReview.safeParse({
       goal: { weightKg: 76.4, goalWeightKg: 72 },
@@ -115,6 +124,12 @@ describe("prompts", () => {
 
   it("uses the user's own hour for meal guesses", () => {
     expect(prompts.foodParsePrompt({ description: "2 idli", hasImage: false, hour: 8 })).toContain("local hour is 8");
+  });
+
+  it("gives the correction and the whole meal to the fix prompt", () => {
+    const p = prompts.foodFixPrompt({ correction: "it was paneer", name: "Curry", meal: "lunch", items: [{ name: "Chicken curry", kcal: 320 }] });
+    expect(p).toContain("<correction>it was paneer</correction>");
+    expect(p).toContain('"Chicken curry"');
   });
 
   it("tidies replies", () => {

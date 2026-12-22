@@ -11,7 +11,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { addDays, dateKey, formatNumber, fromKey, timeNow } from "@/lib/date";
 import { CUISINES, defaultPrefs, Diet, DIETS, FoodPrefs, mealBudget, MEATS, suggestMeals, Suggestion } from "@/lib/meals";
 import { MealType, useStore } from "@/lib/store";
-import { Draft, DraftReview } from "./composer/DraftReview";
+import { Draft, DraftSheet } from "./composer/DraftSheet";
 import { MEAL_OPTIONS, mealForNow } from "./meal-time";
 
 /** A round choice chip: one of several (radio) or any of several (checkbox). */
@@ -175,10 +175,8 @@ export function MealIdeas({ date }: { date: string }) {
     ({ name: idea.name, meal, items, kcal, protein, carbs, fat, fiber, source: "suggestion" });
 
   const log = ({ name, meal, items, kcal, protein, carbs, fat, fiber, source }: Draft) => {
-    const before = new Set(useStore.getState().meals.map((m) => m.id));
-    addMeal({ date, time: timeNow(), meal, name, items, kcal, protein, carbs, fat, fiber, source });
-    const added = useStore.getState().meals.find((m) => !before.has(m.id));
-    if (added) setLogged({ id: added.id, name, meal });
+    const id = addMeal({ date, time: timeNow(), meal, name, items, kcal, protein, carbs, fat, fiber, source });
+    setLogged({ id, name, meal });
   };
 
   return (
@@ -228,9 +226,7 @@ export function MealIdeas({ date }: { date: string }) {
 
       <PrefsSheet visible={editing} onClose={() => setEditing(false)} />
       {draft && (
-        <Sheet visible title="Review suggested meal" onClose={() => setDraft(null)}>
-          <DraftReview draft={draft} onChange={setDraft} onSave={() => { log(draft); setDraft(null); }} onReset={() => setDraft(null)} resetLabel="Cancel" />
-        </Sheet>
+        <DraftSheet title="Review suggested meal" draft={draft} onChange={setDraft} onSave={() => { log(draft); setDraft(null); }} onClose={() => setDraft(null)} />
       )}
     </Card>
   );

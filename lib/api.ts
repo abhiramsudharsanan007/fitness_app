@@ -158,6 +158,18 @@ export const parseFood = (description: string, image?: { data: string; mime: str
     body: JSON.stringify({ description, hour: new Date().getHours(), ...(image ? { image } : {}) }),
   });
 
+/** Correct an estimate in words ("it was paneer, not chicken"). Text only: the photo isn't sent again. */
+export const fixFood = ({ name, meal, items }: Pick<ParsedFood, "name" | "meal"> & { items: (Omit<ParsedFoodItem, "fiber"> & { fiber?: number })[] }, correction: string) =>
+  apiRequest<ParsedFood>("/api/food/fix", {
+    method: "POST",
+    body: JSON.stringify({
+      name,
+      meal,
+      correction,
+      items: items.map((i) => ({ name: i.name, qty: i.qty, kcal: i.kcal, protein: i.protein, carbs: i.carbs, fat: i.fat, fiber: i.fiber ?? 0 })),
+    }),
+  });
+
 export interface BarcodeProduct {
   code: string;
   name: string;

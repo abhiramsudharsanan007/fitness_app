@@ -1,4 +1,5 @@
 // Eat: the day's food. The pieces live in components/food.
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -19,6 +20,8 @@ import { useStore } from "@/lib/store";
 export default function Eat() {
   const [date, setDate] = useState(todayKey());
   const [manual, setManual] = useState(false);
+  // Quick add's "Snap a meal" opens the camera on arrival.
+  const { snap } = useLocalSearchParams<{ snap?: string }>();
   const { c } = useTheme();
   const isToday = date === todayKey();
   const today = todayKey();
@@ -61,7 +64,7 @@ export default function Eat() {
           <View style={{ gap: SPACE.stack }}>
             <DayTotals date={date} />
             <QuickAdd date={date} />
-            <MealComposer date={date} isToday={isToday} onManual={() => setManual(true)} />
+            <MealComposer date={date} isToday={isToday} onManual={() => setManual(true)} snap={snap === "1"} onSnapOpened={() => router.setParams({ snap: undefined })} />
           </View>
         </Cell>
         <Cell>

@@ -256,7 +256,8 @@ export interface State {
 
   // food
   meals: FoodEntry[];
-  addMeal: (m: Omit<FoodEntry, "id">) => void;
+  /** Returns the new meal's id. */
+  addMeal: (m: Omit<FoodEntry, "id">) => string;
   removeMeal: (id: string) => void;
   updateMeal: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
   /** Meal names (lower-case) pinned to Quick add. */
@@ -450,7 +451,11 @@ export const useStore = create<State>()(
           };
         }),
 
-      addMeal: (m) => set((s) => ({ meals: [...s.meals, { ...m, id: uid() }] })),
+      addMeal: (m) => {
+        const id = uid();
+        set((s) => ({ meals: [...s.meals, { ...m, id }] }));
+        return id;
+      },
       removeMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
       updateMeal: (id, patch) => set((s) => ({ meals: s.meals.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
       toggleFavorite: (name) =>

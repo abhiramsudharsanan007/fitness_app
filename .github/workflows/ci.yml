@@ -1,6 +1,6 @@
 # Checks every push and pull request: types, lint, unit tests, then the web
-# build and end-to-end tests in demo mode. No secrets needed: the build runs
-# without a backend (EXPO_PUBLIC_API_URL=none) and without Supabase keys.
+# build and end-to-end tests. No secrets needed: there is no backend and
+# the Supabase address is a placeholder; tests that need them (photo-meal.spec.ts) fake both in the browser.
 name: CI
 
 on:
@@ -30,7 +30,10 @@ jobs:
       - name: Build the web app
         run: npm run build:web
         env:
-          EXPO_PUBLIC_API_URL: none
+          EXPO_PUBLIC_API_URL: same-origin
+          # Placeholders, not a real project: the tests answer for it.
+          EXPO_PUBLIC_SUPABASE_URL: https://test.supabase.co
+          EXPO_PUBLIC_SUPABASE_KEY: test
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests

@@ -26,6 +26,15 @@ Tick each box; anything that fails is a beta blocker.
 - [ ] Sign out on A and sign in again: everything is still there once.
 - [ ] In Supabase (Table editor → `workouts`): one row for that workout for this user.
 
+## 2b. Photo logging (device A, then B)
+The server needs this branch's backend too: "Fix it" uses the new `/api/food/fix`.
+- [ ] + menu → **Snap a meal** opens the camera; allow it. The whole plate fits and the shutter works.
+- [ ] The estimate appears with your photo. Change the portions; calories follow.
+- [ ] **Something not right?** → type a correction → **Fix it** changes only that food. **Undo** restores it.
+- [ ] Add it. The meal shows once in Meals (without the photo, which is never kept).
+- [ ] Switch to **Barcode**: a packet is read by itself. **Type the number** works too.
+- [ ] On B the meal appears once, with the same numbers.
+
 ## 3. Opening the app after a web update (the blank-screen issue)
 - [ ] With the app open on B (and installed as a PWA if you use that), deploy a new build to the server.
 - [ ] On B: switch back to the open tab and navigate between tabs. No blank screen; if a part of the app fails to load, the **"Zenith couldn't finish loading"** screen appears with a working Reload button.

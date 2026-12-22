@@ -46,7 +46,9 @@ export const HELP: HelpTopic[] = [
     summary: "Six ways to log a meal",
     points: [
       "Describe it: type \"2 idli and sambar\" and the app estimates each item. Check the portions, then save.",
-      "Photo: snap your plate for an estimate. Scan: point the camera at a barcode (on an http address, take a photo of the barcode instead).",
+      "Camera: snap your plate for an estimate, or switch to Barcode to scan a packet (on an http address, take a photo of the barcode instead). \"Snap a meal\" in the + menu opens it from any screen.",
+      "Check the estimate before you add it: set how many portions you ate, or say what's wrong (\"it was paneer, not chicken\") and tap Fix it.",
+      "The photo is only used for the estimate. Zenith doesn't keep it, so it takes no space.",
       "Search: over 100 built-in foods plus Open Food Facts and USDA. Before you type, it shows your recent foods to log again in one tap.",
       "Your usual meals (eaten on 3+ of the last 14 days) appear first in Quick add.",
       "In the Coach chat, just say what you ate: \"had dal rice for lunch\". It shows the items and logs them when you tap Log.",

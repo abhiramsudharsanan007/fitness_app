@@ -10,13 +10,11 @@
 // better with glare. A full cycle takes under half a second.
 // If the live view still struggles, "Scan from a photo" decodes a full
 // resolution still from the phone's own camera, which focuses much better.
-import { Ionicons } from "@/components/ui/Icon";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
-import { Button, Txt } from "@/components/ui";
-import { RADIUS } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { Txt } from "@/components/ui";
+import { CamButton, CamHint, CamRound, camStyles, NoCamera, Viewfinder } from "./CameraParts";
 
 type Source = HTMLCanvasElement;
 type Decode = (frame: Source, glare: boolean) => Promise<string | null>;
@@ -25,10 +23,6 @@ type DetectorCtor = new (opts: { formats: string[] }) => {
 };
 
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code"];
-
-/** Always offer the scanner on the web: without a live camera (plain http, or
- * no camera at all) it falls back to decoding a photo from the phone's camera. */
-export const scannerSupported = () => typeof window !== "undefined";
 
 /** Browsers only give pages a live camera on https or localhost. */
 const liveCamera = () => !!navigator.mediaDevices?.getUserMedia;
@@ -182,8 +176,7 @@ type Caps = {
   focusMode?: string[];
 };
 
-export function BarcodeScanner({ onCode }: { onCode: (code: string) => void }) {
-  const { c } = useTheme();
+export function BarcodeScanner({ onCode, onType }: { onCode: (code: string) => void; onType: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
@@ -343,169 +336,60 @@ export function BarcodeScanner({ onCode }: { onCode: (code: string) => void }) {
       }}
     />
   );
-  const photoButton = (
-    <Button
-      label={still === "reading" ? "Reading photo" : "Scan from a photo"}
-      icon="image-outline"
-      variant="secondary"
-      loading={still === "reading"}
-      onPress={() => fileInput.current?.click()}
-    />
+  const controls = (
+    <View style={camStyles.controls}>
+      <CamButton label={still === "reading" ? "Reading photo" : "Scan from a photo"} icon="image-outline" busy={still === "reading"} onPress={() => fileInput.current?.click()} />
+      <CamButton label="Type the number" icon="keypad-outline" onPress={onType} />
+    </View>
   );
-  const stillNote =
-    still === "failed" ? (
-      <Txt variant="caption" tone="danger">
-        No barcode found in that photo. Take it straight on, close enough that
-        the code fills about half the picture.
-      </Txt>
-    ) : null;
+  const stillFailed = "No barcode found in that photo. Take it straight on, close enough that the code fills about half the picture.";
 
-  if (
-    status === "blocked" ||
-    status === "nocamera" ||
-    status === "insecure" ||
-    status === "noscanner"
-  ) {
+  if (status === "blocked" || status === "nocamera" || status === "insecure" || status === "noscanner") {
     return (
-      <View style={{ gap: 10 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            gap: 10,
-            alignItems: "flex-start",
-            padding: 14,
-            borderRadius: RADIUS.lg,
-            backgroundColor: c.raised,
-          }}
-        >
-          <Ionicons name="videocam-off-outline" size={20} color={c.inkMuted} />
-          <Txt variant="caption" tone="muted" style={{ flex: 1 }}>
-            {status === "insecure"
-              ? "Live scanning needs a secure (https) address. Take a photo of the barcode instead, or type the number printed under it."
-              : status === "noscanner"
+      <View style={camStyles.side}>
+        <NoCamera>
+          {status === "insecure"
+            ? "Live scanning needs a secure (https) address. Take a photo of the barcode instead, or type the number printed under it."
+            : status === "noscanner"
               ? "The scanner didn't load. Check your connection and reopen this, or type the number printed under the barcode."
               : status === "nocamera"
                 ? "No live camera here. Scan from a photo, or type the number printed under the barcode."
-                : "Camera access is blocked. Allow it from the camera icon in the address bar, scan from a photo, or type the number below."}
-          </Txt>
-        </View>
+                : "Camera access is blocked. Allow it from the camera icon in the address bar, scan from a photo, or type the number."}
+        </NoCamera>
         {photoInput}
-        <View style={{ flexDirection: "row" }}>{photoButton}</View>
-        {stillNote}
+        {still === "failed" ? <CamHint warn>{stillFailed}</CamHint> : null}
+        {controls}
       </View>
     );
   }
 
-  const frameColor = status === "found" ? c.success : "#fff";
-  const round = {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  } as const;
   return (
-    <View style={{ gap: 8 }}>
-      <View
-        style={{
-          borderRadius: RADIUS.lg,
-          overflow: "hidden",
-          backgroundColor: "#000",
-          aspectRatio: 4 / 3,
-        }}
-      >
-        <video
-          ref={video}
-          muted
-          playsInline
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
+    <View style={camStyles.side}>
+      <Viewfinder>
+        <video ref={video} muted playsInline style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover" }} />
         {/* Aiming guide: the band decoded most often */}
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: "10%",
-            right: "10%",
-            top: "30%",
-            bottom: "30%",
-            borderWidth: 2,
-            borderColor: frameColor,
-            borderRadius: 12,
-            opacity: status === "starting" ? 0.4 : 0.9,
-          }}
-        />
+        <View pointerEvents="none" style={[camStyles.aim, { borderColor: status === "found" ? "#5CC6AE" : "#fff", opacity: status === "starting" ? 0.4 : 0.9 }]} />
         {status === "starting" && (
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 12,
-              alignItems: "center",
-            }}
-          >
-            <Txt variant="caption" style={{ color: "#fff" }}>
-              Starting camera
-            </Txt>
+          <View pointerEvents="none" style={camStyles.starting}>
+            <Txt variant="caption" color="#fff">Starting camera</Txt>
           </View>
         )}
-        <View style={{ position: "absolute", top: 10, right: 10, gap: 8 }}>
-          {torch !== null && (
-            <Pressable
-              onPress={toggleTorch}
-              accessibilityRole="button"
-              accessibilityLabel={
-                torch ? "Turn the torch off" : "Turn the torch on"
-              }
-              style={[
-                round,
-                { backgroundColor: torch ? "#fff" : "rgba(0,0,0,0.5)" },
-              ]}
-            >
-              <Ionicons
-                name={torch ? "flashlight" : "flashlight-outline"}
-                size={20}
-                color={torch ? "#000" : "#fff"}
-              />
-            </Pressable>
-          )}
-          {zoom && (
-            <Pressable
-              onPress={toggleZoom}
-              accessibilityRole="button"
-              accessibilityLabel={zoom.value > 1.4 ? "Zoom out" : "Zoom in"}
-              style={[
-                round,
-                {
-                  backgroundColor:
-                    zoom.value > 1.4 ? "#fff" : "rgba(0,0,0,0.5)",
-                },
-              ]}
-            >
-              <Txt
-                variant="captionStrong"
-                style={{ color: zoom.value > 1.4 ? "#000" : "#fff" }}
-              >
-                {zoom.value > 1.4 ? "2×" : "1×"}
-              </Txt>
-            </Pressable>
-          )}
+        <View style={camStyles.corner}>
+          {torch !== null && <CamRound icon={torch ? "flashlight" : "flashlight-outline"} label={torch ? "Turn the torch off" : "Turn the torch on"} on={torch} onPress={toggleTorch} />}
+          {zoom && <CamRound text={zoom.value > 1.4 ? "2×" : "1×"} label={zoom.value > 1.4 ? "Zoom out" : "Zoom in"} on={zoom.value > 1.4} onPress={toggleZoom} />}
         </View>
-      </View>
-      <Txt variant="caption" tone="muted">
+      </Viewfinder>
+      <CamHint warn={still === "failed"}>
         {status === "found"
           ? "Got it. Looking it up."
-          : slow
-            ? "Curved pack? Turn it so barcode bars stand upright, keep the middle of the code in the frame and step back a little (use 2× if you have it). Or scan from a photo."
-            : "Point at a barcode or QR code. Either is picked up automatically."}
-      </Txt>
+          : still === "failed"
+            ? stillFailed
+            : slow
+              ? "Curved pack? Turn it so barcode bars stand upright, keep the middle of the code in the frame and step back a little (use 2× if you have it). Or scan from a photo."
+              : "Point at a barcode or QR code. Either is picked up automatically."}
+      </CamHint>
       {photoInput}
-      {status !== "found" && (
-        <View style={{ flexDirection: "row" }}>{photoButton}</View>
-      )}
-      {stillNote}
+      {controls}
     </View>
   );
 }
