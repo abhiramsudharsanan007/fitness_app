@@ -48,7 +48,7 @@ export function GetStarted({ onLog }: { onLog: (kind: QuickKind) => void }) {
       color: DATA.calories,
       go: () => router.navigate("/food"),
     },
-    { key: "water", label: "Add a glass of water", hint: "One tap on the Water tile", done: done.water, color: DATA.water, go: () => onLog("water") },
+    { key: "water", label: "Add a glass of water", hint: "One tap on Today’s checklist", done: done.water, color: DATA.water, go: () => onLog("water") },
     { key: "steps", label: "Enter today’s steps", hint: "Copy the number from your phone or watch", done: done.steps, color: RING.move, go: () => onLog("steps") },
     { key: "workout", label: "Log a workout", hint: "Sets, reps and a rest timer", done: done.workout, color: RING.exercise, go: () => router.navigate("/train") },
     { key: "weight", label: "Weigh in again", hint: "Weekly weigh-ins draw your trend", done: done.weight, color: DATA.weight, go: () => onLog("weight") },

@@ -1,6 +1,6 @@
 // Eat: the day's food. The pieces live in components/food.
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { DayMeals } from "@/components/food/DayMeals";
@@ -21,7 +21,13 @@ export default function Eat() {
   const [date, setDate] = useState(todayKey());
   const [manual, setManual] = useState(false);
   // Quick add's "Snap a meal" opens the camera on arrival.
-  const { snap } = useLocalSearchParams<{ snap?: string }>();
+  const { snap, date: wanted } = useLocalSearchParams<{ snap?: string; date?: string }>();
+  // Today's week strip opens a past day.
+  useEffect(() => {
+    if (!wanted) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(wanted) && wanted <= todayKey()) setDate(wanted);
+    router.setParams({ date: undefined });
+  }, [wanted]);
   const { c } = useTheme();
   const isToday = date === todayKey();
   const today = todayKey();

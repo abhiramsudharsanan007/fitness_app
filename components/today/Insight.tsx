@@ -39,7 +39,8 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
   const addMeal = useStore((s) => s.addMeal);
   const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
   const data = useStore(useShallow((s) => ({ meals: s.meals, days: s.days, workouts: s.workouts, weights: s.weights, targets: s.targets, prefs: s.foodPrefs })));
-  const insight = useMemo(() => dailyInsight({ today, hour, skip: hasTargets ? skip : [...skip, "protein", "rings"], ...data }), [data, hasTargets, hour, skip, today]);
+  // The streak itself is on the week strip.
+  const insight = useMemo(() => dailyInsight({ today, hour, skip: [...skip, "streak", ...(hasTargets ? [] : ["protein", "rings"])], ...data }), [data, hasTargets, hour, skip, today]);
 
   // A short "Logged" note replaces the card for a moment after a one-tap log.
   useEffect(() => {

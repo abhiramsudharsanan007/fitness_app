@@ -1,7 +1,6 @@
-// Today: the day as a set of tiles, each opening its full history. Today's
-// training and the first tile (the activity rings, with readiness on them) come
-// first, then the one suggestion, then the rest; a filter narrows them to one
-// area of health. Phones put the small tiles two to a row.
+// Today, calmest first: the week strip and one big number (calories left),
+// today's training, the checklist, then the one suggestion and the tiles.
+// Phones put the small tiles two to a row.
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -13,18 +12,20 @@ import { FastingCard, MedsCard, ReadinessCard } from "@/components/health-hub/Ca
 import { CycleCard } from "@/components/health-hub/Cycle";
 import { QuickAddSheet } from "@/components/health/QuickAddSheet";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
-import { Categories, Category } from "@/components/today/Categories";
+import { CaloriesHero } from "@/components/today/CaloriesHero";
+import { Checklist } from "@/components/today/Checklist";
 import { EditToday } from "@/components/today/EditToday";
 import { GetStarted } from "@/components/today/GetStarted";
 import { Insight } from "@/components/today/Insight";
 import { MoodTile } from "@/components/today/MoodTile";
 import { PlanTile } from "@/components/today/PlanTile";
+import { WeekStrip } from "@/components/today/WeekStrip";
 import { ActivityTile, ExerciseTile, FoodTile, HalfTile, SleepTile, StepsTile, WaterTile, WeightTile } from "@/components/today/Tiles";
 import { Button, Card, Cell, Grid, Notice, Screen, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
 import { useLayout } from "@/hooks/use-theme";
 import { useFirstShow } from "@/hooks/use-tween";
-import { greeting, longDate } from "@/lib/date";
+import { greeting, longDate, todayKey } from "@/lib/date";
 import { hasPlan } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 import { syncNow, useSync } from "@/lib/sync";
@@ -61,15 +62,13 @@ export default function Today() {
   const [account, setAccount] = useState(false);
   const [adding, setAdding] = useState(false);
   const [log, setLog] = useState<QuickKind | null>(null);
-  const [cat, setCat] = useState<Category>("all");
   const [editing, setEditing] = useState(false);
   // The tiles settle in once per session; coming back to Today later shows them at rest.
   const opening = useFirstShow("today-tiles");
   const saved = useStore((s) => s.settings.tiles);
   const used = useStore(
     useShallow((s) => ({
-    meds: s.health.meds.length > 0,
-    fasting: s.health.fasting.start !== null || s.health.fasting.history.length > 0,
+      fasting: s.health.fasting.start !== null || s.health.fasting.history.length > 0,
       checkedIn: Object.values(s.days).some((d) => d.soreness !== undefined || d.stress !== undefined),
       cycle: Object.values(s.days).some((d) => d.period),
       plan: hasPlan(s.plan),
@@ -77,15 +76,15 @@ export default function Today() {
   );
   const tiles = useMemo(() => arrangeTiles(saved, defaultHidden(used).filter((key) => key !== "plan" && key !== "readiness")), [saved, used]);
   const available = tiles.filter((t) => (hasTargets || !["activity", "food"].includes(t.key)) && (!teen || !["fasting", "weight"].includes(t.key)));
-  const shown = available.filter((t) => t.shown && (cat === "all" || META[t.key].in.includes(cat)));
-  const all = cat === "all";
-  const has = (key: TileKey) => shown.some((t) => t.key === key);
-  // With everything shown, readiness rides on the activity tile instead of a card of its own.
-  const foldReadiness = all && has("activity") && has("readiness");
-  const rest = shown.map((t) => t.key).filter((key) => !(all && key === "plan") && !(foldReadiness && key === "readiness"));
-  // The first tile goes above the suggestion, next to today's training on wide screens.
-  const lead = all ? rest[0] : undefined;
-  const grid = lead ? rest.slice(1) : rest;
+  const shown = available.filter((t) => t.shown).map((t) => t.key);
+  // Readiness rides on the activity tile when both show; training has its own place at the top.
+  const foldReadiness = shown.includes("activity") && shown.includes("readiness");
+  const grid = shown.filter((key) => key !== "plan" && !(foldReadiness && key === "readiness"));
+  // On the very first day "Your first week" is the only list, so there aren't two to choose from.
+  const settled = useStore((s) => {
+    const today = todayKey();
+    return !!s.settings.checklistHidden || s.meals.some((m) => m.date < today) || s.workouts.some((w) => w.date < today) || Object.keys(s.days).some((d) => d < today);
+  });
   const render = (key: TileKey) => {
     const Tile = TILES[key];
     return <Tile onLog={setLog} withReadiness={key === "activity" && foldReadiness} />;
@@ -111,12 +110,17 @@ export default function Today() {
         {(sync === "offline" || sync === "error") && <Notice tone="info" action={<Button label="Retry sync" size="sm" variant="plain" onPress={() => void syncNow()} />}>
           {sync === "offline" ? "Offline. Changes are saved on this device." : "Account sync is delayed. Changes are saved on this device."}
         </Notice>}
-        {all && (has("plan") || lead) && (
-          <Grid>
-            {has("plan") && <Cell span={lead ? 1 : 2}>{render("plan")}</Cell>}
-            {lead && <Cell span={has("plan") ? 1 : 2}>{render(lead)}</Cell>}
-          </Grid>
-        )}
+        <WeekStrip />
+        {/* Side by side on wide screens, one after another on phones. */}
+        <View style={isWide ? { flexDirection: "row", gap: SPACE.stack, alignItems: "stretch" } : { gap: SPACE.stack }}>
+          {(hasTargets || shown.includes("plan")) && (
+            <View style={[{ gap: SPACE.stack }, isWide && { flex: 1 }]}>
+              {hasTargets && <CaloriesHero />}
+              {shown.includes("plan") && render("plan")}
+            </View>
+          )}
+          {settled && <View style={isWide && { flex: 1 }}><Checklist onLog={setLog} /></View>}
+        </View>
         <RoutinePrompt onLog={setLog} />
         {!hasTargets && focus && (
           <Card>
@@ -129,12 +133,11 @@ export default function Today() {
         )}
         {!teen && <GetStarted onLog={setLog} />}
         <Insight onLog={setLog} />
-        <Categories value={cat} onChange={setCat} />
         {/* Tiles settle in one after another on the first visit; reduced motion turns this off. */}
         {isWide ? (
           <Grid>
             {grid.map((key, i) => (
-              <Cell key={`${cat}-${key}`} span={META[key].wide && all ? 2 : 1}>
+              <Cell key={key} span={META[key].wide ? 2 : 1}>
                 <Animated.View entering={settle(i)} style={{ flexGrow: 1 }}>
                   {render(key)}
                 </Animated.View>
@@ -143,7 +146,7 @@ export default function Today() {
           </Grid>
         ) : (
           phoneRows(grid).map((row, i) => (
-            <Animated.View key={`${cat}-${row.join("-")}`} entering={settle(i)} style={{ flexDirection: "row", gap: SPACE.stack }}>
+            <Animated.View key={row.join("-")} entering={settle(i)} style={{ flexDirection: "row", gap: SPACE.stack }}>
               {row.map((key) => (
                 <View key={key} style={{ flex: 1, minWidth: 0 }}>
                   <HalfTile.Provider value={row.length > 1}>{render(key)}</HalfTile.Provider>

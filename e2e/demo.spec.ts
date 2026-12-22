@@ -113,11 +113,11 @@ test("Edit Today hides a tile and Reset brings it back", async ({ page }) => {
   await expect(steps).toBeVisible();
   await page.getByRole("button", { name: "Edit Today" }).click();
   await page.getByRole("switch", { name: "Show Steps" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(steps).toHaveCount(0);
   await page.getByRole("button", { name: "Edit Today" }).click();
   await page.getByRole("button", { name: "Reset" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(steps).toBeVisible();
 });
 
@@ -213,16 +213,18 @@ test("the week plan ticks exercises off", async ({ page }) => {
   // The demo plan always has a session today, with nothing ticked yet.
   await page.getByRole("tab", { name: /, today:/ }).click();
   // Exercises from a saved workout are locked; tick one that isn't.
-  const first = page.getByRole("checkbox", { disabled: false }).first();
-  const was = await first.getAttribute("aria-checked");
-  await first.click();
-  await expect(first).toHaveAttribute("aria-checked", was === "true" ? "false" : "true");
+  // (Today loads underneath this tab with checkboxes of its own; the planner's come last.)
+  const box = page.getByRole("checkbox", { disabled: false }).last();
+  const was = await box.getAttribute("aria-checked");
+  await box.click();
+  await expect(box).toHaveAttribute("aria-checked", was === "true" ? "false" : "true");
   // Change a day to rest just for that date.
   await page.getByRole("button", { name: "Change" }).click();
   await page.getByRole("tab", { name: "Just this day", exact: true }).click();
   await page.getByRole("tab", { name: "Rest", exact: true }).click();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Rest day")).toBeVisible();
+  // Today loads underneath this tab and says it too; the planner comes last.
+  await expect(page.getByText("Rest day").last()).toBeVisible();
 });
 
 test("Today shows today's planned session and starts it", async ({ page }) => {

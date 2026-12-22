@@ -78,6 +78,7 @@ export function demoData(today = new Date()) {
         meds: rnd() > 0.12 ? ["demo-vitd", "demo-omega"] : ["demo-vitd"],
       } satisfies Partial<DayLog>);
       if (ago % 2 === 0) Object.assign(d, { bpSys: Math.round(between(114, 128)), bpDia: Math.round(between(72, 82)), restingHr: Math.round(between(58, 65)) });
+      if (ago <= 12 && ago % 4 !== 1) d.habits = ["demo-stretch"];
       if (ago === 9) d.note = "Slept badly, neighbour's party.";
       if (ago === 16) d.note = "Great leg day, felt strong.";
       if (ago % 7 === 3) Object.assign(d, { glucose: Math.round(between(86, 99)), glucoseWhen: "fasting" as const, spo2: Math.round(between(96, 99)) });
@@ -157,6 +158,10 @@ export function demoData(today = new Date()) {
     workouts,
     health,
     plan: demoPlan(workouts),
+    settings: {
+      appearance: "system" as const,
+      checklist: { off: ["steps" as const], habits: [{ id: "demo-stretch", name: "Stretch for 10 minutes", since: dateKey(addDays(today, -12)) }] },
+    },
   };
 }
 

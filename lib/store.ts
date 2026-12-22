@@ -14,6 +14,8 @@ import type { Snapshot } from "./sync-rows";
 import { computeTargets, plannedSetSeconds, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
 import { plainName } from "@/backend/lib/exercise-names";
 import { suggestNext } from "./overload";
+import type { ChecklistSettings } from "./checklist";
+import type { SavedTiles } from "./today-layout";
 import { DayExtra, EMPTY_HEALTH, HealthProfile } from "./health-hub";
 import { EMPTY_PLAN, PlanExercise, TrainingPlan } from "./plan";
 
@@ -163,7 +165,9 @@ export interface Settings {
   /** When it last did, YYYY-MM-DD. */
   autoTargetOn?: string;
   /** Today's tiles as the user arranged them (lib/today-layout.ts). */
-  tiles?: { order?: string[]; hidden?: string[] };
+  tiles?: SavedTiles;
+  /** The daily checklist: goals switched off and the user's habits (lib/checklist.ts). */
+  checklist?: ChecklistSettings;
   /** Daily reminders, times as HH:MM (lib/reminders-plan.ts). */
   reminders?: Reminders;
 }

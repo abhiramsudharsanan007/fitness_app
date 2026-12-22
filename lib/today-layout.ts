@@ -1,35 +1,44 @@
 // Which tiles Today shows and in what order. The user can reorder and hide
 // them (Edit Today); until they do, tiles that only matter to some people
-// (medicines, fasting, readiness before any check-in) appear once they're used.
+// (fasting, readiness before any check-in) appear once they're used, and the
+// ones the top of Today already covers (food, water, sleep, medicines) stay off.
 export type TileKey = "plan" | "readiness" | "activity" | "steps" | "food" | "sleep" | "water" | "exercise" | "weight" | "mood" | "meds" | "fasting" | "cycle";
-export type TileArea = "activity" | "sleep" | "food" | "body";
 
 /** `wide`: two columns on big screens. `pair`: shares a row with another small tile on phones. */
-export const TILE_META: { key: TileKey; label: string; in: TileArea[]; wide?: boolean; pair?: boolean }[] = [
-  { key: "activity", label: "Activity rings", in: ["activity"], wide: true },
-  { key: "readiness", label: "Readiness", in: ["body", "sleep"], wide: true },
-  { key: "plan", label: "Today's training", in: ["activity"], wide: true },
-  { key: "steps", label: "Steps", in: ["activity"], pair: true },
-  { key: "food", label: "Food", in: ["food"], pair: true },
-  { key: "sleep", label: "Sleep", in: ["sleep"], pair: true },
-  { key: "water", label: "Water", in: ["food"], pair: true },
-  { key: "exercise", label: "This week (exercise and workouts)", in: ["activity"] },
-  { key: "weight", label: "Weight", in: ["body"], pair: true },
-  { key: "mood", label: "Mood", in: ["body", "sleep"] },
-  { key: "meds", label: "Medicines", in: ["body"] },
-  { key: "fasting", label: "Fasting", in: ["food"] },
-  { key: "cycle", label: "Cycle", in: ["body"] },
+export const TILE_META: { key: TileKey; label: string; wide?: boolean; pair?: boolean }[] = [
+  { key: "activity", label: "Activity rings", wide: true },
+  { key: "readiness", label: "Readiness", wide: true },
+  { key: "plan", label: "Today's training", wide: true },
+  { key: "steps", label: "Steps", pair: true },
+  { key: "food", label: "Food", pair: true },
+  { key: "sleep", label: "Sleep", pair: true },
+  { key: "water", label: "Water", pair: true },
+  { key: "weight", label: "Weight", pair: true },
+  { key: "exercise", label: "This week (exercise and workouts)" },
+  { key: "mood", label: "Mood" },
+  { key: "meds", label: "Medicines" },
+  { key: "fasting", label: "Fasting" },
+  { key: "cycle", label: "Cycle" },
 ];
+
+/** Shown by the calories card and the checklist, so off unless switched on. */
+export const COVERED: TileKey[] = ["food", "sleep", "water", "meds"];
+
+/** Saved in settings. Version 2 layouts were made with the checklist in place. */
+export interface SavedTiles {
+  order?: string[];
+  hidden?: string[];
+  v?: number;
+}
 
 const KEYS = TILE_META.map((t) => t.key);
 
 /** What a new user doesn't see until they use it. */
-export function defaultHidden(used: { meds: boolean; fasting: boolean; checkedIn: boolean; cycle?: boolean; plan?: boolean }): TileKey[] {
-  const out: TileKey[] = [];
+export function defaultHidden(used: { fasting: boolean; checkedIn: boolean; cycle?: boolean; plan?: boolean }): TileKey[] {
+  const out: TileKey[] = [...COVERED];
   if (used.plan === false) out.push("plan");
   if (!used.cycle) out.push("cycle");
   if (!used.checkedIn) out.push("readiness");
-  if (!used.meds) out.push("meds");
   if (!used.fasting) out.push("fasting");
   return out;
 }
@@ -38,7 +47,7 @@ export function defaultHidden(used: { meds: boolean; fasting: boolean; checkedIn
  * Every tile once, in the user's order (unknown keys dropped, new tiles added
  * where they sit by default), each marked shown or hidden.
  */
-export function arrangeTiles(saved: { order?: string[]; hidden?: string[] } | undefined, autoHidden: TileKey[]): { key: TileKey; shown: boolean }[] {
+export function arrangeTiles(saved: SavedTiles | undefined, autoHidden: TileKey[]): { key: TileKey; shown: boolean }[] {
   const order = (saved?.order ?? []).filter((k): k is TileKey => (KEYS as string[]).includes(k));
   const seen = new Set(order);
   const out: TileKey[] = [...order];
@@ -49,7 +58,8 @@ export function arrangeTiles(saved: { order?: string[]; hidden?: string[] } | un
     out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, k);
     seen.add(k);
   });
-  const hidden = new Set<string>(saved?.hidden ?? autoHidden);
+  // Layouts saved before the checklist existed get its tiles switched off once.
+  const hidden = new Set<string>(saved?.hidden ? [...saved.hidden, ...(saved.v ? [] : COVERED)] : autoHidden);
   return out.map((key) => ({ key, shown: !hidden.has(key) }));
 }
 

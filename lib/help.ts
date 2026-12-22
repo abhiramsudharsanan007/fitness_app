@@ -21,7 +21,7 @@ export const HELP: HelpTopic[] = [
     summary: "What the app does and how to begin",
     points: [
       `${APP_NAME} keeps food, training, steps, water, sleep, weight and health readings in one place. You type or pick what happened; nothing is read from phone sensors.`,
-      "Start on Today. The card at the top always suggests the one most useful thing to do next. Tap \"Not now\" to see the next one.",
+      "Start on Today: calories left, today's training and a checklist for the day. The purple card suggests the one most useful thing to do next; tap \"Not now\" to see another.",
       "The + button (Quick add) logs anything from any screen: a meal, water, a check-in, weight, steps or sleep.",
       "Everything is saved on your device first, so the app works offline. With an account it syncs to your other devices.",
     ],
@@ -32,9 +32,12 @@ export const HELP: HelpTopic[] = [
     icon: "today",
     summary: "Reading the Today screen",
     points: [
+      "The week strip at the top rings each day by how much of its checklist got done. Tap a past day to see its list, tick something you forgot, or open its food diary.",
+      "Today's checklist ticks training, protein, water and sleep off as you log them. Sleep counts from half an hour below your goal, and rest days ask for no training. Medicines and your own habits you tick yourself.",
+      "Edit the checklist (the sliders button on it) to add your own habits, up to 10, or switch goals off.",
       "Three rings fill through the day: Exercise (active minutes), Move (steps) and Fuel (protein). Close all three for a complete day.",
       "Each tile shows one thing. Tap a full tile to see its history; tap an empty one to log it.",
-      "Edit Today (at the bottom) hides and reorders tiles; your first tile sits at the top, next to today's training. Readiness shows on the Daily activity tile, and Medicines and Fasting appear once you use them.",
+      "Edit Today (at the bottom) hides and reorders tiles; Food, water, sleep and medicines are off to begin with because the top of Today covers them. Readiness shows on the Daily activity tile, and Fasting appears once you use it.",
       "This week counts from Monday, like the workout planner: exercise minutes, workouts and what you lifted.",
       "Your logging streak allows one missed day a week without breaking.",
     ],
