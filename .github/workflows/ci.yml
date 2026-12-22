@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The unit tests also check the backend, which has its own packages.
+      - run: npm ci --prefix backend
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
