@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Brand, Button, Field, Segmented, Txt, StatusScrim } from "@/components/ui";
 import { RADIUS, SPACE } from "@/constants/theme";
-import { KEYBOARD_BEHAVIOR } from "@/hooks/use-keyboard";
+import { KEYBOARD_BEHAVIOR, useFieldInView, useKeyboardShown } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { CREDIT } from "@/components/account/AccountSheet";
 import { LiftPhase, LiftStage } from "@/components/welcome/LiftStage";
@@ -30,6 +30,9 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // While typing on a phone, the scene shrinks so the form fits above the keyboard.
+  const typing = useKeyboardShown();
+  const { scroll, reveal } = useFieldInView();
   const [phase, setPhase] = useState<LiftPhase>("ready");
   const passwordRef = useRef<TextInput>(null);
 
@@ -105,19 +108,20 @@ export default function LoginScreen() {
         <title>{`${APP_NAME} – ${TAGLINE}`}</title>
       </Head>
       <ScrollView
+        {...scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + (isWide ? SPACE.xxl : SPACE.lg), paddingBottom: insets.bottom + SPACE.xl }]}
       >
         <View style={[styles.wrap, isWide && styles.wrapWide]}>
           <View style={[styles.intro, isWide && { flex: 1 }]}>
-            <Brand size={isWide ? "lg" : "md"} />
-            <LiftStage loaded={loaded} total={fields.length} phase={phase} line={line} height={isWide ? 330 : 236} />
-            <View style={{ gap: SPACE.xs }}>
+            {!typing && <Brand size={isWide ? "lg" : "md"} />}
+            <LiftStage loaded={loaded} total={fields.length} phase={phase} line={line} height={isWide ? 330 : typing ? 132 : 236} />
+            {!typing && <View style={{ gap: SPACE.xs }}>
               <Txt variant={isWide ? "hero" : "display"}>Load the bar.</Txt>
               <Txt variant={isWide ? "lead" : "body"} tone="muted" style={{ maxWidth: 460 }}>
                 Your training, food and sleep in one place. Every day you show up adds a mountain to your range.
               </Txt>
-            </View>
+            </View>}
           </View>
 
           <View style={[styles.form, { backgroundColor: c.surface, borderColor: c.hairline }, isWide && { width: 400 }]}>
@@ -148,12 +152,13 @@ export default function LoginScreen() {
               </Txt>
             ) : null}
             {register && (
-              <Field label="Name" value={name} onChangeText={edit(setName)} placeholder="What should we call you?" autoComplete="name" textContentType="name" />
+              <Field label="Name" value={name} onChangeText={edit(setName)} onFocus={reveal} placeholder="What should we call you?" autoComplete="name" textContentType="name" />
             )}
             <Field
               label="Email"
               value={email}
               onChangeText={edit(setEmail)}
+              onFocus={reveal}
               placeholder="you@example.com"
               autoCapitalize="none"
               // No word suggestions: Android keyboards otherwise mark the word being
@@ -173,6 +178,7 @@ export default function LoginScreen() {
                   label="Password"
                   value={password}
                   onChangeText={edit(setPassword)}
+                  onFocus={reveal}
                   placeholder="At least 6 characters"
                   secureTextEntry
                   autoComplete={register ? "new-password" : "current-password"}

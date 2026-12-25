@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View } from
 
 import { font, RADIUS, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { inputText } from "@/lib/input-text";
 import { Txt } from "./Text";
 
 export interface FieldProps extends TextInputProps {
@@ -36,10 +37,12 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
           {
             backgroundColor: c.surface,
             borderColor: error ? c.danger : focused ? c.primaryFocus : c.hairline,
-            borderWidth: focused || error ? 2 : 1,
+            // On phones the box keeps its size when focused: resizing a native
+            // text box as the keyboard opens can leave it blank.
+            borderWidth: Platform.OS !== "web" ? 1.5 : focused || error ? 2 : 1,
             borderRadius: pill ? RADIUS.pill : RADIUS.md,
             minHeight: large ? 64 : 48,
-            paddingHorizontal: pill ? 18 : focused || error ? 13 : 14,
+            paddingHorizontal: pill ? 18 : Platform.OS !== "web" ? 13.5 : focused || error ? 13 : 14,
           },
         ]}
       >
@@ -50,6 +53,7 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
           // Screen readers announce the field by its visible label.
           accessibilityLabel={label}
           placeholderTextColor={c.inkSubtle}
+          cursorColor={c.primary}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -58,17 +62,14 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[
+          style={inputText(
             large ? { ...TYPE.title, ...font(600) } : TYPE.body,
             // The slot owns the flex width, so the input itself always has
             // room to paint text, even beside a unit or password toggle.
-            { color: c.ink, width: "100%", minWidth: 0, paddingVertical: 10, lineHeight: undefined },
+            { color: c.ink, width: "100%", minWidth: 0, paddingVertical: 10 },
             Platform.OS === "web" && ({ outlineStyle: "none", caretColor: c.ink, WebkitTextFillColor: "currentcolor", colorScheme: scheme } as object),
-            // Let the device paint editable text with its system font. This
-            // also covers the password field when switching between dot and text.
-            Platform.OS !== "web" && { fontFamily: undefined, letterSpacing: 0 },
             style,
-          ]}
+          )}
           secureTextEntry={hidden}
           {...rest}
         />

@@ -147,9 +147,9 @@ export function LiftStage({ loaded, total, phase, line, height = 236 }: {
             })}
           </Svg>
         </Pressable>
-        <View style={styles.line} pointerEvents="none" accessibilityLiveRegion="polite">
+        {height > 200 && <View style={styles.line} pointerEvents="none" accessibilityLiveRegion="polite">
           <Txt variant="captionStrong" color="#ffffff" center>{says}</Txt>
-        </View>
+        </View>}
       </RangeScene>
     </View>
   );

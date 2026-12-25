@@ -11,6 +11,7 @@ import { Ionicons } from "@/components/ui/Icon";
 import { Button, Card, IconButton, Txt } from "@/components/ui";
 import { font, RADIUS, SPACE, TABULAR, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { inputText } from "@/lib/input-text";
 import { formatNumber } from "@/lib/date";
 import { bestE1rm, formatSets, isBarbell, lastSession, platesPerSide, suggestNext, warmUps } from "@/lib/overload";
 import { e1rm } from "@/lib/records";
@@ -38,14 +39,13 @@ function NumberCell({ value, onChange, label }: { value: number; onChange: (n: n
       placeholderTextColor={c.inkSubtle}
       accessibilityLabel={label}
       selectTextOnFocus
-      style={[
+      style={inputText(
         TYPE.bodyStrong,
         TABULAR,
         styles.numCell,
-        // No line height on inputs: Android clips the digits when it's set.
-        { color: c.ink, backgroundColor: c.raised, borderColor: c.hairline, lineHeight: undefined },
+        { color: c.ink, backgroundColor: c.raised, borderColor: c.hairline },
         Platform.OS === "web" && ({ outlineColor: c.primaryFocus } as object),
-      ]}
+      )}
     />
   );
 }
