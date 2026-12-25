@@ -3,14 +3,15 @@
 // tap, like logging the usual breakfast) and "Not now" to see the next one.
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useShallow } from "zustand/react/shallow";
 
 import { WeekRecapSheet } from "@/components/insights/WeekRecapSheet";
 import type { QuickKind } from "@/components/health/QuickLog";
-import { GradientFill, Txt } from "@/components/ui";
+import { Button, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
-import { RADIUS, SPACE } from "@/constants/theme";
+import { ON_SUN, SPACE, SUN } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 import { timeNow, todayKey } from "@/lib/date";
 import { dailyInsight } from "@/lib/insight";
 import { hasNutritionTargets } from "@/lib/health";
@@ -33,6 +34,7 @@ function useHour() {
 let skipped: { day: string; keys: string[] } = { day: "", keys: [] };
 
 export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
+  const { c } = useTheme();
   const router = useRouter();
   const hour = useHour();
   const today = todayKey();
@@ -63,16 +65,13 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
 
   if (done) {
     return (
-      <View style={[styles.card, styles.doneCard]} accessibilityLiveRegion="polite">
-        <GradientFill />
-        <View style={styles.row}>
-          <View style={styles.icon}>
-            <Ionicons name="checkmark" size={18} color="#ffffff" />
-          </View>
-          <Txt variant="bodyStrong" color="#ffffff" style={{ flex: 1, alignSelf: "center" }}>
-            {done}
-          </Txt>
+      <View style={[styles.card, styles.row]} accessibilityLiveRegion="polite">
+        <View style={[styles.icon, { backgroundColor: SUN }]}>
+          <Ionicons name="checkmark" size={18} color={ON_SUN} />
         </View>
+        <Txt variant="bodyStrong" style={{ flex: 1, alignSelf: "center" }}>
+          {done}
+        </Txt>
       </View>
     );
   }
@@ -100,56 +99,31 @@ export function Insight({ onLog }: { onLog: (kind: QuickKind) => void }) {
 
   return (
     <>
-    <View style={styles.card}>
-      <GradientFill />
-      {/* A low sun in the corner, like the logo. */}
-      <View style={styles.sun} />
-      <View style={styles.row} accessible accessibilityLabel={`${insight.title}. ${insight.body}`}>
-        <View style={styles.icon}>
-          <Ionicons name={insight.icon} size={18} color="#ffffff" />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt variant="bodyStrong" color="#ffffff">
-            {insight.title}
-          </Txt>
-          <Txt variant="caption" color="rgba(255,255,255,0.85)">
-            {insight.body}
-          </Txt>
-        </View>
-      </View>
-      <View style={styles.actions}>
-        {act && (
-          <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.button, pressed && { transform: [{ scale: 0.96 }] }]}>
-            <Txt variant="captionStrong" color="#2a1f6b">
-              {act.label}
+      <View style={styles.card}>
+        <View style={styles.row} accessible accessibilityLabel={`${insight.title}. ${insight.body}`}>
+          <View style={[styles.icon, { backgroundColor: c.chip }]}>
+            <Ionicons name={insight.icon} size={18} color={c.ink} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="bodyStrong">{insight.title}</Txt>
+            <Txt variant="caption" tone="muted">
+              {insight.body}
             </Txt>
-          </Pressable>
-        )}
-        <Pressable
-          onPress={notNow}
-          accessibilityRole="button"
-          accessibilityLabel={act ? "Not now, show the next suggestion" : "Got it, hide this"}
-          hitSlop={6}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.later, (pressed || hovered) && { backgroundColor: "rgba(255,255,255,0.12)" }]}
-        >
-          <Txt variant="captionStrong" color="rgba(255,255,255,0.85)">
-            {act ? "Not now" : "Got it"}
-          </Txt>
-        </Pressable>
+          </View>
+        </View>
+        <View style={styles.actions}>
+          {act && <Button label={act.label} onPress={onPress} />}
+          <Button label={act ? "Not now" : "Got it"} accessibilityLabel={act ? "Not now, show the next suggestion" : "Got it, hide this"} variant="plain" onPress={notNow} />
+        </View>
       </View>
-    </View>
-    {recapSheet}
+      {recapSheet}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: RADIUS.xl, padding: 18, gap: SPACE.sm, overflow: "hidden" },
-  doneCard: { paddingVertical: 14 },
-  sun: { position: "absolute", top: -70, right: -50, width: 190, height: 190, borderRadius: 95, backgroundColor: "rgba(255,201,160,0.16)" },
+  card: { padding: 18, gap: SPACE.sm },
   row: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  icon: { width: 34, height: 34, borderRadius: 17, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
-  actions: { flexDirection: "row", alignItems: "center", gap: 6, marginLeft: 46 },
-  button: { backgroundColor: "#ffffff", borderRadius: RADIUS.pill, paddingHorizontal: 16, paddingVertical: 8 },
-  later: { borderRadius: RADIUS.pill, paddingHorizontal: 12, paddingVertical: 8 },
+  icon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  actions: { flexDirection: "row", alignItems: "center", gap: 10, marginLeft: 46 },
 });

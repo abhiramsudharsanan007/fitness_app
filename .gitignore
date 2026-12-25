@@ -11,6 +11,8 @@ dist-glutes/
 dist-guided/
 dist-pages/
 dist-server/
+dist-vercel/
+.vercel
 web-build/
 expo-env.d.ts
 

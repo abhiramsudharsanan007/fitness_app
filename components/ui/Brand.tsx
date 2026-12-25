@@ -1,7 +1,7 @@
 // The Zenith logo and wordmark. The mark is the app icon itself (drawn by
 // scripts/make-icons.js; keep the two in step): two rising chevrons, the sun
 // at their highest point (the zenith) and an orbit ring around them (360),
-// on the app's dusk gradient.
+// on a daybreak sky.
 import { useId } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -17,9 +17,9 @@ export function BrandMark({ size = 36 }: { size?: number }) {
       <Svg width={size} height={size} viewBox="0 0 1024 1024">
         <Defs>
           <LinearGradient id={`d${id}`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#232063" />
-            <Stop offset="0.55" stopColor="#4b3392" />
-            <Stop offset="1" stopColor="#b8648c" />
+            <Stop offset="0" stopColor="#0e2a4c" />
+            <Stop offset="0.55" stopColor="#1f5f8c" />
+            <Stop offset="1" stopColor="#ff9f5a" />
           </LinearGradient>
           <RadialGradient id={`g${id}`} cx="0.5" cy="0.27" r="0.42">
             <Stop offset="0" stopColor="#ffd6b8" stopOpacity={0.45} />
@@ -31,7 +31,7 @@ export function BrandMark({ size = 36 }: { size?: number }) {
         <Path d="M624.4 281.8 A300 300 0 1 1 399.6 281.8" fill="none" stroke="#ffffff" strokeOpacity={0.38} strokeWidth={52} strokeLinecap="round" />
         <Path d="M352 724 L512 560 L672 724" fill="none" stroke="#ffffff" strokeOpacity={0.45} strokeWidth={84} strokeLinecap="round" strokeLinejoin="round" />
         <Path d="M352 584 L512 420 L672 584" fill="none" stroke="#ffffff" strokeWidth={92} strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx="512" cy="260" r="62" fill="#ffc9a0" />
+        <Circle cx="512" cy="260" r="62" fill="#ffc145" />
       </Svg>
     </View>
   );

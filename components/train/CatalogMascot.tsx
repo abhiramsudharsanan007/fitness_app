@@ -10,11 +10,11 @@ import { MascotFace } from "./ExerciseMascot";
 type Frame = number[];
 type PoseMap = Record<string, Frame[] | undefined>;
 const POSES: PoseMap = poses;
-const STAGE = "#201D39";
-const TOP = "#A797FA";
+const STAGE = "#13253b";
+const TOP = "#4f9fee";
 const SKIN = "#F8CCAD";
-const DARK = "#6661BD";
-const LIGHT = "#E5E3FF";
+const DARK = "#3f639c";
+const LIGHT = "#eaf2fb";
 
 // The catalog lists these three exercises without photographs. Their arm
 // positions were drawn from the written setup and sequence.
@@ -72,9 +72,9 @@ function Bone({ frames, from, to, progress, width, color }: {
 const LIMBS = [
   { from: 2, to: 4, width: 10, color: DARK },
   { from: 4, to: 6, width: 7, color: "#CCA691" },
-  { from: 8, to: 10, width: 13, color: "#464493" },
-  { from: 10, to: 12, width: 9, color: "#464493" },
-  { from: 12, to: 14, width: 7, color: "#ACA9DF" },
+  { from: 8, to: 10, width: 13, color: "#2c4a78" },
+  { from: 10, to: 12, width: 9, color: "#2c4a78" },
+  { from: 12, to: 14, width: 7, color: "#a9c4e0" },
   { from: 7, to: 9, width: 14, color: DARK },
   { from: 9, to: 11, width: 10, color: DARK },
   { from: 11, to: 13, width: 8, color: LIGHT },
@@ -215,15 +215,15 @@ const styles = StyleSheet.create({
   stage: { height: 185, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 18, backgroundColor: STAGE },
   canvas: { width: 300, height: 176 },
   part: { position: "absolute" },
-  kettlebell: { width: 14, height: 13, borderRadius: 5, backgroundColor: "#E6AA75" },
+  kettlebell: { width: 14, height: 13, borderRadius: 5, backgroundColor: "#ffb83f" },
   // Plates in the same warm tone as the hand-drawn moves (ExerciseMascot).
   barbell: { width: BAR, height: 22, justifyContent: "center" },
   barbellBar: { height: 4, borderRadius: 2, backgroundColor: LIGHT },
-  barbellPlate: { position: "absolute", top: 0, width: 7, height: 22, borderRadius: 3, backgroundColor: "#E6AA75", borderWidth: 1, borderColor: "#B97F52" },
+  barbellPlate: { position: "absolute", top: 0, width: 7, height: 22, borderRadius: 3, backgroundColor: "#ffb83f", borderWidth: 1, borderColor: "#c78420" },
   dumbbell: { width: 22, height: 12, justifyContent: "center" },
   dumbbellBar: { height: 3, borderRadius: 2, backgroundColor: LIGHT },
-  dumbbellPlate: { position: "absolute", top: 0, width: 6, height: 12, borderRadius: 2, backgroundColor: "#E6AA75" },
-  halo: { position: "absolute", top: 16, left: 80, width: 140, height: 140, borderRadius: 70, backgroundColor: "#2D2851", borderColor: "#3E3864", borderWidth: 1 },
+  dumbbellPlate: { position: "absolute", top: 0, width: 6, height: 12, borderRadius: 2, backgroundColor: "#ffb83f" },
+  halo: { position: "absolute", top: 16, left: 80, width: 140, height: 140, borderRadius: 70, backgroundColor: "#1b3552", borderColor: "#2a4a6e", borderWidth: 1 },
   coach: { padding: SPACE.sm, borderRadius: 12 },
   coachText: { flex: 1 },
 });

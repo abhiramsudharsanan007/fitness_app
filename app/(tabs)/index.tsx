@@ -1,5 +1,5 @@
-// Today, calmest first: the week strip and one big number (calories left),
-// today's training, the checklist, then the one suggestion and the tiles.
+// Today, in the order people use it: the week's range with the one next step,
+// calories left, today's training, the checklist, then the tiles.
 // Phones put the small tiles two to a row.
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -110,7 +110,9 @@ export default function Today() {
         {(sync === "offline" || sync === "error") && <Notice tone="info" action={<Button label="Retry sync" size="sm" variant="plain" onPress={() => void syncNow()} />}>
           {sync === "offline" ? "Offline. Changes are saved on this device." : "Account sync is delayed. Changes are saved on this device."}
         </Notice>}
-        <WeekStrip />
+        <WeekStrip>
+          <Insight onLog={setLog} />
+        </WeekStrip>
         {/* Side by side on wide screens, one after another on phones. */}
         <View style={isWide ? { flexDirection: "row", gap: SPACE.stack, alignItems: "stretch" } : { gap: SPACE.stack }}>
           {(hasTargets || shown.includes("plan")) && (
@@ -132,7 +134,6 @@ export default function Today() {
           </Card>
         )}
         {!teen && <GetStarted onLog={setLog} />}
-        <Insight onLog={setLog} />
         {/* Tiles settle in one after another on the first visit; reduced motion turns this off. */}
         {isWide ? (
           <Grid>

@@ -10,6 +10,7 @@ import { WeeklyReview } from "@/components/insights/WeeklyReview";
 import { ActivityCard, CaloriesCard, FoodsCard, MacrosCard, MealTimesCard, TrainingCard, WeightCard } from "@/components/trends/Cards";
 import { KpiGrid } from "@/components/trends/KpiGrid";
 import { PeriodSummary } from "@/components/trends/PeriodSummary";
+import { RangeCard } from "@/components/trends/RangeCard";
 import { RingHistory } from "@/components/trends/RingHistory";
 import { useTrends } from "@/components/trends/useTrends";
 import { Button, Cell, Grid, Segmented } from "@/components/ui";
@@ -35,9 +36,10 @@ export function TrendsView({ range, onRange }: { range: RangeDays; onRange: (r: 
   return (
     <View style={{ gap: SPACE.stack }}>
       <Segmented fill value={range} onChange={onRange} options={RANGES} />
+      <RangeCard range={range} />
       {hasTargets && <KpiGrid t={t} />}
       <Grid>
-        {hasTargets && <Cell span={2}>
+        {hasTargets && more && <Cell span={2}>
           <RingHistory t={t} />
         </Cell>}
         {cards.map((C) => (
@@ -46,7 +48,7 @@ export function TrendsView({ range, onRange }: { range: RangeDays; onRange: (r: 
           </Cell>
         ))}
       </Grid>
-      {hasTargets && <Button label={more ? "Show less about food" : "More about your food"} icon={more ? "chevron-up" : "chevron-down"} variant="secondary" onPress={() => setMore(!more)} style={{ alignSelf: "center" }} />}
+      {hasTargets && <Button label={more ? "Show less" : "Rings and more about your food"} icon={more ? "chevron-up" : "chevron-down"} variant="secondary" onPress={() => setMore(!more)} style={{ alignSelf: "center" }} />}
       {!hasTargets && <LevelCard />}
       {hasTargets && <>
         <Grid><Cell><WeeklyReview /></Cell><Cell><SmartTarget /></Cell></Grid>

@@ -1,9 +1,9 @@
 // A shareable picture of the period summary, drawn on a canvas in the browser
-// (no extra library): the dusk gradient, a low sun, one sentence and four
+// (no extra library): the sky gradient, a low sun, one sentence and four
 // numbers. Shared as a PNG where the browser can share files, else downloaded.
 // Web only; the phone apps share the text version.
 import { APP_NAME, TAGLINE } from "@/constants/brand";
-import { GRADIENT } from "@/constants/theme";
+import { SKY } from "@/constants/theme";
 
 export interface CardStat {
   label: string;
@@ -40,8 +40,8 @@ export async function drawShareCard(title: string, sentence: string, stats: Card
   if (!ctx) return null;
 
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, GRADIENT[0]);
-  g.addColorStop(1, GRADIENT[1]);
+  g.addColorStop(0, SKY[0]);
+  g.addColorStop(1, SKY[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   // The low sun, as in the logo.
@@ -49,7 +49,7 @@ export async function drawShareCard(title: string, sentence: string, stats: Card
   ctx.beginPath();
   ctx.arc(W - 120, 150, 330, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(255,201,160,0.9)";
+  ctx.fillStyle = "rgba(255,193,69,0.95)";
   ctx.beginPath();
   ctx.arc(W - 170, 210, 46, 0, Math.PI * 2);
   ctx.fill();

@@ -131,6 +131,6 @@ export default function ExerciseBrowser({ onPick, pickLabel = "Add to workout", 
 const styles = StyleSheet.create({
   list: { borderWidth: 1, borderRadius: RADIUS.lg, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 9 },
-  thumb: { width: 56, height: 48, borderRadius: RADIUS.sm, alignItems: "center", justifyContent: "center", backgroundColor: "#201D39" },
+  thumb: { width: 56, height: 48, borderRadius: RADIUS.sm, alignItems: "center", justifyContent: "center", backgroundColor: "#13253b" },
   detail: { padding: SPACE.sm, gap: SPACE.sm },
 });

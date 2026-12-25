@@ -55,7 +55,7 @@ export function Routines() {
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.main, (pressed || hovered) && { backgroundColor: c.chip }]}
               >
                 <View style={[styles.play, { backgroundColor: RING.exercise }]}>
-                  <Ionicons name="play" size={14} color="#16122e" />
+                  <Ionicons name="play" size={14} color="#0a1a2c" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt variant="bodyStrong" numberOfLines={1}>

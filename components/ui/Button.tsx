@@ -2,7 +2,7 @@ import { Ionicons } from "@/components/ui/Icon";
 import { ComponentProps } from "react";
 import { ActivityIndicator, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
-import { font, RADIUS } from "@/constants/theme";
+import { font, ON_SUN, RADIUS } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { GradientFill } from "./GradientFill";
 import { Txt } from "./Text";
@@ -51,7 +51,7 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
     plain: {},
   }[variant];
   const fg = {
-    primary: gradient ? "#ffffff" : c.onPrimary,
+    primary: gradient ? ON_SUN : c.onPrimary,
     secondary: destructive ? c.danger : c.ink,
     utility: c.canvas,
     pearl: c.ink,

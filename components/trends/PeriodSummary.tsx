@@ -45,7 +45,7 @@ export function PeriodSummary({ t }: { t: Trends }) {
   };
   return (
     <View style={styles.tile}>
-      <GradientFill />
+      <GradientFill tone="sky" />
       {/* A low sun in the corner, as in the logo. */}
       <View style={styles.sun} />
       <Row gap={8}>

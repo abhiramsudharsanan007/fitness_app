@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ChecklistInput, cleanChecklist, dayChecklist, dayScore, MAX_HABITS, toggleTick, withHabit } from "@/lib/checklist";
+import { ChecklistInput, CheckItem, cleanChecklist, climbLine, dayChecklist, dayScore, MAX_HABITS, nextItem, rangeOf, toggleTick, withHabit } from "@/lib/checklist";
 import { cleanExtra } from "@/lib/health-hub";
 import { EMPTY_PLAN } from "@/lib/plan";
 
@@ -79,5 +79,32 @@ describe("checklist settings", () => {
     expect(toggleTick(["a"], "a")).toBeUndefined();
     expect(cleanExtra({ habits: ["a", 3, "b"] })).toEqual({ habits: ["a", "b"] });
     expect(cleanExtra({ habits: [] })).toEqual({});
+  });
+});
+
+describe("the range", () => {
+  const item = (key: string, progress: number) => ({ key, label: key, done: progress >= 1, progress }) as unknown as CheckItem;
+
+  it("counts climbed days and full summits, a rest day being neither", () => {
+    const r = rangeOf(["a", "b", "c"], [[item("x", 1)], [item("x", 0.5), item("y", 0)], []]);
+    expect(r).toMatchObject({ climbed: 2, summits: 1 });
+    expect(r.peaks.map((p) => p.progress)).toEqual([1, 0.25, 0]);
+  });
+
+  it("groups weeks back from today, so the last mountain is whole", () => {
+    const r = rangeOf(["a", "b", "c", "d", "e"], [[item("x", 1)], [], [], [item("x", 1)], [item("x", 1)]], 2);
+    expect(r.peaks).toEqual([{ key: "a", progress: 1 }, { key: "b", progress: 0 }, { key: "d", progress: 1 }]);
+  });
+
+  it("points at the open thing closest to done, and at nothing once the day is finished", () => {
+    expect(nextItem([item("a", 1), item("b", 0.2), item("c", 0.8)])?.key).toBe("c");
+    expect(nextItem([item("a", 1)])).toBeNull();
+  });
+
+  it("describes the climb without scolding", () => {
+    expect(climbLine({ done: 0, total: 5, progress: 0 }).title).toBe("0 of 5 done");
+    expect(climbLine({ done: 4, total: 5, progress: 0.8 }).body).toBe("One step from the summit.");
+    expect(climbLine({ done: 5, total: 5, progress: 1 }).title).toBe("Zenith");
+    expect(climbLine({ done: 0, total: 0, progress: 0 }).title).toBe("A quiet day");
   });
 });

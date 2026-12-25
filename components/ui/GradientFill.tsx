@@ -4,9 +4,11 @@ import { useId, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { GRADIENT } from "@/constants/theme";
+import { GRADIENT, SKY } from "@/constants/theme";
 
-export function GradientFill() {
+/** "sun" for actions (dark text on top), "sky" for summary cards (white text on top). */
+export function GradientFill({ tone = "sun" }: { tone?: "sun" | "sky" }) {
+  const colors = tone === "sky" ? SKY : GRADIENT;
   const id = `brand${useId().replace(/:/g, "")}`;
   // Sized in pixels from the real layout: on Android a "100%" SVG keeps the
   // size it first had, so a button that grows (spinner → label) was cut off.
@@ -27,8 +29,8 @@ export function GradientFill() {
       >
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={GRADIENT[0]} />
-            <Stop offset="1" stopColor={GRADIENT[1]} />
+            <Stop offset="0" stopColor={colors[0]} />
+            <Stop offset="1" stopColor={colors[1]} />
           </LinearGradient>
         </Defs>
         <Rect

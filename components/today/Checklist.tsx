@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { QuickKind } from "@/components/health/QuickLog";
 import { Button, Card, IconButton, IconName, Meter, Row, Txt } from "@/components/ui";
 import { Ionicons } from "@/components/ui/Icon";
-import { DATA, RADIUS, SPACE } from "@/constants/theme";
+import { DATA, RADIUS, SPACE, SUN } from "@/constants/theme";
 import { useChecklists } from "@/hooks/use-checklist";
 import { useTheme } from "@/hooks/use-theme";
 import { CheckItem, dayScore, toggleTick } from "@/lib/checklist";
@@ -26,7 +26,6 @@ const LOOK: Record<CheckItem["kind"], { icon: IconName; color: string }> = {
 };
 
 export function Checklist({ onLog }: { onLog: (k: QuickKind) => void }) {
-  const { c } = useTheme();
   const today = todayKey();
   const [items] = useChecklists([today]);
   const addWater = useStore((s) => s.addWater);
@@ -56,7 +55,7 @@ export function Checklist({ onLog }: { onLog: (k: QuickKind) => void }) {
         </View>
         <IconButton icon="options-outline" label="Edit the checklist" onPress={() => setEditing(true)} />
       </Row>
-      {total > 0 && <Meter value={done} max={total} color={c.primary} height={6} label={`${done} of ${total} done`} />}
+      {total > 0 && <Meter value={done} max={total} color={SUN} height={6} label={`${done} of ${total} done`} />}
       <View>
         {items.map((i) => (
           <CheckRow

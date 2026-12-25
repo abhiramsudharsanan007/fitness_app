@@ -32,7 +32,7 @@ export const HELP: HelpTopic[] = [
     icon: "today",
     summary: "Reading the Today screen",
     points: [
-      "The week strip at the top rings each day by how much of its checklist got done. Tap a past day to see its list, tick something you forgot, or open its food diary.",
+      "The mountains at the top are your week: each day is as tall as the share of its checklist you did, and the sun climbs today’s as you go. A finished day gets a gold summit. Tap a past day to see its list, tick something you forgot, or open its food diary. Progress shows your range over a month or three.",
       "Today's checklist ticks training, water and sleep off as you log them. Sleep counts from half an hour below your goal, and rest days ask for no training. Medicines and your own habits you tick yourself.",
       "Edit the checklist (the sliders button on it) to add your own habits, up to 10, or switch goals on and off, like protein and steps.",
       "Three rings fill through the day: Exercise (active minutes), Move (steps) and Fuel (protein). Close all three for a complete day.",
@@ -124,7 +124,7 @@ export const HELP: HelpTopic[] = [
     icon: "stats-chart",
     summary: "Trends, Body and Health",
     points: [
-      "Trends: your week or month at a glance, with averages, charts and a picture to share. More about your food opens macros, meal times and top foods.",
+      "Trends: your week or month at a glance, with averages, charts and a picture to share. Rings and more about your food opens your ring history, macros, meal times and top foods.",
       "Your level grows with points for logging, moving and sleeping 7 hours or more, each counted once a day. Eating less never earns points.",
       "Body: body goal, weight with its trend line, tape measurements, daily targets and profile.",
       "Health: readiness, blood pressure and other readings, medicines, sleep consistency, fasting, cycle, and \"what affects what\" once you have 30+ days.",

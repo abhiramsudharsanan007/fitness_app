@@ -24,8 +24,8 @@ import { formatWeight, WeightUnit } from "@/lib/units";
 import { BodyFigure, FigureShape, fatFromBf } from "./BodyFigure";
 
 /** The dusk colour behind every figure, in light and dark mode alike. */
-export const FIGURE_BG = "#2a2160";
-const SELECT = "#c9c1ff";
+export const FIGURE_BG = "#163456";
+const SELECT = "#b5dcff";
 
 /** How much muscle each look shows. */
 const GOAL_MUSCLE: Record<BodyGoal, number> = { lean: 0.35, athletic: 0.6, muscular: 0.95, toned: 0.5, strong: 0.85, healthy: 0.3 };

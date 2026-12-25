@@ -10,7 +10,7 @@ import { QuickAddSheet } from "@/components/health/QuickAddSheet";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { Celebration } from "@/components/today/Celebration";
 import { Brand, GradientFill, TabSpace, Txt } from "@/components/ui";
-import { RADIUS, SPACE } from "@/constants/theme";
+import { ON_SUN, RADIUS, SPACE } from "@/constants/theme";
 import { useKeyboardShown } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
@@ -213,7 +213,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
         style={({ pressed }) => [styles.plus, { overflow: "hidden" }, typing && { display: "none" }, pressed && { transform: [{ scale: 0.92 }] }]}
       >
         <GradientFill />
-        <Ionicons name="add" size={28} color="#ffffff" />
+        <Ionicons name="add" size={28} color={ON_SUN} />
       </Pressable>
       <QuickAddSheet visible={adding} onClose={() => setAdding(false)} onLog={setLog} />
       <QuickLog kind={log} onClose={() => setLog(null)} />

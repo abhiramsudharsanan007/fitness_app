@@ -46,9 +46,9 @@ function DayPill({ date, status, selected, onPress }: { date: string; status: Da
   const today = date === todayKey();
   const mark =
     status === "done" || status === "extra" ? (
-      <Ionicons name="checkmark" size={14} color="#16122e" />
+      <Ionicons name="checkmark" size={14} color="#0a1a2c" />
     ) : status === "partial" ? (
-      <Ionicons name="remove" size={14} color="#16122e" />
+      <Ionicons name="remove" size={14} color="#0a1a2c" />
     ) : null;
   const dotBg =
     status === "done" || status === "partial" || status === "extra"

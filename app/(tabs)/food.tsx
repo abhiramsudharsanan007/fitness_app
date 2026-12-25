@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { NextStep } from "@/components/today/NextStep";
 import { DayMeals } from "@/components/food/DayMeals";
 import { DayTotals } from "@/components/food/DayTotals";
 import { ManualEntrySheet } from "@/components/food/ManualEntrySheet";
@@ -32,6 +33,7 @@ export default function Eat() {
   const isToday = date === todayKey();
   const today = todayKey();
   const coaching = useStore((s) => hasNutritionTargets(s.profile));
+  const ate = useStore((s) => s.meals.some((m) => m.date === date));
 
   const shiftDay = (delta: number) => setDate(dateKey(addDays(fromKey(date), delta)));
 
@@ -76,6 +78,7 @@ export default function Eat() {
         <Cell>
           <View style={{ gap: SPACE.stack }}>
             <DayMeals date={date} isToday={isToday} />
+            {isToday && ate && <NextStep skip="protein" />}
             {isToday && coaching && <MealIdeas date={date} />}
           </View>
         </Cell>

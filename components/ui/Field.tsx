@@ -153,7 +153,7 @@ export function Segmented<T extends string | number>({
               styles.chip,
               {
                 // On a track the chosen one is a raised thumb; loose chips sit on cards
-                // the thumb colour can match (white on white), so they take Iris instead.
+                // the thumb colour can match (white on white), so they take the link colour instead.
                 backgroundColor: active ? (track ? c.thumb : c.primary) : track ? "transparent" : c.chip,
                 borderWidth: 0,
                 paddingHorizontal: fill ? 6 : 16,

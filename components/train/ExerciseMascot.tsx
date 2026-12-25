@@ -128,12 +128,12 @@ const MOVEMENT_NAMES: Record<string, MascotMove> = {
 
 export const mascotFor = (name: string): MascotMove | undefined => MOVEMENT_NAMES[name.toLowerCase().replace(/[^a-z0-9]/g, "")];
 
-const FLOOR = "#575172";
+const FLOOR = "#4a6482";
 const SKIN = "#F8CCAD";
-const TOP = "#A797FA";
-const LEG = "#5E61C0";
-const SHOE = "#E5E3FF";
-const INK = "#24203D";
+const TOP = "#4f9fee";
+const LEG = "#3f639c";
+const SHOE = "#eaf2fb";
+const INK = "#14243a";
 const LABELS: Record<MascotMove, string> = {
   squat: "a bodyweight squat", barbellSquat: "a barbell squat", pushup: "a push-up", curl: "a dumbbell curl", bench: "a bench press",
   bridge: "a glute bridge", barbellBridge: "a barbell glute bridge", singleLegBridge: "a single-leg glute bridge",
@@ -187,7 +187,7 @@ function Cable({ move, from, progress }: { move: Move; from: Point; progress: Sh
     const width = Math.hypot(dx, dy);
     return { left: (x + from[0] - width) / 2, top: (y + from[1] - 2) / 2, width, transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }] };
   });
-  return <Animated.View style={[styles.part, { height: 2, backgroundColor: "#8E88B0" }, style]} />;
+  return <Animated.View style={[styles.part, { height: 2, backgroundColor: "#8fa7c2" }, style]} />;
 }
 
 export function MascotFace() {
@@ -239,15 +239,15 @@ export function ExerciseMascot({ movement, seconds, middle }: { movement: Mascot
         {move.sled && <><View style={styles.backrest} /><View style={styles.sledPost} /></>}
         {move.bar && <><View style={styles.barPost} /><View style={styles.fixedBar} /></>}
         {move.cable && <Cable move={move} from={move.cable} progress={progress} />}
-        <Limb move={move} from={4} to={7} stroke={15} color="#494B9A" progress={progress} offset={7} />
-        <Limb move={move} from={7} to={8} stroke={11} color="#494B9A" progress={progress} offset={7} />
+        <Limb move={move} from={4} to={7} stroke={15} color="#2c4a78" progress={progress} offset={7} />
+        <Limb move={move} from={7} to={8} stroke={11} color="#2c4a78" progress={progress} offset={7} />
         {move.start[8] && <Joint move={move} point={8} width={23} height={10} progress={progress}><View style={[styles.shoe, { opacity: 0.7 }]} /></Joint>}
         <Limb move={move} from={4} to={5} stroke={17} color={LEG} progress={progress} />
         <Limb move={move} from={5} to={6} stroke={13} color={LEG} progress={progress} />
         <Joint move={move} point={6} width={24} height={11} progress={progress}><View style={styles.shoe} /></Joint>
         <Limb move={move} from={0} to={1} stroke={10} color={SKIN} progress={progress} />
         <Limb move={move} from={1} to={4} stroke={26} color={TOP} progress={progress} />
-        <Limb move={move} from={1} to={2} stroke={13} color="#C0AEFF" progress={progress} />
+        <Limb move={move} from={1} to={2} stroke={13} color="#86c2f8" progress={progress} />
         <Limb move={move} from={2} to={3} stroke={10} color={SKIN} progress={progress} />
         <Joint move={move} point={0} width={29} height={28} progress={progress}>
           <MascotFace />
@@ -266,10 +266,10 @@ export function ExerciseMascot({ movement, seconds, middle }: { movement: Mascot
 }
 
 const styles = StyleSheet.create({
-  stage: { height: 202, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 18, backgroundColor: "#201D39" },
+  stage: { height: 202, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 18, backgroundColor: "#13253b" },
   canvas: { width: 300, height: 176 },
   part: { position: "absolute" },
-  halo: { position: "absolute", top: 13, left: 79, width: 142, height: 142, borderRadius: 80, backgroundColor: "#2D2851", borderColor: "#3E3864", borderWidth: 1 },
+  halo: { position: "absolute", top: 13, left: 79, width: 142, height: 142, borderRadius: 80, backgroundColor: "#1b3552", borderColor: "#2a4a6e", borderWidth: 1 },
   floor: { position: "absolute", left: 42, right: 42, top: 161, height: 2, borderRadius: 2, backgroundColor: FLOOR },
   floorMark: { position: "absolute", top: 167, width: 8, height: 2, borderRadius: 2, backgroundColor: FLOOR },
   head: { width: 29, height: 28, borderRadius: 13, backgroundColor: SKIN, borderWidth: 1, borderColor: INK, overflow: "hidden" },
@@ -278,18 +278,18 @@ const styles = StyleSheet.create({
   smile: { position: "absolute", top: 18, left: 8, width: 7, height: 4, borderBottomWidth: 1.5, borderColor: INK, borderRadius: 3 },
   shoe: { flex: 1, borderRadius: 6, backgroundColor: SHOE, borderBottomWidth: 2, borderColor: TOP },
   bench: { position: "absolute", left: 65, top: 119, width: 148, height: 43 },
-  benchPad: { width: 138, height: 9, borderRadius: 4, backgroundColor: "#8174A8" },
+  benchPad: { width: 138, height: 9, borderRadius: 4, backgroundColor: "#5f82aa" },
   benchLeg: { position: "absolute", left: 17, top: 7, width: 7, height: 36, borderRadius: 3, backgroundColor: FLOOR },
-  seat: { position: "absolute", left: 140, top: 133, width: 44, height: 8, borderRadius: 4, backgroundColor: "#8174A8" },
+  seat: { position: "absolute", left: 140, top: 133, width: 44, height: 8, borderRadius: 4, backgroundColor: "#5f82aa" },
   seatPost: { position: "absolute", left: 158, top: 138, width: 8, height: 24, backgroundColor: FLOOR },
-  backrest: { position: "absolute", left: 171, top: 125, width: 70, height: 9, borderRadius: 4, backgroundColor: "#8174A8", transform: [{ rotate: "-40deg" }] },
+  backrest: { position: "absolute", left: 171, top: 125, width: 70, height: 9, borderRadius: 4, backgroundColor: "#5f82aa", transform: [{ rotate: "-40deg" }] },
   sledPost: { position: "absolute", left: 200, top: 138, width: 8, height: 24, backgroundColor: FLOOR },
-  sledPlate: { flex: 1, borderRadius: 4, backgroundColor: "#E6AA75", transform: [{ translateX: -7 }, { translateY: -6 }, { rotate: "45deg" }] },
+  sledPlate: { flex: 1, borderRadius: 4, backgroundColor: "#ffb83f", transform: [{ translateX: -7 }, { translateY: -6 }, { rotate: "45deg" }] },
   barPost: { position: "absolute", left: 138, top: -14, width: 4, height: 34, backgroundColor: FLOOR },
-  fixedBar: { position: "absolute", left: 133, top: 13, width: 14, height: 14, borderRadius: 7, backgroundColor: "#8E88B0", borderWidth: 2, borderColor: SHOE },
-  handle: { flex: 1, borderRadius: 3, backgroundColor: "#E6AA75" },
+  fixedBar: { position: "absolute", left: 133, top: 13, width: 14, height: 14, borderRadius: 7, backgroundColor: "#8fa7c2", borderWidth: 2, borderColor: SHOE },
+  handle: { flex: 1, borderRadius: 3, backgroundColor: "#ffb83f" },
   bar: { width: 27, height: 4, top: 7, borderRadius: 2, backgroundColor: SHOE },
-  plate: { position: "absolute", top: 0, width: 6, height: 18, borderRadius: 3, backgroundColor: "#E6AA75" },
-  barbellPlate: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#E6AA75", borderWidth: 2, borderColor: "#B97F52", alignItems: "center", justifyContent: "center" },
+  plate: { position: "absolute", top: 0, width: 6, height: 18, borderRadius: 3, backgroundColor: "#ffb83f" },
+  barbellPlate: { width: 28, height: 28, borderRadius: 14, backgroundColor: "#ffb83f", borderWidth: 2, borderColor: "#c78420", alignItems: "center", justifyContent: "center" },
   barbellHub: { width: 8, height: 8, borderRadius: 4, backgroundColor: SHOE },
 });

@@ -54,7 +54,7 @@ export function FoodCamera({
         <View style={styles.modes}>
           {MODES.map(({ key, label, icon }) => {
             const on = key === mode;
-            const fg = on ? "#17131f" : "#fff";
+            const fg = on ? "#0a1420" : "#fff";
             return (
               <Pressable
                 key={key}
@@ -77,8 +77,8 @@ export function FoodCamera({
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#0b0910", paddingHorizontal: SPACE.md, gap: SPACE.md },
+  page: { flex: 1, backgroundColor: "#060d16", paddingHorizontal: SPACE.md, gap: SPACE.md },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE.sm },
-  modes: { flexDirection: "row", alignSelf: "center", width: "100%", maxWidth: 420, padding: 4, borderRadius: RADIUS.pill, backgroundColor: "#221e33" },
+  modes: { flexDirection: "row", alignSelf: "center", width: "100%", maxWidth: 420, padding: 4, borderRadius: RADIUS.pill, backgroundColor: "#172739" },
   mode: { flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: RADIUS.pill },
 });

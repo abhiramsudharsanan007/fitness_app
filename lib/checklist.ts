@@ -163,3 +163,33 @@ export function withHabit(habits: Habit[], name: string, id: string, since: stri
   if (!clean || habits.length >= MAX_HABITS || habits.some((h) => h.name.toLowerCase() === clean.toLowerCase())) return null;
   return [...habits, { id, name: clean, since }];
 }
+
+/** What the range on Today says about the climb so far. Never scolds. */
+export function climbLine({ done, total, progress }: DayScore): { title: string; body: string } {
+  if (!total) return { title: "A quiet day", body: "Nothing on your list today." };
+  if (done === total) return { title: "Zenith", body: "You finished the day. This summit is gold." };
+  const left = total - done;
+  return {
+    title: `${done} of ${total} done`,
+    body: progress < 0.05 ? "First light. One small thing starts the climb." : left === 1 ? "One step from the summit." : progress >= 0.5 ? "Past halfway up." : "On your way up.",
+  };
+}
+
+/** A stretch of days as mountains, `per` days to each, newest last. */
+export function rangeOf(keys: string[], lists: CheckItem[][], per = 1) {
+  const scores = lists.map(dayScore);
+  const peaks: { key: string; progress: number }[] = [];
+  // Counted back from today, so the newest mountain is always a full group.
+  for (let end = scores.length; end > 0; end -= per) {
+    const from = Math.max(0, end - per);
+    const group = scores.slice(from, end);
+    peaks.unshift({ key: keys[from], progress: group.reduce((a, s) => a + s.progress, 0) / group.length });
+  }
+  return { peaks, climbed: scores.filter((s) => s.progress > 0).length, summits: scores.filter((s) => s.total > 0 && s.done === s.total).length };
+}
+
+/** What to do next today: the first thing still open, nearest to done first. */
+export function nextItem(items: CheckItem[]): CheckItem | null {
+  const open = items.filter((i) => !i.done);
+  return open.length ? open.reduce((a, b) => (b.progress > a.progress ? b : a)) : null;
+}

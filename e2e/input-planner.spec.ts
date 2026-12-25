@@ -23,6 +23,7 @@ test("sign-in fields paint typed text and setup keeps focus while age is entered
     localStorage.setItem("fitness-store", JSON.stringify(state));
   });
   await page.goto("/wizard");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   const age = page.getByRole("textbox", { name: "Age", exact: true });
   const y = (await age.boundingBox())!.y;
   await age.pressSequentially("25");
@@ -30,6 +31,8 @@ test("sign-in fields paint typed text and setup keeps focus while age is entered
   await expect(age).toHaveValue("25");
   expect(Math.abs((await age.boundingBox())!.y - y)).toBeLessThan(2);
   await page.getByRole("textbox", { name: "Height", exact: true }).fill("175");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("radio", { name: "Very active" }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Weight now", exact: true })).toBeVisible();
 });

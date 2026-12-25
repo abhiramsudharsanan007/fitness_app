@@ -1,24 +1,21 @@
 // ─────────────────────────────────────────────
-//  Design tokens — based on the Apple design analysis (DESIGN-apple.md).
+//  Design tokens: "Daybreak".
 //
-//  Rules this file encodes:
-//  • ONE interactive colour ("Iris", a lavender that belongs to the dusk
-//    gradient). Anything tappable is Iris; nothing else is.
-//  • Health-area colours (food, water, sleep…) are DATA colours only — used for
-//    meters and charts, never for buttons or links.
-//  • No shadows on UI chrome. The page sits on one quiet gradient ("dusk":
-//    indigo into aubergine in dark mode, lavender into blush in light), and
-//    cards float on it as soft, very rounded surfaces.
-//  • Type ladder 300 / 400 / 600 / 700 — weight 500 is deliberately absent.
+//  Zenith is the sun's highest point, so the app is a landscape at first
+//  light: night-blue pages, one gold sun, and the user's days as mountains
+//  (components/ui/Range.tsx). Rules this file encodes:
+//  • Gold means go: the main action on a screen, and a finished day.
+//  • Sky blue means tap: links, selected states, focus.
+//  • Health-area colours (food, water, sleep…) are DATA colours only.
+//  • No shadows on UI chrome; cards are calm, solid surfaces.
 // ─────────────────────────────────────────────
 import { Platform, TextStyle } from "react-native";
 
 export type ColorScheme = "light" | "dark";
 
 /** Health-area data colours. Never use these for interactive elements. */
-// A dusk family: soft, slightly desaturated tones drawn from the same
-// indigo-to-aubergine sky as the background, so charts sit in the page
-// instead of shouting over it. Macros are rose / periwinkle / lilac.
+// Soft, slightly desaturated tones, so charts sit in the page instead of
+// shouting over it. Macros are rose / periwinkle / lilac.
 export const DATA = {
   calories: "#F49A6C", // apricot, the low sun
   protein: "#E27FA9", // dusty rose
@@ -36,11 +33,12 @@ export type DataKey = keyof typeof DATA;
  * The activity rings are the hero of Today, so they glow: brighter, more
  * saturated versions of their areas' colours (exercise, steps, protein).
  */
-/**
- * The brand gradient (the logo's sky): iris into orchid. Fills the main
- * call to action, the Quick add button and the avatar, always with white on top.
- */
-export const GRADIENT = ["#5a4ad6", "#8b4fc6"] as const;
+/** The sun: fills the main call to action, the Quick add button and the avatar, always with ON_SUN on top. */
+export const GRADIENT = ["#ffcf6b", "#ffa04f"] as const;
+export const ON_SUN = "#2b1700";
+export const SUN = "#ffc145";
+/** The morning sky: behind summary cards and the user's chat bubbles, always with white on top. */
+export const SKY = ["#143f73", "#1f5f8c"] as const;
 
 export const RING = {
   exercise: "#FF4F7E", // hot rose
@@ -49,64 +47,64 @@ export const RING = {
 } as const;
 
 const light = {
-  canvas: "#f3f2f8", // page background (under the gradient)
-  bgTop: "#eceefb",
-  bgBottom: "#f8eef1",
+  canvas: "#f0f4f9", // page background (under the gradient)
+  bgTop: "#e6eef8",
+  bgBottom: "#fdf4e7",
   surface: "#ffffff", // cards
-  surfacePearl: "#fafafc", // secondary buttons
-  tile: "#272729", // dark feature tile
-  tile2: "#2a2a2c",
-  ink: "#1d1d1f",
-  inkMuted: "#5c5b63", // 4.5:1+ on every light surface (WCAG AA)
-  inkSubtle: "#6b6a72",
+  surfacePearl: "#f8fafd", // secondary buttons
+  tile: "#132238", // dark feature tile
+  tile2: "#1a2d47",
+  ink: "#101d2e",
+  inkMuted: "#4d5b6d", // 4.5:1+ on every light surface (WCAG AA)
+  inkSubtle: "#5c6a7c",
   onTile: "#ffffff",
-  onTileMuted: "#cccccc",
-  hairline: "rgba(30,20,70,0.07)",
-  divider: "#f0eef5",
-  chip: "rgba(210,210,215,0.64)",
+  onTileMuted: "#c3cfdd",
+  hairline: "rgba(16,40,80,0.09)",
+  divider: "#e6ecf4",
+  chip: "rgba(170,190,214,0.36)",
   thumb: "#ffffff", // the selected segment, raised on its track
-  raised: "#f7f6fb", // grouped lists inside a sheet or card
-  primary: "#5b49d6", // Iris — the only "tap me" colour
-  primaryFocus: "#6d5ce6",
-  primaryOnTile: "#b3a8ff",
+  raised: "#f3f6fb", // grouped lists inside a sheet or card
+  primary: "#155da8", // sky: the only "tap me" colour
+  primaryFocus: "#2a7fd4",
+  primaryOnTile: "#8cc8ff",
   onPrimary: "#ffffff",
   danger: "#d70015",
   success: "#1e7b36",
   track: "rgba(0,0,0,0.06)",
   trackOnTile: "rgba(255,255,255,0.14)",
-  frosted: "rgba(245,245,247,0.8)",
+  frosted: "rgba(244,248,253,0.84)",
 };
 
 export type Palette = typeof light;
 
 const dark: Palette = {
-  canvas: "#0e0d1c",
-  bgTop: "#0f1026",
-  bgBottom: "#2a1530",
-  surface: "#1a1729",
-  surfacePearl: "#2b2740",
-  tile: "#221e36",
-  tile2: "#2a2540",
-  ink: "#f5f5f7",
-  inkMuted: "#a1a1a6",
-  inkSubtle: "#8e8e93",
+  canvas: "#0b1420",
+  bgTop: "#0d1b2e",
+  bgBottom: "#10192a",
+  surface: "#142134",
+  surfacePearl: "#20314a",
+  tile: "#182840",
+  tile2: "#1f3350",
+  ink: "#f2f6fb",
+  inkMuted: "#a3b1c2",
+  inkSubtle: "#8d9db0",
   onTile: "#ffffff",
-  onTileMuted: "#cccccc",
-  hairline: "rgba(255,255,255,0.07)",
-  divider: "rgba(255,255,255,0.07)",
-  chip: "rgba(255,255,255,0.09)",
-  thumb: "rgba(255,255,255,0.16)",
-  raised: "rgba(255,255,255,0.045)",
-  // A light lavender fill with dark text: calm on the indigo page, and 9:1 contrast.
-  primary: "#b3a8ff",
-  primaryFocus: "#c9c1ff",
-  primaryOnTile: "#b3a8ff",
-  onPrimary: "#16122e",
+  onTileMuted: "#c3cfdd",
+  hairline: "rgba(190,220,255,0.08)",
+  divider: "rgba(190,220,255,0.08)",
+  chip: "rgba(170,205,245,0.13)",
+  thumb: "rgba(180,212,248,0.2)",
+  raised: "rgba(170,205,245,0.06)",
+  // A light sky fill with dark text: calm on the night page, and high contrast.
+  primary: "#8cc8ff",
+  primaryFocus: "#b5dcff",
+  primaryOnTile: "#8cc8ff",
+  onPrimary: "#0a1a2c",
   danger: "#ff453a",
   success: "#30d158",
-  track: "rgba(255,255,255,0.09)",
-  trackOnTile: "rgba(255,255,255,0.12)",
-  frosted: "rgba(20,18,34,0.82)",
+  track: "rgba(170,205,245,0.13)",
+  trackOnTile: "rgba(170,205,245,0.16)",
+  frosted: "rgba(17,30,48,0.86)",
 };
 
 export const PALETTES: Record<ColorScheme, Palette> = { light, dark };

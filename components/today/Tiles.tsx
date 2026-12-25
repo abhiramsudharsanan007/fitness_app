@@ -244,7 +244,7 @@ export function ActivityTile({ withReadiness }: { withReadiness?: boolean }) {
           {rings.map((r) => (
             <Row key={r.key} gap={10}>
               <View style={[styles.ringIcon, { backgroundColor: r.color }]}>
-                <Ionicons name={icons[r.key]} size={15} color="#16122e" />
+                <Ionicons name={icons[r.key]} size={15} color="#0a1a2c" />
               </View>
               <View>
                 <Txt variant="metricSm" num color="#ffffff">

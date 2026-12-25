@@ -132,7 +132,7 @@ export const BodyFigure = memo(function BodyFigure({
   muscle,
   size = 120,
   color = "#ffffff",
-  detail = "rgba(52, 36, 120, 0.28)",
+  detail = "rgba(18, 52, 92, 0.3)",
   glide = true,
   id = "fig",
   view = "front",

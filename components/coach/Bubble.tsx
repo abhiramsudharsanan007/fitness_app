@@ -68,7 +68,7 @@ export function Bubble({ m }: { m: ChatMessage }) {
   return (
     <View style={[styles.row, { justifyContent: "flex-end" }]}>
       <View style={[styles.bubble, { borderBottomRightRadius: 6, overflow: "hidden" }]}>
-        <GradientFill />
+        <GradientFill tone="sky" />
         {image}
         <Txt color="#ffffff">{m.text}</Txt>
       </View>

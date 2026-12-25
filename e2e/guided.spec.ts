@@ -192,9 +192,12 @@ test("teen onboarding skips measurements and starts with the chosen habit", asyn
     localStorage.setItem("fitness-store", JSON.stringify(saved));
   });
   await page.goto("/wizard");
+  await page.getByRole("radio", { name: "Move more" }).click();
+  await expect(page.getByRole("radio", { name: "Move more" })).toBeChecked();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("textbox", { name: "Age", exact: true }).fill("16");
   await expect(page.getByRole("textbox", { name: "Height", exact: true })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Move more" }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "Start using Zenith" }).click();
   await expect(page.getByRole("button", { name: "Log movement", exact: true })).toBeVisible();
   await page.goto("/food");

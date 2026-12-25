@@ -77,7 +77,7 @@ export const camStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   round: { alignItems: "center", justifyContent: "center" },
-  button: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: RADIUS.pill, backgroundColor: "#2b2740" },
-  finder: { flex: 1, minHeight: 180, borderRadius: RADIUS.xl, overflow: "hidden", backgroundColor: "#15121f" },
+  button: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: RADIUS.pill, backgroundColor: "#22354f" },
+  finder: { flex: 1, minHeight: 180, borderRadius: RADIUS.xl, overflow: "hidden", backgroundColor: "#0a1420" },
   none: { alignItems: "center", justifyContent: "center", gap: SPACE.md, padding: SPACE.lg },
 });

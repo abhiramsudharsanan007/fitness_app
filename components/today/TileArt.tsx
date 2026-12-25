@@ -20,14 +20,14 @@ import Animated, {
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
 
 export const ART_BG = {
-  steps: "#172b5c",
-  water: "#173a7c",
-  food: "#47205a",
-  sleep: "#2b2a7a",
-  activity: "#1c1a4a",
-  exercise: "#4a1838",
+  steps: "#13304d",
+  water: "#0f3d6b",
+  food: "#56301c",
+  sleep: "#182a58",
+  activity: "#11243c",
+  exercise: "#4d221a",
   weight: "#123a4a",
-  mood: "#33276e",
+  mood: "#1d3a5e",
 } as const;
 
 /** On half-width tiles the text needs the whole width, so the lower part of the picture fades into its colour. */
@@ -89,8 +89,8 @@ export function StepsArt() {
       <Layer>
         <Defs>
           <LinearGradient id="stepsSky" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#163d5c" />
-            <Stop offset="1" stopColor="#3a2f8f" />
+            <Stop offset="0" stopColor="#1a4f74" />
+            <Stop offset="1" stopColor="#d98a5c" />
           </LinearGradient>
           <LinearGradient id="stepsSun" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#ffd9b0" />
@@ -105,7 +105,7 @@ export function StepsArt() {
         <Circle cx="296" cy="100" r="64" fill="#ffd9b0" opacity={0.06} />
       </Layer>
       <Layer>
-        <Path d="M0 124 C 80 100, 160 118, 232 106 S 330 92, 360 102 L360 180 L0 180Z" fill="#22407a" />
+        <Path d="M0 124 C 80 100, 160 118, 232 106 S 330 92, 360 102 L360 180 L0 180Z" fill="#1b4468" />
         <Path d="M0 148 C 90 130, 200 150, 268 136 S 338 126, 360 132 L360 180 L0 180Z" fill={ART_BG.steps} />
       </Layer>
       <Layer style={prints}>
@@ -134,8 +134,8 @@ export function FoodArt() {
       <Layer>
         <Defs>
           <LinearGradient id="foodSky" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#47205a" />
-            <Stop offset="1" stopColor="#8a3a6e" />
+            <Stop offset="0" stopColor="#56301c" />
+            <Stop offset="1" stopColor="#b0632e" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="360" height="180" fill="url(#foodSky)" />
@@ -184,8 +184,8 @@ export function SleepArt() {
       <Layer>
         <Defs>
           <LinearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#2b2a7a" />
-            <Stop offset="1" stopColor="#4a3aa8" />
+            <Stop offset="0" stopColor="#182a58" />
+            <Stop offset="1" stopColor="#2e4a86" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="360" height="180" fill="url(#sky)" />
@@ -203,8 +203,8 @@ export function SleepArt() {
       <Layer style={moon}>
         <Defs>
           <LinearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#c4b5ff" />
-            <Stop offset="1" stopColor="#7c5cf0" />
+            <Stop offset="0" stopColor="#fff0c9" />
+            <Stop offset="1" stopColor="#3f7fc0" />
           </LinearGradient>
           <Mask id="crescent">
             <Rect x="0" y="0" width="360" height="180" fill="#fff" />
@@ -212,7 +212,7 @@ export function SleepArt() {
           </Mask>
         </Defs>
         <Circle cx="290" cy="82" r="50" fill="url(#moon)" mask="url(#crescent)" />
-        <Path d="M318 22 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z" fill="#d9ceff" opacity={0.9} />
+        <Path d="M318 22 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z" fill="#fff0c9" opacity={0.9} />
       </Layer>
     </>
   );
@@ -231,8 +231,8 @@ export function WaterArt() {
       <Layer>
         <Defs>
           <LinearGradient id="waterSky" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#173a7c" />
-            <Stop offset="1" stopColor="#35308f" />
+            <Stop offset="0" stopColor="#0f3d6b" />
+            <Stop offset="1" stopColor="#1c6a94" />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="360" height="180" fill="url(#waterSky)" />
@@ -267,12 +267,12 @@ export function ActivityArt() {
     <Layer>
       <Defs>
         <LinearGradient id="actSky" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#1c1a4a" />
-          <Stop offset="1" stopColor="#3b2a7c" />
+          <Stop offset="0" stopColor="#11243c" />
+          <Stop offset="1" stopColor="#1f466e" />
         </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="360" height="180" fill="url(#actSky)" />
-      <Circle cx="296" cy="90" r="88" fill="#7c5cf0" opacity={0.16} />
+      <Circle cx="296" cy="90" r="88" fill="#3f7fc0" opacity={0.16} />
       <Circle cx="296" cy="90" r="60" fill="#9d90ff" opacity={0.1} />
       {[[30, 24, 1], [90, 150, 0.8], [150, 30, 1.1], [200, 140, 0.8], [228, 22, 0.9], [60, 92, 0.7]].map(([x, y, r], i) => (
         <Circle key={i} cx={x} cy={y} r={r} fill="#fff" opacity={0.5} />
@@ -286,8 +286,8 @@ export function ExerciseArt() {
     <Layer>
       <Defs>
         <LinearGradient id="exSky" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#4a1838" />
-          <Stop offset="1" stopColor="#8a2f55" />
+          <Stop offset="0" stopColor="#4d221a" />
+          <Stop offset="1" stopColor="#a34a2c" />
         </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="360" height="180" fill="url(#exSky)" />
@@ -303,7 +303,7 @@ export function WeightArt() {
       <Defs>
         <LinearGradient id="wtSky" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#123a4a" />
-          <Stop offset="1" stopColor="#2d3b7c" />
+          <Stop offset="1" stopColor="#2b6a86" />
         </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="360" height="180" fill="url(#wtSky)" />
@@ -321,8 +321,8 @@ export function MoodArt() {
     <Layer>
       <Defs>
         <LinearGradient id="moodSky" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#33276e" />
-          <Stop offset="1" stopColor="#8a4a7e" />
+          <Stop offset="0" stopColor="#1d3a5e" />
+          <Stop offset="1" stopColor="#c57a55" />
         </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="360" height="180" fill="url(#moodSky)" />

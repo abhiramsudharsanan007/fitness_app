@@ -83,7 +83,7 @@ export function GetStarted({ onLog }: { onLog: (kind: QuickKind) => void }) {
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.row, (pressed || hovered) && !s.done && { backgroundColor: c.chip }]}
               >
                 <View style={[styles.check, s.done ? { backgroundColor: s.color, borderColor: s.color } : { borderColor: c.inkSubtle }]}>
-                  {s.done && <Ionicons name="checkmark" size={14} color="#16122e" />}
+                  {s.done && <Ionicons name="checkmark" size={14} color="#0a1a2c" />}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt variant="bodyStrong" tone={s.done ? "muted" : "ink"} style={s.done && { textDecorationLine: "line-through" }}>
