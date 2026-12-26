@@ -70,7 +70,7 @@ function NavItem({
       <Txt
         variant={vertical ? (active ? "bodyStrong" : "body") : "footnote"}
         color={active ? c.ink : c.inkMuted}
-        style={!vertical && { fontSize: 10, lineHeight: 12, marginTop: 2 }}
+        style={!vertical && { fontSize: 10, lineHeight: 14, marginTop: 2 }}
       >
         {label}
       </Txt>
@@ -196,8 +196,9 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
   }
 
   // Phones: a floating pill of tabs and a round Quick add button beside it.
+  // Only the web can blur what's behind; in the apps the bar is solid, or the page's words show through its labels.
   const frosted = [
-    { backgroundColor: c.frosted, borderColor: c.hairline },
+    { backgroundColor: Platform.OS === "web" ? c.frosted : c.surface, borderColor: c.hairline },
     Platform.OS === "web" && ({ backdropFilter: "saturate(180%) blur(24px)" } as ViewStyle),
   ];
   return (

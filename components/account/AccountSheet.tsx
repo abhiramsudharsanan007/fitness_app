@@ -36,7 +36,9 @@ function syncShort(phase: string, at: number | null) {
   return `Synced ${mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : "over an hour ago"}`;
 }
 
+/** The person's initial. Quiet by default, as it only opens settings; `ring` is the gold one on the profile card. */
 export function Avatar({ size = 32, ring }: { size?: number; ring?: boolean }) {
+  const { c } = useTheme();
   const name = useStore((s) => s.profile.name);
   const email = useStore((s) => s.email);
   const letter = (name || email || "?").trim().slice(0, 1).toUpperCase();
@@ -49,10 +51,11 @@ export function Avatar({ size = 32, ring }: { size?: number; ring?: boolean }) {
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
+        ...(!ring && { backgroundColor: c.surface, borderWidth: 1, borderColor: c.hairline }),
       }}
     >
-      <GradientFill />
-      <Txt variant={size > 40 ? "title" : "bodyStrong"} maxFontSizeMultiplier={1} style={{ color: ON_SUN }}>
+      {ring && <GradientFill />}
+      <Txt variant={size > 40 ? "title" : "captionStrong"} maxFontSizeMultiplier={1} style={{ color: ring ? ON_SUN : c.ink }}>
         {letter}
       </Txt>
     </View>

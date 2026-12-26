@@ -161,10 +161,14 @@ export function font(weight: Weight): TextStyle {
   return { fontFamily: MANROPE[weight] };
 }
 
+// Android cuts off what doesn't fit the line: the tail of a "g" or a comma.
+// Manrope's "g" needs 1.3 times its size, so the tight lines are for the web only.
+const MIN_LINE = 1.34;
+const line = (size: number, height: number) => (Platform.OS === "web" ? Math.round(size * height) : Math.ceil(size * Math.max(height, MIN_LINE)));
 const d = (size: number, weight: 600 | 700 | 800, lineHeight: number, letterSpacing: number): TextStyle => ({
   ...font(weight),
   fontSize: size,
-  lineHeight: Math.round(size * lineHeight),
+  lineHeight: line(size, lineHeight),
   letterSpacing,
 });
 
@@ -172,7 +176,7 @@ const d = (size: number, weight: 600 | 700 | 800, lineHeight: number, letterSpac
 const t = (size: number, weight: Weight, lineHeight: number, letterSpacing: number): TextStyle => ({
   ...font(weight),
   fontSize: size,
-  lineHeight: Math.round(size * lineHeight),
+  lineHeight: line(size, lineHeight),
   letterSpacing,
 });
 

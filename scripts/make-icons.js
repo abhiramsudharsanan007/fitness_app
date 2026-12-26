@@ -75,7 +75,8 @@ await png(icon(), 48, "assets/images/favicon.png");
 
 // Native (Expo).
 await png(icon({ round: false }), 1024, "assets/images/icon.png");
-await png(icon({ round: false, background: false }), 1024, "assets/images/splash-icon.png");
+// The splash carries its own sky: Android phones (Samsung) put a white tile behind a see-through one.
+await png(icon({ scale: 0.9 }), 1024, "assets/images/splash-icon.png");
 await png(icon({ round: false, background: false, scale: 0.62 }), 1024, "assets/images/android-icon-foreground.png");
 await png(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>${BG}</defs><rect width="1024" height="1024" fill="url(#dusk)"/></svg>`, 1024, "assets/images/android-icon-background.png");
 await png(icon({ round: false, background: false, scale: 0.62, ink: "#ffffff" }), 1024, "assets/images/android-icon-monochrome.png");

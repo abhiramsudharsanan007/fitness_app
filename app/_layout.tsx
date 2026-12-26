@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 
 import { NewPasswordSheet } from "@/components/account/NewPasswordSheet";
+import { Opening, SPLASH_FADE } from "@/components/ui/Opening";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { Button, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
@@ -22,6 +23,8 @@ import { useStore } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// A quick hand-over to the animated opening, which waits for it (components/ui/Opening.tsx).
+if (Platform.OS !== "web") SplashScreen.setOptions({ duration: SPLASH_FADE, fade: true });
 
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const { c } = useTheme();
@@ -119,6 +122,8 @@ export default function RootLayout() {
       </Stack>
       {token && <NewPasswordSheet />}
       <UndoToast />
+      {/* In the phone apps only: it carries on from the phone's splash screen. */}
+      {Platform.OS !== "web" && <Opening />}
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
     </ThemeProvider>
   );
