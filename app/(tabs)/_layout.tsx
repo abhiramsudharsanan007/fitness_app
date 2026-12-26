@@ -70,7 +70,7 @@ function NavItem({
       <Txt
         variant={vertical ? (active ? "bodyStrong" : "body") : "footnote"}
         color={active ? c.ink : c.inkMuted}
-        style={!vertical && { fontSize: 10, lineHeight: 12, marginTop: 2 }}
+        style={!vertical && { fontSize: 10, lineHeight: 14, marginTop: 2 }}
       >
         {label}
       </Txt>

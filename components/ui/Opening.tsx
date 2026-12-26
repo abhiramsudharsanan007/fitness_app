@@ -4,7 +4,7 @@
 // shows (assets/images/splash-icon.png, scripts/make-icons.js; keep the two in
 // step), never blocks a tap, and is skipped with reduced motion.
 import { ReactNode, useEffect, useState } from "react";
-import { StyleSheet, useColorScheme } from "react-native";
+import { Platform, StyleSheet, useColorScheme } from "react-native";
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -16,6 +16,17 @@ const u = (TILE / 1024) * MARK; // one unit of the logo's 1024 grid
 const ORBIT = 300 * u;
 const SUN_R = 58 * u;
 const MS = 1650;
+/** How long the phone's own splash takes to fade, in ms. */
+export const SPLASH_FADE = 200;
+// The first screen still has to be drawn before that fade starts.
+const WAIT = SPLASH_FADE + 250;
+
+// Android 12 and later cut the splash picture to a shape: a circle, or Samsung's
+// soft square. Start from the same one, so the logo doesn't change shape.
+const cut = Platform.OS === "android" && Number(Platform.Version) >= 31;
+const samsung = Platform.OS === "android" && /samsung/i.test(Platform.constants.Manufacturer ?? "");
+const EDGE = cut ? 20 : 0; // 192 of the picture's 200 dp stay visible
+const SHAPE = { x: EDGE, y: EDGE, width: 1024 - 2 * EDGE, height: 1024 - 2 * EDGE, rx: cut ? (samsung ? 390 : 512 - EDGE) : 232 };
 
 function Layer({ children }: { children: ReactNode }) {
   return (
@@ -32,8 +43,8 @@ export function Opening() {
   const c = PALETTES[useColorScheme() === "dark" ? "dark" : "light"];
   const t = useSharedValue(0); // milliseconds into the opening
   useEffect(() => {
-    // A beat first, so the phone's own splash is gone before anything moves.
-    t.value = withDelay(120, withTiming(MS, { duration: MS, easing: Easing.linear }, (end) => {
+    // Nothing moves until the phone's own splash is out of the way.
+    t.value = withDelay(WAIT, withTiming(MS, { duration: MS, easing: Easing.linear }, (end) => {
       if (end) runOnJS(setDone)(true);
     }));
   }, [t]);
@@ -69,8 +80,8 @@ export function Opening() {
               <Stop offset="1" stopColor="#ffd6b8" stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Rect width="1024" height="1024" rx="232" fill="url(#openSky)" />
-          <Rect width="1024" height="1024" rx="232" fill="url(#openHaze)" />
+          <Rect {...SHAPE} fill="url(#openSky)" />
+          <Rect {...SHAPE} fill="url(#openHaze)" />
           <Path transform={grid} d="M624.4 281.8 A300 300 0 1 1 399.6 281.8" fill="none" stroke="#ffffff" strokeOpacity={0.38} strokeWidth={44} strokeLinecap="round" />
         </Layer>
         <Animated.View style={[StyleSheet.absoluteFill, lower]}>
