@@ -30,7 +30,7 @@ const PRIVACY: Section[] = [
   {
     title: "Who else sees it",
     points: [
-      "When you use an AI feature (coach, describing or photographing a meal, weekly review), our server sends the AI provider only what that request needs: a short numeric summary of your goals and recent days, your question, and the photo if you attached one. Today that is Google Gemini, with Groq as a backup. Photos aren’t stored by us.",
+      "When you use an AI feature (coach, describing or photographing a meal, weekly review), our server sends the AI provider only what that request needs: a short numeric summary of your goals and recent days, your question, and the photo if you attached one. Today that is Google Gemini, with Groq as a backup. Photos aren’t stored, by us or by the app on your device: a meal photo is used for the estimate and then dropped.",
       "Food search and barcode lookups send only the search words or barcode to Open Food Facts and USDA FoodData Central.",
       "No ads, no trackers, no selling or sharing your data with anyone else.",
     ],

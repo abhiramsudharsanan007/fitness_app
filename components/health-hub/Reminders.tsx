@@ -6,6 +6,7 @@ import { StyleSheet, Switch, TextInput, View } from "react-native";
 import { Card, Txt } from "@/components/ui";
 import { font, RADIUS, SPACE, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { inputText } from "@/lib/input-text";
 import { parseTime } from "@/lib/date";
 import { canRemind, REMINDERS_NOTE } from "@/lib/reminders";
 import { Reminders, useStore } from "@/lib/store";
@@ -37,7 +38,7 @@ function TimeBox({ value, onChange, label }: { value: string; onChange: (t: stri
       accessibilityLabel={`${label} time`}
       keyboardType="numbers-and-punctuation"
       maxLength={5}
-      style={[TYPE.body, font(700), styles.time, { color: c.ink, backgroundColor: c.surface, borderColor: bad ? c.danger : c.hairline, lineHeight: undefined }]}
+      style={inputText(TYPE.body, font(700), styles.time, { color: c.ink, backgroundColor: c.surface, borderColor: bad ? c.danger : c.hairline })}
     />
   );
 }

@@ -2,14 +2,18 @@
 // daily totals for spreadsheets. Files are made in the browser; nothing is uploaded.
 import { Platform } from "react-native";
 
+import { cleanHealth } from "./health-hub";
+import { cleanPlan } from "./plan";
 import { dayTotals, useStore } from "./store";
 
-const KEYS = ["profile", "targets", "days", "daySources", "meals", "favorites", "routines", "weights", "workouts", "chat", "weeklyReview", "lastImport", "settings"] as const;
+const KEYS = ["profile", "targets", "days", "daySources", "meals", "favorites", "routines", "weights", "workouts", "chat", "weeklyReview", "lastImport", "settings", "plan", "health", "foodPrefs"] as const;
+const LISTS = ["meals", "favorites", "routines", "weights", "workouts", "chat"] as const;
+const OBJECTS = ["profile", "targets", "days", "daySources", "settings", "plan", "health"] as const;
 const APP = "fitness-hub";
 
 export interface Backup {
   app: typeof APP;
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   data: Partial<Record<(typeof KEYS)[number], unknown>>;
 }
@@ -29,24 +33,38 @@ function download(name: string, text: string, type: string) {
 
 const stamp = () => new Date().toISOString().slice(0, 10);
 
-export function exportBackup() {
-  const s = useStore.getState();
+export function makeBackup(s = useStore.getState()): Backup {
   const data: Backup["data"] = {};
   for (const k of KEYS) data[k] = s[k];
-  const backup: Backup = { app: APP, version: 1, exportedAt: new Date().toISOString(), data };
+  return { app: APP, version: 2, exportedAt: new Date().toISOString(), data };
+}
+
+export function exportBackup() {
+  const s = useStore.getState();
+  const backup = makeBackup(s);
   download(`fitness-backup-${stamp()}.json`, JSON.stringify(backup), "application/json");
   return { meals: s.meals.length, workouts: s.workouts.length, days: Object.keys(s.days).length };
 }
 
 /** Check a backup file and say what's in it, without changing anything. */
-export function readBackup(text: string): { backup: Backup; summary: { meals: number; workouts: number; days: number; weights: number; from?: string } } {
-  let b: Backup;
+export function readBackup(text: string) {
+  let raw: unknown;
   try {
-    b = JSON.parse(text);
+    raw = JSON.parse(text);
   } catch {
     throw new Error("That file isn't a backup from this app.");
   }
-  if (!b || b.app !== APP || typeof b.data !== "object") throw new Error("That file isn't a backup from this app.");
+  const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  if (!object(raw) || raw.app !== APP || !object(raw.data)) throw new Error("That file isn't a backup from this app.");
+  if (raw.version !== 1 && raw.version !== 2) throw new Error("This backup uses an unsupported version.");
+  const data = raw.data;
+  if (!KEYS.some((key) => key in data)
+      || LISTS.some((key) => key in data && !Array.isArray(data[key]))
+      || OBJECTS.some((key) => key in data && !object(data[key]))
+      || ("foodPrefs" in data && data.foodPrefs !== null && !object(data.foodPrefs))) {
+    throw new Error("This backup is missing data or contains invalid records.");
+  }
+  const b: Backup = { app: APP, version: raw.version, exportedAt: typeof raw.exportedAt === "string" ? raw.exportedAt : "", data };
   const arr = (v: unknown) => (Array.isArray(v) ? v.length : 0);
   return {
     backup: b,
@@ -55,7 +73,8 @@ export function readBackup(text: string): { backup: Backup; summary: { meals: nu
       workouts: arr(b.data.workouts),
       weights: arr(b.data.weights),
       days: b.data.days && typeof b.data.days === "object" ? Object.keys(b.data.days).length : 0,
-      from: b.exportedAt,
+      from: Number.isFinite(Date.parse(b.exportedAt)) ? b.exportedAt : undefined,
+      includesPreferences: (["plan", "health", "foodPrefs"] as const).every((key) => key in data),
     },
   };
 }
@@ -64,6 +83,8 @@ export function readBackup(text: string): { backup: Backup; summary: { meals: nu
 export function restoreBackup(b: Backup) {
   const patch: Record<string, unknown> = {};
   for (const k of KEYS) if (b.data[k] !== undefined) patch[k] = b.data[k];
+  if ("plan" in patch) patch.plan = cleanPlan(patch.plan);
+  if ("health" in patch) patch.health = cleanHealth(patch.health);
   useStore.setState({ ...patch, onboarded: true, activeWorkout: null });
 }
 

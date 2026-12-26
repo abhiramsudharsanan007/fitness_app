@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@/components/ui/Icon";
 import { Button, Field, GradientFill, Segmented, Sheet, Txt } from "@/components/ui";
 import { APP_NAME } from "@/constants/brand";
-import { RADIUS, readableOnLight, SPACE } from "@/constants/theme";
+import { ON_SUN, RADIUS, readableOnLight, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { deleteAccount, resetAllData, signOut } from "@/lib/auth";
 import { useStore } from "@/lib/store";
@@ -52,15 +52,15 @@ export function Avatar({ size = 32, ring }: { size?: number; ring?: boolean }) {
       }}
     >
       <GradientFill />
-      <Txt variant={size > 40 ? "title" : "bodyStrong"} maxFontSizeMultiplier={1} style={{ color: "#ffffff" }}>
+      <Txt variant={size > 40 ? "title" : "bodyStrong"} maxFontSizeMultiplier={1} style={{ color: ON_SUN }}>
         {letter}
       </Txt>
     </View>
   );
   if (!ring) return face;
-  // A thin lavender halo around the gradient, like the orbit ring in the logo.
+  // A thin gold halo around it, like the orbit ring in the logo.
   return (
-    <View style={{ padding: 2.5, borderRadius: size, borderWidth: 1.5, borderColor: "rgba(179,168,255,0.55)" }}>{face}</View>
+    <View style={{ padding: 2.5, borderRadius: size, borderWidth: 1.5, borderColor: "rgba(255,193,69,0.55)" }}>{face}</View>
   );
 }
 
@@ -244,7 +244,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
             accessibilityLabel={`${name || "You"}, ${demo ? "sample data" : email}. ${demo ? "" : syncShort(sync.phase, sync.lastSyncedAt)}. Open profile and goals`}
             style={({ pressed }) => [styles.who, pressed && { transform: [{ scale: 0.985 }] }]}
           >
-            <GradientFill />
+            <GradientFill tone="sky" />
             <View style={styles.sun} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
               <Avatar size={58} ring />
@@ -285,7 +285,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
           ) : null}
 
           <Group label="Preferences">
-            <PrefRow icon={settings.appearance === "light" ? "sunny" : "moon"} color="#9d90ff" label="Appearance">
+            <PrefRow icon={settings.appearance === "light" ? "sunny" : "moon"} color="#6fb4f5" label="Appearance">
               <Segmented
                 value={settings.appearance}
                 onChange={(v) => setSettings({ appearance: v })}
@@ -311,7 +311,7 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
           </Group>
 
           <Group label="Your app">
-            <LinkRow icon="person" color="#9d90ff" label="Profile and goals" detail="Body goal, daily targets, your details" onPress={() => go("/trends?view=body")} />
+            <LinkRow icon="person" color="#6fb4f5" label="Profile and goals" detail="Body goal, daily targets, your details" onPress={() => go("/trends?view=body")} />
             <LinkRow icon="git-network" color="#5ab4f0" label="Connections and imports" detail="Health Connect, imports, backups" onPress={() => go("/connections")} />
             {!demo && (
               <LinkRow icon="sync" color="#3fd6a8" label="Sync now" detail="Save and fetch changes from your other devices" chevron={false} loading={sync.phase === "syncing"} onPress={() => void syncNow("full")} />

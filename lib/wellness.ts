@@ -57,49 +57,73 @@ export function sleepStats(days: Days, today: string, targetHours: number): Slee
 
 // ── Readiness ─────────────────────────────────
 
+type ReadinessFactor = {
+  key: "sleep" | "soreness" | "stress" | "mood" | "training" | "alcohol";
+  name: string;
+  label: string;
+  good: boolean;
+  points: number;
+  max: number;
+};
+
 export interface Readiness {
   score: number;
   band: "push" | "steady" | "easy";
   title: string;
   advice: string;
-  /** What lifted or lowered the score, most important first. */
-  factors: { label: string; good: boolean }[];
+  /** Logged inputs ordered by the points they took off the score. */
+  factors: ReadinessFactor[];
+  missing: string[];
 }
 
 /** Today's readiness, or null until last night's sleep is logged. */
 export function readiness(today: string, days: Days, workouts: Workout[], targets: Targets): Readiness | null {
   const d = days[today] ?? {};
   if (!d.sleepHours) return null;
-  const factors: Readiness["factors"] = [];
-  const sleepRatio = clamp(d.sleepHours / targets.sleepHours, 0, 1);
-  let score = 40 * sleepRatio;
-  factors.push({ label: `${d.sleepHours} h of sleep`, good: sleepRatio >= 0.9 });
-
-  const scale = (v: number | undefined, pts: number, label: (v: number) => string, invert = true) => {
-    if (v === undefined) return pts * 0.75; // unknown: assume fairly good
-    const part = invert ? (5 - v) / 4 : (v - 1) / 4;
-    factors.push({ label: label(v), good: part >= 0.5 });
-    return pts * part;
+  const factors: ReadinessFactor[] = [];
+  const missing: string[] = [];
+  const add = (key: ReadinessFactor["key"], name: string, label: string, points: number, max: number, good: boolean) => {
+    factors.push({ key, name, label, good, points, max });
+    return points;
   };
+  const sleepGoal = targets.sleepHours > 0 ? targets.sleepHours : 8;
+  const sleepRatio = clamp(d.sleepHours / sleepGoal, 0, 1);
+  let score = add("sleep", "Sleep", `${d.sleepHours} h logged · ${sleepGoal} h target`, 40 * sleepRatio, 40, sleepRatio >= 0.9);
   const LEVEL = ["", "none", "a little", "some", "quite a lot", "a lot"];
-  score += scale(d.soreness, 20, (v) => `Soreness: ${LEVEL[v]}`);
-  score += scale(d.stress, 15, (v) => `Stress: ${LEVEL[v]}`);
-  score += scale(d.mood, 10, (v) => `Mood ${v}/5`, false);
+  const scale = (key: "soreness" | "stress" | "mood", name: string, max: number) => {
+    const value = d[key];
+    if (value === undefined) {
+      missing.push(name);
+      return max * 0.5;
+    }
+    const fraction = clamp((key === "mood" ? value - 1 : 5 - value) / 4, 0, 1);
+    const label = key === "mood" ? `${value}/5` : LEVEL[value];
+    return add(key, name, label, max * fraction, max, fraction >= 0.5);
+  };
+  score += scale("soreness", "Soreness", 20);
+  score += scale("stress", "Stress", 15);
+  score += scale("mood", "Mood", 10);
 
-  // Hard sessions in the last two days take a little off.
-  const recent = workouts.filter((w) => w.date === back(today, 1) || w.date === back(today, 2) || w.date === today).length;
-  score += recent === 0 ? 15 : recent === 1 ? 10 : 5;
-  if (recent >= 2) factors.push({ label: `${recent} workouts in 2 days`, good: false });
-  if (d.alcohol) {
-    score -= 5;
-    factors.push({ label: "Alcohol", good: false });
-  }
+  const since = back(today, 2);
+  const recent = workouts.filter((w) => w.date >= since && w.date <= today).length;
+  score += add("training", "Recent training", `${recent} logged ${recent === 1 ? "workout" : "workouts"} in the last 3 days`, recent === 0 ? 15 : recent === 1 ? 10 : 5, 15, recent < 2);
+  if (d.alcohol) score += add("alcohol", "Alcohol", "Logged today", -5, 0, false);
 
   const s = Math.round(clamp(score, 0, 100));
-  factors.sort((a, b) => Number(a.good) - Number(b.good));
-  if (s >= 75) return { score: s, band: "push", title: "Ready to push", advice: "A good day for a hard session or a personal best.", factors };
-  if (s >= 55) return { score: s, band: "steady", title: "Steady", advice: "Train as planned, but no need to chase records today.", factors };
-  return { score: s, band: "easy", title: "Take it easy", advice: "Go lighter, walk instead, and aim for an early night.", factors };
+  factors.sort((a, b) => Number(a.good) - Number(b.good) || (b.max - b.points) - (a.max - a.points));
+  const limited = factors.find((f) => !f.good)?.key;
+  const advice = limited === "soreness"
+    ? "Start with an easy warm-up. If the movement still feels uncomfortable, choose an easier session or rest."
+    : limited === "sleep"
+      ? "Keep today’s session comfortable if you feel tired, and make time for sleep tonight."
+      : limited === "training"
+        ? "Consider a lighter session or a rest day if the last few sessions felt demanding."
+        : s >= 75
+          ? "Start with your usual warm-up and let how you feel guide the session."
+          : "Try a warm-up or an easy walk and decide how much activity feels right today.";
+  if (s >= 75) return { score: s, band: "push", title: "Looks like a steady day", advice, factors, missing };
+  if (s >= 55) return { score: s, band: "steady", title: "Check how you feel", advice, factors, missing };
+  return { score: s, band: "easy", title: "Keep it easy today", advice, factors, missing };
 }
 
 // ── What affects what ─────────────────────────

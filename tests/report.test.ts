@@ -5,7 +5,7 @@ import { addDays, dateKey, fromKey } from "@/lib/date";
 import { EMPTY_HEALTH } from "@/lib/health-hub";
 import { buildReport } from "@/lib/report";
 import type { DayLog } from "@/lib/store";
-import { arrangeTiles, defaultHidden, moveTile } from "@/lib/today-layout";
+import { COVERED, arrangeTiles, defaultHidden, moveTile, phoneRows } from "@/lib/today-layout";
 
 const today = "2026-12-04";
 const ago = (n: number) => dateKey(addDays(fromKey(today), -n));
@@ -54,10 +54,17 @@ describe("doctor report", () => {
 
 describe("Today layout", () => {
   it("hides niche tiles until they're used", () => {
-    const t = arrangeTiles(undefined, defaultHidden({ meds: false, fasting: false, checkedIn: false }));
-    expect(t.filter((x) => !x.shown).map((x) => x.key)).toEqual(["readiness", "meds", "fasting", "cycle"]);
-    expect(arrangeTiles(undefined, defaultHidden({ meds: true, fasting: false, checkedIn: true })).find((x) => x.key === "meds")?.shown).toBe(true);
-    expect(defaultHidden({ meds: true, fasting: true, checkedIn: true, cycle: true, plan: false })).toEqual(["plan"]);
+    const t = arrangeTiles(undefined, defaultHidden({ fasting: false, checkedIn: false }));
+    expect(t.filter((x) => !x.shown).map((x) => x.key)).toEqual(["readiness", "food", "sleep", "water", "meds", "fasting", "cycle"]);
+    expect(defaultHidden({ fasting: true, checkedIn: true, cycle: true, plan: false })).toEqual([...COVERED, "plan"]);
+    // Steps are on the rings; without rings they keep their tile.
+    expect(defaultHidden({ rings: true, fasting: true, checkedIn: true, cycle: true })).toEqual([...COVERED, "steps"]);
+  });
+
+  it("switches off what the checklist covers in older layouts, but not in newer ones", () => {
+    const shown = (v?: number) => arrangeTiles({ order: [], hidden: ["mood"], v }, []).filter((x) => x.shown).map((x) => x.key);
+    expect(shown()).toEqual(["activity", "readiness", "plan", "steps", "weight", "exercise", "fasting", "cycle"]);
+    expect(shown(2)).toContain("water");
   });
 
   it("keeps a saved order and slots new tiles in", () => {
@@ -65,11 +72,18 @@ describe("Today layout", () => {
     expect(t[0]).toEqual({ key: "activity", shown: true });
     expect(t.map((x) => x.key).indexOf("mood")).toBeLessThan(t.map((x) => x.key).indexOf("steps"));
     expect(t.find((x) => x.key === "steps")?.shown).toBe(false);
-    expect(t).toHaveLength(14);
+    expect(t).toHaveLength(13);
   });
 
   it("moves a tile one place and stops at the ends", () => {
     expect(moveTile(["steps", "food", "mood"], "food", -1)).toEqual(["food", "steps", "mood"]);
     expect(moveTile(["steps", "food"], "steps", -1)).toEqual(["steps", "food"]);
+  });
+});
+
+describe("phone rows on Today", () => {
+  it("puts small tiles two to a row and gives the rest a row each", () => {
+    expect(phoneRows(["steps", "food", "sleep", "exercise", "water", "weight", "mood"])).toEqual([["steps", "food"], ["sleep"], ["exercise"], ["water", "weight"], ["mood"]]);
+    expect(phoneRows(["activity", "steps"])).toEqual([["activity"], ["steps"]]);
   });
 });

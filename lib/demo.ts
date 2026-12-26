@@ -78,6 +78,7 @@ export function demoData(today = new Date()) {
         meds: rnd() > 0.12 ? ["demo-vitd", "demo-omega"] : ["demo-vitd"],
       } satisfies Partial<DayLog>);
       if (ago % 2 === 0) Object.assign(d, { bpSys: Math.round(between(114, 128)), bpDia: Math.round(between(72, 82)), restingHr: Math.round(between(58, 65)) });
+      if (ago <= 12 && ago % 4 !== 1) d.habits = ["demo-stretch"];
       if (ago === 9) d.note = "Slept badly, neighbour's party.";
       if (ago === 16) d.note = "Great leg day, felt strong.";
       if (ago % 7 === 3) Object.assign(d, { glucose: Math.round(between(86, 99)), glucoseWhen: "fasting" as const, spo2: Math.round(between(96, 99)) });
@@ -157,6 +158,10 @@ export function demoData(today = new Date()) {
     workouts,
     health,
     plan: demoPlan(workouts),
+    settings: {
+      appearance: "system" as const,
+      checklist: { off: ["protein" as const, "steps" as const], habits: [{ id: "demo-stretch", name: "Stretch for 10 minutes", since: dateKey(addDays(today, -12)) }] },
+    },
   };
 }
 
@@ -164,6 +169,7 @@ export function demoData(today = new Date()) {
  * A 4-day week that fits the sample workouts: the days already trained this
  * week hold the exercises that were done (so they show as done, not missed),
  * and the rest of the sessions fall on today and every other day after it.
+ * Today always gets one, so the demo has something to start.
  */
 function demoPlan(workouts: Workout[]): TrainingPlan {
   const base = suggestWeek({ goal: "athletic", days: 4, equipment: "gym", experience: "some" });
@@ -175,7 +181,8 @@ function demoPlan(workouts: Workout[]): TrainingPlan {
   let planned = 0;
   for (const d of dates.filter((x) => x < today)) {
     const w = workouts.find((x) => x.date === d);
-    if (!w || planned >= 4) continue;
+    // At most 3, so today always has a session (late in the week too).
+    if (!w || planned >= 3) continue;
     week[weekdayOf(d)] = { title: "Full body", exercises: w.exercises.map((e) => ({ name: e.name, sets: e.sets.length, reps: "8–12" })) };
     planned++;
   }

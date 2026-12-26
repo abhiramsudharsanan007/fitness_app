@@ -17,7 +17,7 @@ test("sign-in screen shows the brand and the way in", async ({ page }) => {
 test("demo opens on Today with rings and tiles", async ({ page }) => {
   await startDemo(page);
   await expect(page.getByRole("img", { name: /Today’s rings/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Steps:/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Weight:/ })).toBeVisible();
 });
 
 test("mood check-in toggles", async ({ page }) => {
@@ -64,10 +64,11 @@ test("search shows recent foods before typing, one tap logs one", async ({ page 
 test("the lifting coach sets today's target, with plates for the bar", async ({ page }) => {
   await startDemo(page);
   await page.goto("/train");
+  await page.getByRole("tab", { name: "History", exact: true }).click();
   await page.getByRole("button", { name: /Bench press/ }).first().click();
   await page.getByRole("button", { name: "Repeat this workout" }).click();
   await expect(page.getByText(/^Today: /).first()).toBeVisible();
-  await expect(page.getByText(/^Last time: /).first()).toBeVisible();
+  await expect(page.getByText("Last time", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/each side \(20 kg bar\)$/).first()).toBeVisible();
 });
 
@@ -108,16 +109,16 @@ test("logging vitals updates the Health view", async ({ page }) => {
 
 test("Edit Today hides a tile and Reset brings it back", async ({ page }) => {
   await startDemo(page);
-  const steps = page.getByRole("button", { name: /^Steps:/ });
-  await expect(steps).toBeVisible();
+  const weight = page.getByRole("button", { name: /^Weight:/ });
+  await expect(weight).toBeVisible();
   await page.getByRole("button", { name: "Edit Today" }).click();
-  await page.getByRole("switch", { name: "Show Steps" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(steps).toHaveCount(0);
+  await page.getByRole("switch", { name: "Show Weight" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(weight).toHaveCount(0);
   await page.getByRole("button", { name: "Edit Today" }).click();
   await page.getByRole("button", { name: "Reset" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(steps).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(weight).toBeVisible();
 });
 
 test("a deleted weigh-in can be undone", async ({ page }) => {
@@ -207,21 +208,23 @@ test("the period summary shares as a picture", async ({ page }) => {
 test("the week plan ticks exercises off", async ({ page }) => {
   await startDemo(page);
   await page.goto("/train");
-  await expect(page.getByText("This week")).toBeVisible();
+  await expect(page.getByText("This week", { exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d/ })).toHaveCount(7);
   // The demo plan always has a session today, with nothing ticked yet.
   await page.getByRole("tab", { name: /, today:/ }).click();
   // Exercises from a saved workout are locked; tick one that isn't.
-  const first = page.getByRole("checkbox", { disabled: false }).first();
-  const was = await first.getAttribute("aria-checked");
-  await first.click();
-  await expect(first).toHaveAttribute("aria-checked", was === "true" ? "false" : "true");
+  // (Today loads underneath this tab with checkboxes of its own; the planner's come last.)
+  const box = page.getByRole("checkbox", { disabled: false }).last();
+  const was = await box.getAttribute("aria-checked");
+  await box.click();
+  await expect(box).toHaveAttribute("aria-checked", was === "true" ? "false" : "true");
   // Change a day to rest just for that date.
   await page.getByRole("button", { name: "Change" }).click();
   await page.getByRole("tab", { name: "Just this day", exact: true }).click();
   await page.getByRole("tab", { name: "Rest", exact: true }).click();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Rest day")).toBeVisible();
+  // Today loads underneath this tab and says it too; the planner comes last.
+  await expect(page.getByText("Rest day").last()).toBeVisible();
 });
 
 test("Today shows today's planned session and starts it", async ({ page }) => {

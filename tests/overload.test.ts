@@ -1,3 +1,4 @@
+import { lastSession } from "@/lib/overload";
 import { describe, expect, it } from "vitest";
 
 import { autoStep, paceNote } from "@/lib/adaptive";
@@ -126,5 +127,18 @@ describe("trend weight and the smart target", () => {
     expect(paceNote(0.2, -0.5, fmt)).toMatch(/Behind plan/);
     expect(paceNote(-1, -0.5, fmt)).toMatch(/Faster than planned/);
     expect(paceNote(0.05, 0, fmt)).toMatch(/holding steady/);
+  });
+});
+
+describe("last session", () => {
+  const w = (date: string, name: string, sets: { reps: number; weight: number; durationSec?: number }[]) =>
+    ({ id: date + name, date, startedAt: 0, durationSec: 1, volume: 0, exercises: [{ id: "e", name, sets: sets.map((s) => ({ ...s, done: true })) }] }) as never;
+  it("gives the newest session's sets under any name of the lift", () => {
+    const list = [w("2026-12-10", "Barbell Bench Press - Medium Grip", [{ reps: 8, weight: 60 }]), w("2026-12-03", "Bench press", [{ reps: 8, weight: 50 }]), w("2026-12-12", "Squat", [{ reps: 5, weight: 90 }])];
+    expect(lastSession("Bench press", list)).toMatchObject([{ reps: 8, weight: 60 }]);
+    expect(lastSession("Deadlift", list)).toEqual([]);
+  });
+  it("includes timed sets", () => {
+    expect(lastSession("Plank", [w("2026-12-10", "Plank", [{ reps: 0, weight: 0, durationSec: 45 }])])[0].durationSec).toBe(45);
   });
 });

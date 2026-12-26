@@ -96,7 +96,10 @@ export function YourData() {
               Saved {saved(restore.summary.from)}. It holds {restore.summary.meals} meals, {restore.summary.workouts} workouts, {restore.summary.days} days of activity and{" "}
               {restore.summary.weights} weigh-ins.
             </Txt>
-            <Txt variant="body">Everything logged now is replaced, on this device and in your account. Download a backup first if you want to keep it.</Txt>
+            <Txt variant="caption" tone="muted">{restore.summary.includesPreferences
+              ? "This file includes your training plan, health settings and food preferences."
+              : "This file may be missing your training plan, health settings or food preferences."}</Txt>
+            <Txt variant="body">Data included in this file replaces the matching data on this device and syncs to your account. Download a current backup first if you want to keep it.</Txt>
           </>
         )}
       </Sheet>

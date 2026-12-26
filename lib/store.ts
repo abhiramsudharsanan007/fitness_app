@@ -11,10 +11,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { todayKey } from "./date";
 import type { FoodPrefs } from "./meals";
 import type { Snapshot } from "./sync-rows";
-import { computeTargets, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
+import { computeTargets, plannedSetSeconds, Sex, Targets, workoutVolume, WorkoutSet } from "./health";
+import { plainName } from "@/backend/lib/exercise-names";
 import { suggestNext } from "./overload";
+import type { ChecklistSettings } from "./checklist";
+import type { SavedTiles } from "./today-layout";
 import { DayExtra, EMPTY_HEALTH, HealthProfile } from "./health-hub";
-import { EMPTY_PLAN, PlanExercise, TrainingPlan } from "./plan";
+import { startReps, EMPTY_PLAN, PlanExercise, TrainingPlan } from "./plan";
 
 export interface Profile {
   name: string;
@@ -97,13 +100,20 @@ export interface Workout {
 export interface Routine {
   id: string;
   name: string;
-  exercises: { name: string; sets: { reps: number; weight: number }[] }[];
+  exercises: { name: string; sets: Omit<WorkoutSet, "done">[] }[];
 }
 export const MAX_ROUTINES = 30;
 
 export interface ActiveWorkout {
   startedAt: number;
   exercises: ExerciseEntry[];
+  title?: string;
+  routineOccurrence?: { id: string; date: string };
+  guide?: { exerciseId: string; setIndex: number; progress: number; pace?: number };
+  /** When the rest between sets ends (ms). Kept here so a refresh doesn't lose it. */
+  restEndsAt?: number;
+  /** The set just saved from the guide, and how it was before (for Undo), while the between-sets panel shows. */
+  justSaved?: { exerciseId: string; setIndex: number; before: WorkoutSet };
 }
 
 export interface WeightEntry {
@@ -140,6 +150,10 @@ export interface WeeklyReview {
 
 export interface Settings {
   appearance: "system" | "light" | "dark";
+  focus?: "strength" | "movement" | "sleep";
+  routineRules?: import("./routine-rules").RoutineRule[];
+  routineHandled?: Record<string, string>;
+  routineSnoozed?: Record<string, { date: string; until: number }>;
   /** The first-week checklist on Today was finished or dismissed. */
   checklistHidden?: boolean;
   /** The day (YYYY-MM-DD) the all-rings-closed confetti last played. */
@@ -151,7 +165,11 @@ export interface Settings {
   /** When it last did, YYYY-MM-DD. */
   autoTargetOn?: string;
   /** Today's tiles as the user arranged them (lib/today-layout.ts). */
-  tiles?: { order?: string[]; hidden?: string[] };
+  tiles?: SavedTiles;
+  /** The Monday of the last weekly check-in opened or waved away (lib/weekly.ts). */
+  recapSeen?: string;
+  /** The daily checklist: goals switched off and the user's habits (lib/checklist.ts). */
+  checklist?: ChecklistSettings;
   /** Daily reminders, times as HH:MM (lib/reminders-plan.ts). */
   reminders?: Reminders;
 }
@@ -185,6 +203,19 @@ export interface HealthConnectState {
 }
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+function createSession(
+  exercises: { name: string; sets: Omit<WorkoutSet, "done">[] }[] = [],
+  title?: string,
+  routineOccurrence?: ActiveWorkout["routineOccurrence"],
+): ActiveWorkout {
+  return {
+    startedAt: Date.now(),
+    title,
+    routineOccurrence,
+    exercises: exercises.map(({ name, sets }) => ({ id: uid(), name, sets: sets.map((item) => ({ ...item, done: false })) })),
+  };
+}
 
 const DEFAULT_TARGETS: Targets = {
   kcal: 2200,
@@ -231,7 +262,8 @@ export interface State {
 
   // food
   meals: FoodEntry[];
-  addMeal: (m: Omit<FoodEntry, "id">) => void;
+  /** Returns the new meal's id. */
+  addMeal: (m: Omit<FoodEntry, "id">) => string;
   removeMeal: (id: string) => void;
   updateMeal: (id: string, patch: Partial<Omit<FoodEntry, "id">>) => void;
   /** Meal names (lower-case) pinned to Quick add. */
@@ -269,7 +301,7 @@ export interface State {
   plan: TrainingPlan;
   setPlan: (update: (p: TrainingPlan) => TrainingPlan) => void;
   /** Start a workout from planned exercises, keeping any history-based targets. */
-  startPlanned: (exercises: PlanExercise[]) => void;
+  startPlanned: (exercises: PlanExercise[], title?: string) => void;
 
   weeklyReview: WeeklyReview | null;
   setWeeklyReview: (r: WeeklyReview | null) => void;
@@ -282,9 +314,12 @@ export interface State {
   repeatWorkout: (w: Workout) => void;
   routines: Routine[];
   /** Save exercises as a routine (replacing one with the same name). */
-  saveRoutine: (name: string, exercises: ExerciseEntry[]) => void;
+  saveRoutine: (name: string, exercises: ExerciseEntry[], id?: string) => void;
   removeRoutine: (id: string) => void;
-  startRoutine: (r: Routine) => void;
+  startRoutine: (r: Routine, occurrence?: ActiveWorkout["routineOccurrence"]) => void;
+  setWorkoutGuide: (guide: ActiveWorkout["guide"]) => void;
+  /** Rest timer and the between-sets panel. */
+  setBetweenSets: (patch: Pick<ActiveWorkout, "restEndsAt" | "justSaved">) => void;
   addExercise: (name: string) => void;
   removeExercise: (exerciseId: string) => void;
   addSet: (exerciseId: string) => void;
@@ -393,7 +428,7 @@ export const useStore = create<State>()(
           profile: p,
           onboarded: true,
           targets: computeTargets(p),
-          weights: [{ date: todayKey(), kg: p.weight }],
+          weights: p.weight > 0 ? [{ date: todayKey(), kg: p.weight }] : [],
         }),
       updateProfile: (patch) =>
         set((s) => {
@@ -422,7 +457,11 @@ export const useStore = create<State>()(
           };
         }),
 
-      addMeal: (m) => set((s) => ({ meals: [...s.meals, { ...m, id: uid() }] })),
+      addMeal: (m) => {
+        const id = uid();
+        set((s) => ({ meals: [...s.meals, { ...m, id }] }));
+        return id;
+      },
       removeMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
       updateMeal: (id, patch) => set((s) => ({ meals: s.meals.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
       toggleFavorite: (name) =>
@@ -501,64 +540,66 @@ export const useStore = create<State>()(
       setHealthConnect: (patch) => set((s) => ({ healthConnect: { ...s.healthConnect, ...patch } })),
       setHealth: (patch) => set((s) => ({ health: { ...s.health, ...patch } })),
       setPlan: (update) => set((s) => ({ plan: update(s.plan) })),
-      startPlanned: (planned) =>
+      startPlanned: (planned, title) =>
         set((s) => {
-          if (s.activeWorkout) return {};
+          if (s.activeWorkout || !planned.length) return {};
           const exercises = planned.map((e) => {
             const next = suggestNext(e.name, s.workouts);
-            const reps = parseInt(e.reps, 10) || 10;
-            const sets = next
-              ? next.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false }))
-              : Array.from({ length: e.sets }, () => ({ reps, weight: 0, done: false }));
-            return { id: uid(), name: e.name, sets };
+            const durationSec = plannedSetSeconds(e.reps);
+            const sets = Array.from({ length: e.sets }, (_, i) => ({
+              reps: durationSec ? 0 : startReps(e.reps, next?.sets[i]?.reps ?? next?.sets.at(-1)?.reps),
+              weight: durationSec ? 0 : next?.sets[i]?.weight ?? next?.sets.at(-1)?.weight ?? 0,
+              ...(durationSec ? { durationSec } : {}),
+            }));
+            return { name: e.name, sets };
           });
-          return { activeWorkout: { startedAt: Date.now(), exercises } };
+          return { activeWorkout: createSession(exercises, title) };
         }),
       setWeeklyReview: (r) => set({ weeklyReview: r }),
 
       startWorkout: () =>
-        set((s) => (s.activeWorkout ? {} : { activeWorkout: { startedAt: Date.now(), exercises: [] } })),
+        set((s) => (s.activeWorkout ? {} : { activeWorkout: createSession() })),
       repeatWorkout: (w) =>
         set((s) =>
           s.activeWorkout
             ? {}
-            : {
-                activeWorkout: {
-                  startedAt: Date.now(),
-                  exercises: w.exercises.map((e) => ({ id: uid(), name: e.name, sets: e.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) })),
-                },
-              },
+            : { activeWorkout: createSession(w.exercises) },
         ),
-      saveRoutine: (name, exercises) =>
+      saveRoutine: (name, exercises, id) =>
         set((s) => {
           const clean = name.trim().slice(0, 40);
           if (!clean || !exercises.length) return {};
           const routine: Routine = {
-            id: s.routines.find((r) => r.name.toLowerCase() === clean.toLowerCase())?.id ?? uid(),
+            id: id ?? s.routines.find((r) => r.name.toLowerCase() === clean.toLowerCase())?.id ?? uid(),
             name: clean,
-            exercises: exercises.slice(0, 20).map((e) => ({ name: e.name, sets: e.sets.slice(0, 12).map((x) => ({ reps: x.reps, weight: x.weight })) })),
+            exercises: exercises.slice(0, 20).map((e) => ({ name: e.name, sets: e.sets.slice(0, 12).map(({ reps, weight, durationSec }) => ({ reps, weight, ...(durationSec !== undefined ? { durationSec } : {}) })) })),
           };
           return { routines: [routine, ...s.routines.filter((r) => r.id !== routine.id)].slice(0, MAX_ROUTINES) };
         }),
-      removeRoutine: (id) => set((s) => ({ routines: s.routines.filter((r) => r.id !== id) })),
-      startRoutine: (r) =>
+      removeRoutine: (id) => set((s) => ({
+        routines: s.routines.filter((r) => r.id !== id),
+        settings: { ...s.settings, routineRules: s.settings.routineRules?.filter((rule) => rule.workoutId !== id) },
+      })),
+      startRoutine: (r, occurrence) =>
         set((s) =>
           s.activeWorkout
             ? {}
-            : {
-                activeWorkout: {
-                  startedAt: Date.now(),
-                  exercises: r.exercises.map((e) => ({ id: uid(), name: e.name, sets: e.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) })),
-                },
-              },
+            : { activeWorkout: createSession(r.exercises, r.name, occurrence) },
         ),
-      addExercise: (name) =>
+      setWorkoutGuide: (guide) => set((s) => s.activeWorkout ? { activeWorkout: { ...s.activeWorkout, guide } } : {}),
+      setBetweenSets: (patch) => set((s) => (s.activeWorkout ? { activeWorkout: { ...s.activeWorkout, ...patch } } : {})),
+      addExercise: (raw) =>
         set((s) => {
-          const w = s.activeWorkout ?? { startedAt: Date.now(), exercises: [] };
+          const w = s.activeWorkout ?? createSession();
+          // Library picks are saved under their plain name ("Bench press"),
+          // the one history, routines and the plan already use.
+          const name = plainName(raw);
           // Pre-fill with today's target from the lifting coach (lib/overload),
-          // which builds on the numbers used last time.
+          // which builds on the numbers used last time. New: 3 sets of 10.
           const next = suggestNext(name, s.workouts);
-          const sets = next ? next.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false })) : [{ reps: 10, weight: 0, done: false }];
+          const sets = next
+            ? next.sets.map((x) => ({ reps: x.reps, weight: x.weight, done: false }))
+            : Array.from({ length: 3 }, () => ({ reps: 10, weight: 0, done: false }));
           return { activeWorkout: { ...w, exercises: [...w.exercises, { id: uid(), name, sets }] } };
         }),
       removeExercise: (id) =>
@@ -575,7 +616,7 @@ export const useStore = create<State>()(
         set((s) => ({
           activeWorkout: mapExercise(s.activeWorkout, id, (e) => {
             const prev = e.sets[e.sets.length - 1] ?? { reps: 10, weight: 0 };
-            return { ...e, sets: [...e.sets, { reps: prev.reps, weight: prev.weight, done: false }] };
+            return { ...e, sets: [...e.sets, { ...prev, done: false }] };
           }),
         })),
       updateSet: (id, index, patch) =>
@@ -610,7 +651,12 @@ export const useStore = create<State>()(
           exercises,
           volume: workoutVolume(exercises),
         };
-        set((s) => ({ workouts: [...s.workouts, workout], activeWorkout: null }));
+        const occurrence = w.routineOccurrence;
+        set((s) => ({
+          workouts: [...s.workouts, workout],
+          activeWorkout: null,
+          ...(occurrence && { settings: { ...s.settings, routineHandled: { ...s.settings.routineHandled, [occurrence.id]: occurrence.date } } }),
+        }));
         return workout;
       },
       discardWorkout: () => set({ activeWorkout: null }),

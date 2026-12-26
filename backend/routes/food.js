@@ -7,8 +7,8 @@ const ai = require('../lib/ai');
 const { authenticateToken } = require('../lib/auth');
 const { makeCache } = require('../lib/cache');
 const { aiLimit } = require('../lib/limits');
-const { foodParsePrompt } = require('../lib/prompts');
-const { foodParse, validate } = require('../lib/schemas');
+const { foodFixPrompt, foodParsePrompt } = require('../lib/prompts');
+const { foodFix, foodParse, validate } = require('../lib/schemas');
 const { aiFailure } = require('./errors');
 
 const router = express.Router();
@@ -17,6 +17,26 @@ const barcodeCache = makeCache(500);
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
 const num = (v) => Math.max(0, Math.round(Number(v) || 0));
+
+/** The AI's items, cleaned, with totals that always add up. null when it found no food. */
+function readMeal(p, fallbackName) {
+  const items = (Array.isArray(p.items) ? p.items : [])
+    .filter((i) => i && typeof i === 'object')
+    .slice(0, 20)
+    .map((i) => ({
+      name: String(i.name || 'Item').slice(0, 50),
+      qty: String(i.qty || '').slice(0, 40),
+      kcal: num(i.kcal), protein: num(i.protein), carbs: num(i.carbs), fat: num(i.fat), fiber: num(i.fiber),
+    }));
+  if (items.length === 0) return null;
+  const sum = (k) => items.reduce((a, i) => a + i[k], 0);
+  return {
+    name: String(p.name || fallbackName || 'Meal').slice(0, 60),
+    meal: MEALS.includes(p.meal) ? p.meal : 'snack',
+    items,
+    kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), fiber: sum('fiber'),
+  };
+}
 
 // The same description or photo is answered from the cache, without using the AI limit.
 const fromCache = (req, res, next) => {
@@ -43,29 +63,31 @@ router.post('/food/parse', authenticateToken, validate(foodParse), fromCache, ai
         lowRes: true,
       }),
     );
-    const items = (Array.isArray(p.items) ? p.items : [])
-      .filter((i) => i && typeof i === 'object')
-      .slice(0, 12)
-      .map((i) => ({
-        name: String(i.name || 'Item').slice(0, 50),
-        qty: String(i.qty || '').slice(0, 40),
-        kcal: num(i.kcal), protein: num(i.protein), carbs: num(i.carbs), fat: num(i.fat), fiber: num(i.fiber),
-      }));
-    if (items.length === 0) {
+    const result = readMeal(p, description);
+    if (!result) {
       return res.status(422).json({ error: image ? "Couldn't find any food in that photo. Try a clearer, closer shot." : "Couldn't read that meal. Try listing the items and amounts." });
     }
-    // Totals are the sum of the items, so the breakdown always adds up.
-    const sum = (k) => items.reduce((a, i) => a + i[k], 0);
-    const result = {
-      name: String(p.name || description || 'Meal').slice(0, 60),
-      meal: MEALS.includes(p.meal) ? p.meal : 'snack',
-      items,
-      kcal: sum('kcal'), protein: sum('protein'), carbs: sum('carbs'), fat: sum('fat'), fiber: sum('fiber'),
-    };
     foodCache.set(req.cacheKey, result);
     res.json(result);
   } catch (err) {
     aiFailure(res, err, "Couldn't read that meal. Try listing the items and amounts.");
+  }
+});
+
+// "It was paneer, not chicken": the estimate again with that corrected. Counts as a meal estimate.
+router.post('/food/fix', authenticateToken, validate(foodFix), aiLimit('food'), async (req, res) => {
+  const { correction, name, meal, items } = req.body;
+  const failed = "Couldn't apply that. Try saying it another way, or edit the numbers.";
+  try {
+    const p = ai.parseJson(
+      await ai.generate({ prompt: foodFixPrompt({ correction, name, meal, items }), temperature: 0.1, maxTokens: 1200, json: true }),
+    );
+    const result = readMeal(p, name);
+    if (!result) return res.status(422).json({ error: failed });
+    // The meal type was the user's choice; a correction to the food doesn't move it.
+    res.json({ ...result, meal });
+  } catch (err) {
+    aiFailure(res, err, failed);
   }
 });
 

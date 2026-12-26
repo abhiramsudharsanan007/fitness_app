@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, TextInput, TextInputProps, View } from
 
 import { font, RADIUS, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { inputText } from "@/lib/input-text";
 import { Txt } from "./Text";
 
 export interface FieldProps extends TextInputProps {
@@ -18,7 +19,7 @@ export interface FieldProps extends TextInputProps {
 }
 
 export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, unit, hint, error, icon, pill, large, style, onFocus, onBlur, secureTextEntry, ...rest }, ref) {
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const [focused, setFocused] = useState(false);
   // Password fields get a show/hide button, so people can check what they typed.
   const [reveal, setReveal] = useState(false);
@@ -36,19 +37,23 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
           {
             backgroundColor: c.surface,
             borderColor: error ? c.danger : focused ? c.primaryFocus : c.hairline,
-            borderWidth: focused || error ? 2 : 1,
+            // On phones the box keeps its size when focused: resizing a native
+            // text box as the keyboard opens can leave it blank.
+            borderWidth: Platform.OS !== "web" ? 1.5 : focused || error ? 2 : 1,
             borderRadius: pill ? RADIUS.pill : RADIUS.md,
             minHeight: large ? 64 : 48,
-            paddingHorizontal: pill ? 18 : focused || error ? 13 : 14,
+            paddingHorizontal: pill ? 18 : Platform.OS !== "web" ? 13.5 : focused || error ? 13 : 14,
           },
         ]}
       >
         {icon ? <Ionicons name={icon} size={17} color={c.inkSubtle} /> : null}
+        <View style={styles.inputSlot}>
         <TextInput
           ref={ref}
           // Screen readers announce the field by its visible label.
           accessibilityLabel={label}
           placeholderTextColor={c.inkSubtle}
+          cursorColor={c.primary}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -57,21 +62,18 @@ export const Field = forwardRef<TextInput, FieldProps>(function Field({ label, u
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[
+          style={inputText(
             large ? { ...TYPE.title, ...font(600) } : TYPE.body,
-            { color: c.ink, flex: 1, paddingVertical: 10, lineHeight: undefined },
-            // Web inputs have an intrinsic ~20ch width that would push the unit out, so
-            // they start from width 0 and grow. Web only: on Android a zero-width
-            // start can leave the native text box with no room, and typing shows blank.
-            Platform.OS === "web" && ({ flexBasis: 0, width: 0, minWidth: 0, outlineStyle: "none" } as object),
-            // Android draws the password dots with the system font: with a custom
-            // font and tracking some phones show nothing at all while typing.
-            hidden && Platform.OS === "android" && { fontFamily: undefined, letterSpacing: 0 },
+            // The slot owns the flex width, so the input itself always has
+            // room to paint text, even beside a unit or password toggle.
+            { color: c.ink, width: "100%", minWidth: 0, paddingVertical: 10 },
+            Platform.OS === "web" && ({ outlineStyle: "none", caretColor: c.ink, WebkitTextFillColor: "currentcolor", colorScheme: scheme } as object),
             style,
-          ]}
+          )}
           secureTextEntry={hidden}
           {...rest}
         />
+        </View>
         {secureTextEntry ? (
           <Pressable
             onPress={() => setReveal((v) => !v)}
@@ -147,11 +149,12 @@ export function Segmented<T extends string | number>({
             accessibilityRole="tab"
             accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
+          aria-selected={active}
             style={({ pressed }) => [
               styles.chip,
               {
                 // On a track the chosen one is a raised thumb; loose chips sit on cards
-                // the thumb colour can match (white on white), so they take Iris instead.
+                // the thumb colour can match (white on white), so they take the link colour instead.
                 backgroundColor: active ? (track ? c.thumb : c.primary) : track ? "transparent" : c.chip,
                 borderWidth: 0,
                 paddingHorizontal: fill ? 6 : 16,
@@ -195,6 +198,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, label }: { value: 
 }
 
 const styles = StyleSheet.create({
+  inputSlot: { flex: 1, minWidth: 0 },
   box: { flexDirection: "row", alignItems: "center", gap: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {

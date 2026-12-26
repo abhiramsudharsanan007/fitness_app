@@ -17,6 +17,7 @@ import {
   hasPlan,
   isWorkout,
   planFor,
+  planKey,
   toggleDone,
   weekAdherence,
   weekDates,
@@ -45,9 +46,9 @@ function DayPill({ date, status, selected, onPress }: { date: string; status: Da
   const today = date === todayKey();
   const mark =
     status === "done" || status === "extra" ? (
-      <Ionicons name="checkmark" size={14} color="#16122e" />
+      <Ionicons name="checkmark" size={14} color="#0a1a2c" />
     ) : status === "partial" ? (
-      <Ionicons name="remove" size={14} color="#16122e" />
+      <Ionicons name="remove" size={14} color="#0a1a2c" />
     ) : null;
   const dotBg =
     status === "done" || status === "partial" || status === "extra"
@@ -93,8 +94,6 @@ export function Planner() {
   const plan = useStore((s) => s.plan);
   const setPlan = useStore((s) => s.setPlan);
   const workouts = useStore((s) => s.workouts);
-  const active = useStore((s) => s.activeWorkout);
-  const startPlanned = useStore((s) => s.startPlanned);
   const today = todayKey();
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<null | "suggest" | "coach" | "week" | "day">(null);
@@ -111,8 +110,8 @@ export function Planner() {
           Decide your training days ahead and tick them off as you go. Finishing a workout ticks its exercises for you.
         </Txt>
         <View style={styles.actions}>
-          <Button label="Suggest a week" icon="sparkles" onPress={() => setSheet("suggest")} />
-          <Button label="Ask the coach" icon="chatbubble-ellipses-outline" variant="secondary" onPress={() => setSheet("coach")} />
+          <Button label="Suggest a week" icon="calendar-outline" onPress={() => setSheet("suggest")} />
+          <Button label="Plan with AI" icon="sparkles" variant="secondary" onPress={() => setSheet("coach")} />
           <Button label="Build my own" variant="plain" onPress={() => setSheet("week")} />
         </View>
         {sheet === "suggest" && <SuggestSheet onClose={() => setSheet(null)} />}
@@ -126,7 +125,6 @@ export function Planner() {
   const ticked = doneOn(plan, selected, workouts);
   // Ticked by a saved workout: shown as done and not untickable by hand.
   const logged = doneOn({ ...plan, done: {} }, selected, workouts);
-  const isToday = selected === today;
   const future = selected > today;
   const status = statuses[dates.indexOf(selected)]?.status;
 
@@ -161,7 +159,7 @@ export function Planner() {
         {isWorkout(day) ? (
           <>
             {day.exercises.map((e) => {
-              const key = e.name.trim().toLowerCase();
+              const key = planKey(e.name);
               const on = ticked.has(key);
               const locked = future || logged.has(key);
               return (
@@ -187,18 +185,9 @@ export function Planner() {
                 </Pressable>
               );
             })}
-            {isToday && status !== "done" && !active && (
-              <Button
-                label="Start this workout"
-                icon="play"
-                onPress={() => startPlanned(day.exercises.filter((e) => !ticked.has(e.name.trim().toLowerCase())))}
-                style={{ marginTop: SPACE.sm }}
-              />
-            )}
+            {/* Today's session starts from the card at the top of Train. */}
             {status === "missed" && (
-              <Txt variant="caption" tone="muted">
-                Missed. No problem: tap the exercises you did, or move this session with Change.
-              </Txt>
+              <Txt variant="caption" tone="muted">Missed this session? Tick the exercises you did, or use Change to update the day.</Txt>
             )}
           </>
         ) : status === "extra" ? (
@@ -214,6 +203,9 @@ export function Planner() {
             Tap Change to plan a session or a rest day.
           </Txt>
         )}
+      </View>
+      <View style={styles.actions}>
+        <Button label="Plan with AI" icon="sparkles" variant="secondary" size="sm" onPress={() => setSheet("coach")} />
       </View>
       <View style={{ flexDirection: "row", marginTop: SPACE.xs }}>
         <HelpLink topic="plan" />

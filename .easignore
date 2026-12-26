@@ -7,7 +7,27 @@ backend/node_modules/
 npm-debug.log
 yarn-error.log
 dist/
+dist-catalog/
+dist-glutes/
+dist-guided/
+.mascot-build/
 build/
 *.tar.gz
 *.apk
 *.aab
+# This file replaces .gitignore for EAS uploads, so secrets are listed here too.
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+deploy/
+graphify-out/
+dist-*/
+*.tgz
+*.pem
+*.key
+.vercel/
+.claude/
+test-results/
+playwright-report/

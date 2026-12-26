@@ -9,11 +9,12 @@ import { useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
 import type { QuickKind } from "./QuickLog";
 
-type Item = { label: string; icon: IconName; color: string; run: "food" | "workout" | QuickKind | "water250" };
+type Item = { label: string; icon: IconName; color: string; run: "food" | "snap" | "workout" | QuickKind | "water250" };
 
 const ITEMS: Item[] = [
   { label: "Check-in", icon: "sunny", color: DATA.sleep, run: "checkin" },
   { label: "Food", icon: "restaurant", color: DATA.calories, run: "food" },
+  { label: "Snap a meal", icon: "camera", color: DATA.calories, run: "snap" },
   { label: "Workout", icon: "barbell", color: DATA.training, run: "workout" },
   { label: "Glass of water", icon: "water", color: DATA.water, run: "water250" },
   { label: "Other water", icon: "beaker", color: DATA.water, run: "water" },
@@ -31,6 +32,7 @@ export function QuickAddSheet({ visible, onClose, onLog }: { visible: boolean; o
   const run = (item: Item) => {
     onClose();
     if (item.run === "food") router.navigate("/food");
+    else if (item.run === "snap") router.navigate({ pathname: "/food", params: { snap: "1" } });
     else if (item.run === "workout") router.navigate("/train");
     else if (item.run === "water250") addWater(250);
     else onLog(item.run);
@@ -44,7 +46,7 @@ export function QuickAddSheet({ visible, onClose, onLog }: { visible: boolean; o
             key={item.label}
             onPress={() => run(item)}
             accessibilityRole="button"
-            accessibilityLabel={item.run === "water250" ? "Add a 250 ml glass of water" : `Log ${item.label.toLowerCase()}`}
+            accessibilityLabel={item.run === "water250" ? "Add a 250 ml glass of water" : item.run === "snap" ? "Snap a meal" : `Log ${item.label.toLowerCase()}`}
             style={({ pressed }) => [styles.item, { backgroundColor: c.raised, borderColor: c.hairline }, pressed && { transform: [{ scale: 0.96 }] }]}
           >
             <IconBadge icon={item.icon} color={item.color} tinted size={40} />

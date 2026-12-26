@@ -45,6 +45,27 @@ const foodParse = z
   })
   .refine((b) => b.description || b.image, { message: 'Describe what you ate or add a photo.' });
 
+/** "It was paneer, not chicken": an estimate plus what to change about it. */
+const foodFix = z.object({
+  correction: line(200).refine((s) => s.length > 1, { message: 'Say what to change.' }),
+  meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+  name: line(100),
+  items: z
+    .array(
+      z.object({
+        name: line(100),
+        qty: line(80).default(''),
+        kcal: bounded(0, 10_000),
+        protein: bounded(0, 1000),
+        carbs: bounded(0, 2000),
+        fat: bounded(0, 1000),
+        fiber: bounded(0, 500).default(0),
+      }),
+    )
+    .min(1, 'There is no meal to fix.')
+    .max(20),
+});
+
 // ── Coach ───────────────────────────────────────────────────
 const diet = z.object({
   diet: z.enum(['vegan', 'veg', 'egg', 'nonveg']),
@@ -57,10 +78,10 @@ const coachContext = z.object({
     name: line(40).optional(),
     sex: z.enum(['male', 'female']),
     age: bounded(10, 100),
-    heightCm: bounded(100, 250),
-    weightKg: bounded(25, 350, 1),
-    goalWeightKg: bounded(25, 350, 1),
-    goalDays: bounded(1, 2000),
+    heightCm: z.literal(0).or(bounded(100, 250)),
+    weightKg: z.literal(0).or(bounded(25, 350, 1)),
+    goalWeightKg: z.literal(0).or(bounded(25, 350, 1)),
+    goalDays: z.literal(0).or(bounded(1, 2000)),
   }),
   diet: diet.nullish(),
   targets: z.object({
@@ -108,7 +129,8 @@ const coachChat = z
 
 // ── Weekly training plan ────────────────────────────────────
 const coachPlan = z.object({
-  days: z.number().int().min(2).max(6),
+  days: z.number().int().min(1).max(6),
+  weekday: z.number().int().min(0).max(6).optional(),
   equipment: z.enum(['gym', 'dumbbells', 'none']),
   goal: z.enum(['lean', 'athletic', 'muscular', 'toned', 'strong', 'healthy']).optional(),
   experience: z.enum(['new', 'some', 'years']).optional(),
@@ -153,4 +175,4 @@ const validate = (schema) => (req, res, next) => {
   next();
 };
 
-module.exports = { foodParse, coachChat, coachContext, coachPlan, weeklyReview, validate };
+module.exports = { foodParse, foodFix, coachChat, coachContext, coachPlan, weeklyReview, validate };

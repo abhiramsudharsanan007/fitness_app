@@ -2,6 +2,7 @@
 //  Derived numbers for rings and the Trends dashboard. Pure functions over
 //  the stored logs, so they're cheap to test and reuse.
 // ─────────────────────────────────────────────
+import { exerciseKey } from "@/backend/lib/exercise-names";
 import { RING } from "@/constants/theme";
 import { addDays, dateKey, fromKey } from "./date";
 import { DEFAULT_ACTIVE_MINUTES, Targets } from "./health";
@@ -214,10 +215,11 @@ export function topExercises(keys: string[], workouts: Workout[], limit = 5) {
   for (const w of workouts) {
     if (!set.has(w.date)) continue;
     for (const e of w.exercises) {
-      const cur = counts.get(e.name) ?? { name: e.name, sets: 0, best: 0 };
+      const key = exerciseKey(e.name);
+      const cur = counts.get(key) ?? { name: e.name, sets: 0, best: 0 };
       cur.sets += e.sets.length;
       cur.best = Math.max(cur.best, ...e.sets.map((s) => s.weight));
-      counts.set(e.name, cur);
+      counts.set(key, cur);
     }
   }
   return [...counts.values()].sort((a, b) => b.sets - a.sets).slice(0, limit);

@@ -1,11 +1,12 @@
-// Eat's top card: calories eaten against the target, macros and their split.
+// Eat's top card: calories eaten against the target, and macros.
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Card, Meter, Row, SplitBar, Stat, Txt } from "@/components/ui";
+import { Card, Meter, Row, Stat, Txt } from "@/components/ui";
 import { DATA, SPACE } from "@/constants/theme";
 import { formatNumber } from "@/lib/date";
-import { dayTotals, macroSplit, useStore } from "@/lib/store";
+import { hasNutritionTargets } from "@/lib/health";
+import { dayTotals, useStore } from "@/lib/store";
 
 function Macro({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   return (
@@ -19,8 +20,14 @@ function Macro({ label, value, target, color }: { label: string; value: number; 
 export function DayTotals({ date }: { date: string }) {
   const meals = useStore((s) => s.meals);
   const targets = useStore((s) => s.targets);
+  const hasTargets = useStore((s) => hasNutritionTargets(s.profile));
   const totals = useMemo(() => dayTotals(meals.filter((x) => x.date === date)), [meals, date]);
-  const split = macroSplit(totals);
+  if (!hasTargets) return (
+    <Card>
+      <Stat value={String(meals.filter((meal) => meal.date === date).length)} label="Meals logged" />
+      <Txt variant="caption" tone="muted">Use your food diary to remember what you ate and what you enjoyed.</Txt>
+    </Card>
+  );
 
   return (
     <Card>
@@ -36,22 +43,6 @@ export function DayTotals({ date }: { date: string }) {
         <Macro label="Carbs" value={totals.carbs} target={targets.carbs} color={DATA.carbs} />
         <Macro label="Fat" value={totals.fat} target={targets.fat} color={DATA.fat} />
       </View>
-      {totals.kcal > 0 && (
-        <View style={{ gap: 8, marginTop: SPACE.lg }}>
-          <SplitBar
-            height={8}
-            parts={[
-              { key: "p", value: split.protein, color: DATA.protein },
-              { key: "c", value: split.carbs, color: DATA.carbs },
-              { key: "f", value: split.fat, color: DATA.fat },
-            ]}
-          />
-          <Txt variant="footnote" tone="muted" num>
-            Calories from protein {Math.round(split.protein * 100)}%, carbs {Math.round(split.carbs * 100)}%, fat {Math.round(split.fat * 100)}%
-            {totals.fiber ? `. Fibre ${formatNumber(totals.fiber)} g` : ""}
-          </Txt>
-        </View>
-      )}
     </Card>
   );
 }

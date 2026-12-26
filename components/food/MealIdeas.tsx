@@ -11,6 +11,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { addDays, dateKey, formatNumber, fromKey, timeNow } from "@/lib/date";
 import { CUISINES, defaultPrefs, Diet, DIETS, FoodPrefs, mealBudget, MEATS, suggestMeals, Suggestion } from "@/lib/meals";
 import { MealType, useStore } from "@/lib/store";
+import { Draft, DraftSheet } from "./composer/DraftSheet";
 import { MEAL_OPTIONS, mealForNow } from "./meal-time";
 
 /** A round choice chip: one of several (radio) or any of several (checkbox). */
@@ -105,7 +106,7 @@ function PrefsSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
   );
 }
 
-function IdeaRow({ s, onLog, onHide }: { s: Suggestion; onLog: () => void; onHide: () => void }) {
+function IdeaRow({ s, onLog, onEdit, onHide }: { s: Suggestion; onLog: () => void; onEdit: () => void; onHide: () => void }) {
   const { c, scheme } = useTheme();
   // The soft chart colours are too pale for small text on white.
   const tint = (color: string) => (scheme === "dark" ? color : readableOnLight(color, 4.6));
@@ -124,10 +125,13 @@ function IdeaRow({ s, onLog, onHide }: { s: Suggestion; onLog: () => void; onHid
             {s.protein} g protein
           </Txt>
         </View>
+        <View style={styles.ideaActions}>
+          <Button label="Edit" variant="plain" size="sm" onPress={onEdit} accessibilityLabel={`Edit suggested meal ${s.idea.name}`} />
+          <Button label="Not for me" variant="plain" size="sm" onPress={onHide} accessibilityLabel={`Not for me: hide ${s.idea.name}`} />
+        </View>
       </View>
       <View style={{ alignItems: "flex-end", gap: 6 }}>
         <Button label="Log" icon="add" variant="secondary" size="sm" onPress={onLog} accessibilityLabel={`Log ${s.idea.name}, ${s.kcal} kcal`} />
-        <IconButton icon="eye-off-outline" label={`Not for me: hide ${s.idea.name}`} tone="plain" size={32} onPress={onHide} />
       </View>
     </View>
   );
@@ -145,6 +149,7 @@ export function MealIdeas({ date }: { date: string }) {
   const [meal, setMeal] = useState<MealType>(mealForNow());
   const [round, setRound] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [logged, setLogged] = useState<{ id: string; name: string; meal: MealType } | null>(null);
 
   const today = useMemo(() => meals.filter((m) => m.date === date), [meals, date]);
@@ -168,11 +173,12 @@ export function MealIdeas({ date }: { date: string }) {
     );
   }
 
-  const log = (s: Suggestion) => {
-    const before = new Set(useStore.getState().meals.map((m) => m.id));
-    addMeal({ date, time: timeNow(), meal, name: s.idea.name, items: s.items, kcal: s.kcal, protein: s.protein, carbs: s.carbs, fat: s.fat, fiber: s.fiber, source: "suggestion" });
-    const added = useStore.getState().meals.find((m) => !before.has(m.id));
-    if (added) setLogged({ id: added.id, name: s.idea.name, meal });
+  const draftFor = ({ idea, items, kcal, protein, carbs, fat, fiber }: Suggestion): Draft =>
+    ({ name: idea.name, meal, items, kcal, protein, carbs, fat, fiber, source: "suggestion" });
+
+  const log = ({ name, meal, items, kcal, protein, carbs, fat, fiber, source }: Draft) => {
+    const id = addMeal({ date, time: timeNow(), meal, name, items, kcal, protein, carbs, fat, fiber, source });
+    setLogged({ id, name, meal });
   };
 
   return (
@@ -192,7 +198,7 @@ export function MealIdeas({ date }: { date: string }) {
       ) : (
         <View style={{ marginTop: SPACE.sm }}>
           {ideas.map((s) => (
-            <IdeaRow key={s.idea.id} s={s} onLog={() => log(s)} onHide={() => hideIdea(s.idea.id)} />
+            <IdeaRow key={s.idea.id} s={s} onLog={() => log(draftFor(s))} onEdit={() => setDraft(draftFor(s))} onHide={() => hideIdea(s.idea.id)} />
           ))}
         </View>
       )}
@@ -221,6 +227,9 @@ export function MealIdeas({ date }: { date: string }) {
       )}
 
       <PrefsSheet visible={editing} onClose={() => setEditing(false)} />
+      {draft && (
+        <DraftSheet title="Review suggested meal" draft={draft} onChange={setDraft} onSave={() => { log(draft); setDraft(null); }} onClose={() => setDraft(null)} />
+      )}
     </Card>
   );
 }
@@ -242,5 +251,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: SPACE.md },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choice: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40 },
+  ideaActions: { flexDirection: "row", gap: 4, marginLeft: -12 },
   idea: { flexDirection: "row", gap: 12, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
 });

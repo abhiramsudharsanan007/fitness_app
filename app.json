@@ -40,7 +40,7 @@
     },
     "plugins": [
       ["expo-router", { "asyncRoutes": { "web": "production" } }],
-      ["expo-notifications", { "color": "#5a4ad6" }],
+      ["expo-notifications", { "color": "#ffa04f" }],
       [
         "expo-camera",
         {

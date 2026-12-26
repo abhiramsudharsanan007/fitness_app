@@ -20,8 +20,8 @@ export default function Root({ children }: PropsWithChildren) {
         {/* One 25 KB variable font (Manrope) for every weight. "swap" shows text at once in the system font. */}
         <link rel="preload" href={`${BASE}/fonts/manrope-var-latin.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href={`${BASE}/fonts/ionicons-subset.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
-        <meta name="theme-color" content="#0e0d1c" media="(prefers-color-scheme: dark)" />
-        <meta name="theme-color" content="#f3f2f8" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0b1420" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#f0f4f9" media="(prefers-color-scheme: light)" />
         <link rel="apple-touch-icon" href={`${BASE}/apple-touch-icon.png`} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -29,10 +29,24 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-title" content="Zenith" />
         {/* Stops the page bouncing behind scroll views, as native apps do. */}
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: `@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(${BASE}/fonts/manrope-var-latin.woff2) format("woff2")}@font-face{font-family:ionicons-subset;font-display:block;src:url(${BASE}/fonts/ionicons-subset.woff2) format("woff2")}body{background-color:#0e0d1c;font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}@media (prefers-color-scheme: light){body{background-color:#f3f2f8}}[tabindex]:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=switch]:focus-visible{outline:2px solid #9d90ff!important;outline-offset:2px}@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `@font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(${BASE}/fonts/manrope-var-latin.woff2) format("woff2")}@font-face{font-family:ionicons-subset;font-display:block;src:url(${BASE}/fonts/ionicons-subset.woff2) format("woff2")}body{background-color:#0b1420;font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}@media (prefers-color-scheme: light){body{background-color:#f0f4f9}}::-ms-reveal{display:none}[tabindex]:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=switch]:focus-visible{outline:2px solid #6fb4f5!important;outline-offset:2px}@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}` }} />
       </head>
       <body>
         {children}
+        <div id="zenith-recovery" hidden role="status" style={{ color: "CanvasText", background: "Canvas", colorScheme: "light dark", position: "fixed", inset: 0, padding: 24, placeContent: "center", textAlign: "center" }}>
+          <h1>Zenith couldn’t finish loading</h1>
+          <button type="button" id="zenith-reload">Reload Zenith</button>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          var panel=document.getElementById("zenith-recovery"), root=document.getElementById("root");
+          if(!panel||!root)return;
+          document.getElementById("zenith-reload").addEventListener("click",function(){location.reload()});
+          setTimeout(function(){
+            function show(){panel.hidden=!!root.textContent.trim();panel.style.display=panel.hidden?"none":"grid"}
+            show();
+            new MutationObserver(show).observe(root,{childList:true,subtree:true,characterData:true});
+          },10000);
+        })();` }} />
         {/* Offline support and instant repeat visits. Production builds only:
             on the dev server files change constantly and must not be cached. */}
         {process.env.NODE_ENV === "production" ? (

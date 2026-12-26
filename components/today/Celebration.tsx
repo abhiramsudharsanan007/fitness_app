@@ -13,7 +13,7 @@ import { dayRings, ringsClosed } from "@/lib/analytics";
 import { todayKey } from "@/lib/date";
 import { useStore } from "@/lib/store";
 
-const COLORS = [RING.exercise, RING.move, RING.fuel, "#ffc9a0", "#ffffff"];
+const COLORS = [RING.exercise, RING.move, RING.fuel, "#ffc145", "#ffffff"];
 const PIECES = 36;
 
 function Piece({ i, width, height }: { i: number; width: number; height: number }) {

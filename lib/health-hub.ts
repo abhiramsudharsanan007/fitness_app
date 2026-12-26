@@ -21,6 +21,8 @@ export interface DayExtra {
   spo2?: number;
   /** Ids of medicines taken that day. */
   meds?: string[];
+  /** Ids of the user's own habits ticked that day (lib/checklist.ts). */
+  habits?: string[];
   /** Muscle soreness and stress, 1 (none) to 5 (a lot). */
   soreness?: number;
   stress?: number;
@@ -41,7 +43,7 @@ export interface DayExtra {
   period?: number;
 }
 
-export const EXTRA_KEYS = ["bpSys", "bpDia", "restingHr", "glucose", "glucoseWhen", "spo2", "meds", "soreness", "stress", "caffeine", "alcohol", "note", "waist", "hip", "chest", "arm", "thigh", "neck", "bodyFat", "period"] as const;
+export const EXTRA_KEYS = ["bpSys", "bpDia", "restingHr", "glucose", "glucoseWhen", "spo2", "meds", "habits", "soreness", "stress", "caffeine", "alcohol", "note", "waist", "hip", "chest", "arm", "thigh", "neck", "bodyFat", "period"] as const;
 
 export interface Medication {
   id: string;
@@ -90,6 +92,12 @@ const num = (v: unknown, min: number, max: number, round = 0): number | undefine
 };
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
 
+/** Ticked ids; undefined when there are none. */
+const ids = (v: unknown): string[] | undefined => {
+  const list = Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 40).map((x) => x.slice(0, 40)) : [];
+  return list.length ? list : undefined;
+};
+
 /** Only believable daily readings; anything else is dropped. */
 export function cleanExtra(d: Record<string, unknown>): DayExtra {
   const out: DayExtra = {
@@ -99,7 +107,8 @@ export function cleanExtra(d: Record<string, unknown>): DayExtra {
     glucose: num(d.glucose, 20, 600),
     glucoseWhen: d.glucoseWhen === "fasting" || d.glucoseWhen === "after-meal" || d.glucoseWhen === "random" ? d.glucoseWhen : undefined,
     spo2: num(d.spo2, 50, 100),
-    meds: Array.isArray(d.meds) ? d.meds.filter((x): x is string => typeof x === "string").slice(0, 40).map((x) => x.slice(0, 40)) : undefined,
+    meds: ids(d.meds),
+    habits: ids(d.habits),
     soreness: num(d.soreness, 1, 5),
     stress: num(d.stress, 1, 5),
     caffeine: num(d.caffeine, 0, 30),
@@ -115,7 +124,6 @@ export function cleanExtra(d: Record<string, unknown>): DayExtra {
     period: num(d.period, 1, 3),
   };
   if (out.glucose === undefined) delete out.glucoseWhen;
-  if (out.meds && !out.meds.length) delete out.meds;
   for (const k of EXTRA_KEYS) if (out[k] === undefined) delete out[k];
   return out;
 }

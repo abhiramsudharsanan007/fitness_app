@@ -29,7 +29,7 @@ export function UndoToast() {
           {message}
         </Txt>
         <Pressable onPress={runUndo} accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={({ pressed }) => [styles.undo, pressed && { opacity: 0.7 }]}>
-          <Txt variant="bodyStrong" color="#c9c1ff">
+          <Txt variant="bodyStrong" color="#b5dcff">
             Undo
           </Txt>
         </Pressable>
@@ -41,5 +41,5 @@ export function UndoToast() {
 const styles = StyleSheet.create({
   undo: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.pill },
   wrap: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: SPACE.md },
-  bar: { flexDirection: "row", alignItems: "center", gap: SPACE.sm, borderRadius: RADIUS.pill, paddingLeft: SPACE.lg, paddingRight: 6, paddingVertical: 6, backgroundColor: "#1f1d33", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", minWidth: 260, maxWidth: 480, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  bar: { flexDirection: "row", alignItems: "center", gap: SPACE.sm, borderRadius: RADIUS.pill, paddingLeft: SPACE.lg, paddingRight: 6, paddingVertical: 6, backgroundColor: "#1a2c45", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", minWidth: 260, maxWidth: 480, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
 });

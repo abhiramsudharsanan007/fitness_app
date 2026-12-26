@@ -16,7 +16,7 @@ export function EditToday({ visible, onClose, tiles }: { visible: boolean; onClo
 
   const keys = tiles.map((t) => t.key);
   const hidden = tiles.filter((t) => !t.shown).map((t) => t.key);
-  const save = (order: TileKey[], hide: TileKey[]) => setSettings({ tiles: { order, hidden: hide } });
+  const save = (order: TileKey[], hide: TileKey[]) => setSettings({ tiles: { order, hidden: hide, v: 2 } });
   const label = (k: TileKey) => TILE_META.find((t) => t.key === k)!.label;
 
   return (
@@ -36,7 +36,7 @@ export function EditToday({ visible, onClose, tiles }: { visible: boolean; onClo
       }
     >
       <Txt variant="caption" tone="muted">
-        Switch tiles on or off and move them with the arrows.
+        Switch tiles on or off and move them with the arrows. Food, water, sleep, steps and medicines already show elsewhere on Today.
       </Txt>
       <View style={[styles.list, { backgroundColor: c.raised }]}>
         {tiles.map((t, i) => (

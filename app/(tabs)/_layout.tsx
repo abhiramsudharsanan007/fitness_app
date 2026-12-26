@@ -1,7 +1,7 @@
 import { Ionicons } from "@/components/ui/Icon";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Tabs } from "expo-router";
-import { ComponentProps, useState } from "react";
+import { ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,7 +10,7 @@ import { QuickAddSheet } from "@/components/health/QuickAddSheet";
 import { QuickKind, QuickLog } from "@/components/health/QuickLog";
 import { Celebration } from "@/components/today/Celebration";
 import { Brand, GradientFill, TabSpace, Txt } from "@/components/ui";
-import { RADIUS, SPACE } from "@/constants/theme";
+import { ON_SUN, RADIUS, SPACE } from "@/constants/theme";
 import { useKeyboardShown } from "@/hooks/use-keyboard";
 import { useLayout, useTheme } from "@/hooks/use-theme";
 import { useStore } from "@/lib/store";
@@ -34,6 +34,7 @@ function NavItem({
   icon,
   active,
   onPress,
+  onIntent,
   vertical,
   badge,
 }: {
@@ -41,6 +42,7 @@ function NavItem({
   icon: IconName;
   active: boolean;
   onPress: () => void;
+  onIntent?: () => void;
   vertical: boolean;
   badge?: boolean;
 }) {
@@ -48,8 +50,11 @@ function NavItem({
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={onIntent}
+      onFocus={onIntent}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
+      aria-selected={active}
       accessibilityLabel={label}
       style={({ pressed }) => [
         vertical ? styles.sideItem : styles.bottomItem,
@@ -84,6 +89,31 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
   const workoutLive = useStore((s) => !!s.activeWorkout);
   const [adding, setAdding] = useState(false);
   const [log, setLog] = useState<QuickKind | null>(null);
+  const preparedTabs = useRef(new Set<string>());
+  const activeRoute = state.routes[state.index].name;
+  const prepareTab = useCallback((name: string) => {
+    if (preparedTabs.current.has(name)) return;
+    preparedTabs.current.add(name);
+    navigation.preload(name);
+  }, [navigation]);
+
+  useEffect(() => {
+    preparedTabs.current.add(activeRoute);
+  }, [activeRoute]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
+
+    // Let the first screen render, then stagger the remaining tab loads.
+    const timers = TABS.map(({ name }, index) =>
+      setTimeout(() => prepareTab(name), 450 + index * 220),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [prepareTab]);
 
   const items = state.routes.map((route, index) => {
     const cfg = TABS.find((t) => t.name === route.name);
@@ -97,6 +127,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
         active={active}
         vertical={isWide}
         badge={cfg.name === "train" && workoutLive && !active}
+        onIntent={Platform.OS === "web" && !active ? () => prepareTab(route.name) : undefined}
         onPress={() => {
           const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
           if (!active && !event.defaultPrevented) navigation.navigate(route.name);
@@ -127,6 +158,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
                 icon={active ? x.iconActive : x.icon}
                 active={active}
                 vertical
+                onIntent={Platform.OS === "web" && !active ? () => prepareTab(x.name) : undefined}
                 onPress={() => navigation.navigate(x.name)}
               />
             );
@@ -181,7 +213,7 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
         style={({ pressed }) => [styles.plus, { overflow: "hidden" }, typing && { display: "none" }, pressed && { transform: [{ scale: 0.92 }] }]}
       >
         <GradientFill />
-        <Ionicons name="add" size={28} color="#ffffff" />
+        <Ionicons name="add" size={28} color={ON_SUN} />
       </Pressable>
       <QuickAddSheet visible={adding} onClose={() => setAdding(false)} onLog={setLog} />
       <QuickLog kind={log} onClose={() => setLog(null)} />

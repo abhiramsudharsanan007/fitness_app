@@ -71,6 +71,15 @@ describe("request schemas", () => {
     expect(schemas.foodParse.parse({ description: " 2 idli ", hour: 8 })).toEqual({ description: "2 idli", hour: 8 });
   });
 
+  it("checks a correction to an estimate", () => {
+    const items = [{ name: "Chicken curry", qty: "1 bowl", kcal: 320.4, protein: 24, carbs: 9, fat: 20 }];
+    const ok = schemas.foodFix.parse({ correction: " it was paneer,\nnot chicken ", meal: "lunch", name: "Chicken curry", items });
+    expect(ok.correction).toBe("it was paneer, not chicken");
+    expect(ok.items[0]).toMatchObject({ kcal: 320, fiber: 0 });
+    expect(schemas.foodFix.safeParse({ correction: " ", meal: "lunch", name: "x", items }).success).toBe(false);
+    expect(schemas.foodFix.safeParse({ correction: "half", meal: "lunch", name: "x", items: [] }).success).toBe(false);
+  });
+
   it("accepts a weekly review and caps the lifts", () => {
     const ok = schemas.weeklyReview.safeParse({
       goal: { weightKg: 76.4, goalWeightKg: 72 },
@@ -117,6 +126,12 @@ describe("prompts", () => {
     expect(prompts.foodParsePrompt({ description: "2 idli", hasImage: false, hour: 8 })).toContain("local hour is 8");
   });
 
+  it("gives the correction and the whole meal to the fix prompt", () => {
+    const p = prompts.foodFixPrompt({ correction: "it was paneer", name: "Curry", meal: "lunch", items: [{ name: "Chicken curry", kcal: 320 }] });
+    expect(p).toContain("<correction>it was paneer</correction>");
+    expect(p).toContain('"Chicken curry"');
+  });
+
   it("tidies replies", () => {
     expect(prompts.cleanReply("## Plan\n\n\n\n**Eat** more dal.")).toBe("Plan\n\nEat more dal.");
     const long = "This is a sentence. ".repeat(200);
@@ -129,11 +144,14 @@ describe("prompts", () => {
 describe("training plan", () => {
   it("checks the request", () => {
     expect(schemas.coachPlan.safeParse({ days: 4, equipment: "gym", goal: "lean", context }).success).toBe(true);
+    expect(schemas.coachPlan.safeParse({ days: 1, weekday: 3, equipment: "none", context }).success).toBe(true);
+    expect(schemas.coachPlan.safeParse({ days: 1, weekday: 7, equipment: "none", context }).success).toBe(false);
     expect(schemas.coachPlan.safeParse({ days: 9, equipment: "gym", context }).success).toBe(false);
     expect(schemas.coachPlan.safeParse({ days: 3, equipment: "rocket", context }).success).toBe(false);
   });
   it("puts the request inside its own block", () => {
     const p: string = prompts.coachPlanPrompt({ days: 3, equipment: "none", request: "bad knee, no jumping", context });
+    expect(prompts.coachPlanPrompt({ days: 1, weekday: 3, equipment: "none", context })).toContain("single workout on weekday 3");
     expect(p).toContain("Exactly 3 training days");
     expect(p).toContain("<request>bad knee, no jumping</request>");
     expect(p).toContain("no equipment");

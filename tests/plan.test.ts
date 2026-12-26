@@ -1,12 +1,15 @@
+import { startReps } from "@/lib/plan";
 import { describe, expect, it } from "vitest";
 
 import {
   cleanPlan,
   dayStatus,
   EMPTY_PLAN,
+  planKey,
   isWorkout,
   planFor,
   prunePlan,
+  sessionToStart,
   setDay,
   suggestWeek,
   toggleDone,
@@ -57,7 +60,8 @@ describe("status", () => {
   it("ticks by hand", () => {
     const t = toggleDone(toggleDone(p, MON, "Barbell back squat"), MON, "Romanian deadlift");
     expect(dayStatus(t, MON, WED, []).status).toBe("done");
-    expect(toggleDone(t, MON, "Romanian deadlift").done[MON]).toEqual(["barbell back squat"]);
+    // Ticks are saved as the movement's key (lib/plan planKey).
+    expect(toggleDone(t, MON, "Romanian deadlift").done[MON]).toEqual([planKey("Barbell back squat")]);
   });
   it("marks a workout on an unplanned or rest day as extra, outside the score", () => {
     const withRest = setDay(p, WED, { rest: true }, "week");
@@ -127,5 +131,25 @@ describe("cleanPlan and prunePlan", () => {
     const p = prunePlan({ ...EMPTY_PLAN, dates: { "2026-01-01": { rest: true }, [MON]: { rest: true } }, done: { "2026-01-01": ["x"] } }, WED);
     expect(Object.keys(p.dates)).toEqual([MON]);
     expect(p.done).toEqual({});
+  });
+});
+
+describe("sessionToStart", () => {
+  it("offers today's unfinished session, without what's already done", () => {
+    const p = setDay(EMPTY_PLAN, MON, legs, "week");
+    expect(sessionToStart(EMPTY_PLAN, MON, [])).toBeNull();
+    expect(sessionToStart(p, MON, [])).toMatchObject({ title: "Legs", total: 2 });
+    const half = sessionToStart(p, MON, [workout(MON, ["Squat"])]);
+    expect(half?.exercises.map((e) => e.name)).toEqual(["Romanian deadlift"]);
+    expect(sessionToStart(p, MON, [workout(MON, ["Squat", "Romanian deadlift"])])).toBeNull();
+    expect(sessionToStart(setDay(p, MON, { rest: true }, "date"), MON, [])).toBeNull();
+  });
+});
+
+describe("starting a planned set", () => {
+  it("lets the coach fill an open range, and keeps a set number", () => {
+    expect(startReps("6–10", 11)).toBe(11);
+    expect(startReps("6-10")).toBe(6);
+    expect(startReps("10", 12)).toBe(10);
   });
 });

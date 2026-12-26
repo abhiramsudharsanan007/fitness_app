@@ -11,3 +11,4 @@ export * from "./TabSpace";
 export * from "./Brand";
 export * from "./GradientFill";
 export * from "./HelpLink";
+export * from "./Range";

@@ -5,6 +5,7 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { IconButton, Row, StickyBar, Txt } from "@/components/ui";
 import { RADIUS, TYPE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { inputText } from "@/lib/input-text";
 
 export type Attachment = { uri: string; b64: string; mime: string };
 
@@ -54,12 +55,12 @@ export function Composer({
                 onSend();
               }
             }}
-            style={[
+            style={inputText(
               TYPE.body,
               styles.input,
-              { color: c.ink, backgroundColor: c.surface, borderColor: c.hairline, lineHeight: undefined },
+              { color: c.ink, backgroundColor: c.surface, borderColor: c.hairline },
               Platform.OS === "web" && ({ outlineStyle: "none" } as object),
-            ]}
+            )}
           />
           <IconButton icon="arrow-up" label="Send" tone="primary" size={40} onPress={onSend} />
         </Row>
