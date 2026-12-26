@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 
 import { NewPasswordSheet } from "@/components/account/NewPasswordSheet";
+import { Opening } from "@/components/ui/Opening";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { Button, Txt } from "@/components/ui";
 import { SPACE } from "@/constants/theme";
@@ -119,6 +120,8 @@ export default function RootLayout() {
       </Stack>
       {token && <NewPasswordSheet />}
       <UndoToast />
+      {/* In the phone apps only: it carries on from the phone's splash screen. */}
+      {Platform.OS !== "web" && <Opening />}
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
     </ThemeProvider>
   );

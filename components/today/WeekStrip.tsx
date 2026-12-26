@@ -67,17 +67,20 @@ export function WeekStrip({ children }: { children?: ReactNode }) {
             const s = scores[i];
             const name = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
             const label = `${isToday ? "Today, " : ""}${name}: ${future ? "still to come" : s.total ? `${s.done} of ${s.total} done` : "nothing on the list"}`;
-            const text = (
-              <Txt variant={isToday ? "captionStrong" : "footnote"} color={isToday ? SUN : future ? "#a3b1c2" : "#dbe6f2"}>
-                {d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3)}
-              </Txt>
+            const text = (lit = false) => (
+              <View style={[styles.name, lit && styles.lit]}>
+                <Txt variant={isToday ? "captionStrong" : "footnote"} color={isToday ? SUN : future ? "#a3b1c2" : "#dbe6f2"}>
+                  {d.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 3)}
+                </Txt>
+              </View>
             );
             // Today is already on the screen below, and later days have nothing to show.
             return isToday || future ? (
-              <View key={k} accessible accessibilityRole="image" accessibilityLabel={label} style={styles.day}>{text}</View>
+              <View key={k} accessible accessibilityRole="image" accessibilityLabel={label} style={styles.day}>{text()}</View>
             ) : (
-              <Pressable key={k} onPress={() => setOpen(k)} accessibilityRole="button" accessibilityLabel={`${label}. Open`} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.day, (pressed || hovered) && styles.lit]}>
-                {text}
+              <Pressable key={k} onPress={() => setOpen(k)} accessibilityRole="button" accessibilityLabel={`${label}. Open`} style={styles.day}>
+                {/* Only the day's name lights up, not the whole tall touch area over the scene. */}
+                {({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => text(pressed || hovered)}
               </Pressable>
             );
           })}
@@ -94,6 +97,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "flex-start", gap: SPACE.sm, padding: 18 },
   streak: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: RADIUS.pill, paddingHorizontal: 11, paddingVertical: 6, backgroundColor: "#122b49" },
   days: { position: "absolute", left: 0, right: 0, bottom: 0, top: "38%", flexDirection: "row" },
-  day: { flex: 1, alignItems: "center", justifyContent: "flex-end", paddingBottom: 8 },
-  lit: { backgroundColor: "rgba(255,255,255,0.1)" },
+  day: { flex: 1, alignItems: "center", justifyContent: "flex-end", paddingBottom: 4 },
+  name: { borderRadius: RADIUS.pill, paddingHorizontal: 8, paddingVertical: 4 },
+  lit: { backgroundColor: "rgba(255,255,255,0.16)" },
 });
