@@ -1,0 +1,46 @@
+# Installs a built Android app on an emulator, types into sign-in and Coach,
+# films the opening, and keeps the pictures. Run it by hand after an EAS build:
+#   gh workflow run android.yml -f apk_url=https://expo.dev/artifacts/eas/....apk
+# then: gh run download <run id>
+name: Android app check
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: Download link of the .apk from the EAS build
+        required: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get ready
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install -q --break-system-packages pillow
+          which ffmpeg || (sudo apt-get update -q && sudo apt-get install -qy ffmpeg)
+          mkdir -p shots
+          curl -sSfL -o app.apk "$APK_URL"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb install -r app.apk
+            python3 scripts/check-android.py shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screens
+          path: |
+            shots
+            !shots/tmp.png
