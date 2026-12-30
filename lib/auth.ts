@@ -4,6 +4,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
+import { EMAIL_LINK_KEY } from "@/constants/email-link";
 import { todayKey } from "./date";
 import { useStore } from "./store";
 import { supabase, supabaseConfigured } from "./supabase";
@@ -13,9 +14,10 @@ export class AuthError extends Error {}
 
 /**
  * Email links (password reset, sign-up confirmation). `newPassword` opens the
- * "Set a new password" sheet; `linkError` explains an expired or used link.
+ * "Set a new password" sheet (`fromLink` when a link opened it, not the Account
+ * sheet); `linkError` explains an expired or used link.
  */
-export const useAuthLink = create<{ newPassword: boolean; linkError: string }>(() => ({ newPassword: false, linkError: "" }));
+export const useAuthLink = create<{ newPassword: boolean; fromLink: boolean; linkError: string }>(() => ({ newPassword: false, fromLink: false, linkError: "" }));
 
 /** Where email links bring people back to: this site, under its base path. */
 function returnUrl() {
@@ -26,13 +28,26 @@ function returnUrl() {
 /**
  * Supabase sends people back with the session in the URL fragment
  * (#access_token=…&refresh_token=…&type=recovery). Read it once, take it out
- * of the address bar, and sign in with it.
+ * of the address bar, and sign in with it. On the web a script in app/+html.tsx
+ * has usually moved it out of the address already: the router copies the
+ * address it started with, so clearing it here would be too late.
  */
+function takeLink(): URLSearchParams | null {
+  if (typeof window === "undefined" || !window.location) return null;
+  let hash = "";
+  try {
+    hash = window.sessionStorage.getItem(EMAIL_LINK_KEY) ?? "";
+    window.sessionStorage.removeItem(EMAIL_LINK_KEY);
+  } catch {}
+  const params = new URLSearchParams(hash || (window.location.hash ?? "").slice(1));
+  if (!params.has("access_token") && !params.has("error")) return null;
+  if (!hash) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return params;
+}
+
 async function readEmailLink() {
-  if (typeof window === "undefined" || !window.location?.hash) return;
-  const params = new URLSearchParams(window.location.hash.slice(1));
-  if (!params.has("access_token") && !params.has("error")) return;
-  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  const params = takeLink();
+  if (!params) return;
 
   if (params.get("error")) {
     const expired = params.get("error_code") === "otp_expired";
@@ -45,7 +60,7 @@ async function readEmailLink() {
   const refresh_token = params.get("refresh_token") ?? "";
   const { error } = await supabase.auth.setSession({ access_token, refresh_token });
   if (error) return useAuthLink.setState({ linkError: "That link didn’t work. Ask for a new one below." });
-  if (params.get("type") === "recovery") useAuthLink.setState({ newPassword: true });
+  if (params.get("type") === "recovery") useAuthLink.setState({ newPassword: true, fromLink: true, linkError: "" });
 }
 
 /** Supabase's messages, in the app's words. */

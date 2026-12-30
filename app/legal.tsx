@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { Card, Screen, Txt } from "@/components/ui";
 import { APP_NAME, CONTACT_URL, LEGAL_UPDATED } from "@/constants/brand";
 import { SPACE } from "@/constants/theme";
+import { useGoHome } from "@/hooks/use-home";
 
 type Section = { title: string; points: string[] };
 
@@ -86,8 +87,9 @@ function Block({ heading, sections }: { heading: string; sections: Section[] }) 
 
 export default function Legal() {
   const router = useRouter();
+  const goHome = useGoHome();
   return (
-    <Screen title="Privacy and terms" subtitle={`Updated ${LEGAL_UPDATED}`} onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}>
+    <Screen title="Privacy and terms" subtitle={`Updated ${LEGAL_UPDATED}`} onBack={() => (router.canGoBack() ? router.back() : goHome())}>
       <View style={{ gap: SPACE.stack, maxWidth: 760 }}>
         <Block heading="Privacy" sections={PRIVACY} />
         <Block heading="Terms" sections={TERMS} />

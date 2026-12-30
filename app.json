@@ -20,6 +20,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.abhiramsudharsanan.FITNESS",
       "permissions": [
         "android.permission.health.READ_STEPS",
@@ -39,7 +40,7 @@
       "backgroundColor": "#0b1420"
     },
     "plugins": [
-      ["expo-router", { "asyncRoutes": { "web": "production" } }],
+      ["expo-router", { "asyncRoutes": { "web": "production" }, "sitemap": false }],
       ["expo-notifications", { "color": "#ffa04f" }],
       [
         "expo-camera",

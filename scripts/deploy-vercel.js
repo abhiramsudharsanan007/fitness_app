@@ -6,6 +6,7 @@
 const { execSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const { buildSite } = require("./build-site");
 
 const API = "https://zenith-fit.duckdns.org";
 const root = path.join(__dirname, "..");
@@ -15,7 +16,7 @@ const run = (cmd, opts = {}) => execSync(cmd, { stdio: "inherit", cwd: root, ...
 // Keep the link to the Vercel project, replace everything else.
 fs.mkdirSync(out, { recursive: true });
 for (const f of fs.readdirSync(out)) if (f !== ".vercel") fs.rmSync(path.join(out, f), { recursive: true, force: true });
-run("npx expo export --platform web --output-dir dist-web-vercel", { env: { ...process.env, EXPO_PUBLIC_API_URL: "same-origin" }, timeout: 240_000 });
+buildSite("dist-web-vercel");
 fs.cpSync(path.join(root, "dist-web-vercel"), out, { recursive: true });
 fs.rmSync(path.join(root, "dist-web-vercel"), { recursive: true, force: true });
 

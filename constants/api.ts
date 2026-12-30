@@ -19,6 +19,8 @@ export function getApiBaseUrl(): string {
 
   if (Platform.OS === "web") {
     if (typeof window !== "undefined" && window.location?.hostname) {
+      // A published site: browsers block http from https, and its API is under /api.
+      if (window.location.protocol === "https:") return "";
       const host = window.location.hostname;
       return `http://${host}:${API_PORT}`;
     }

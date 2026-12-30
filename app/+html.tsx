@@ -4,6 +4,8 @@
 import { ScrollViewStyleReset } from "expo-router/html";
 import type { PropsWithChildren } from "react";
 
+import { EMAIL_LINK_KEY } from "@/constants/email-link";
+
 // "/fitness_app" on GitHub Pages, "" everywhere else (see app.config.js).
 const BASE = process.env.EXPO_PUBLIC_BASE_URL ?? "";
 
@@ -12,6 +14,8 @@ export default function Root({ children }: PropsWithChildren) {
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
+        {/* Email links carry a sign-in key after the "#". Take it out of the address before anything can keep it (lib/auth.ts reads it). */}
+        <script dangerouslySetInnerHTML={{ __html: `if(/[#&](access_token|error)=/.test(location.hash)){try{sessionStorage.setItem("${EMAIL_LINK_KEY}",location.hash.slice(1));history.replaceState(null,"",location.pathname+location.search)}catch(e){}}` }} />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
         <title>Zenith – Strength & Track 360</title>

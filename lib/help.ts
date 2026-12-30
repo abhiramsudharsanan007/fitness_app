@@ -183,6 +183,7 @@ export const HELP: HelpTopic[] = [
       "AI or food search says it needs the server: check your internet. If it keeps happening, the server may be restarting; try again in a minute.",
       "The page looks out of date after an update: close the tab and open it again.",
       "The barcode camera doesn't open: the browser only allows a live camera on a secure (https) address. Use \"Scan from a photo\" instead.",
+      "Forgot your password? Choose \"Forgot password?\" on the sign-in screen. Signed in already? Change it from the account menu. A reset link works once.",
       "Sync looks stuck: open the account menu and tap Sync now.",
     ],
   },

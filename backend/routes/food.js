@@ -38,10 +38,16 @@ function readMeal(p, fallbackName) {
   };
 }
 
-// The same description or photo is answered from the cache, without using the AI limit.
+// Room for the most items readMeal keeps (20, at about 80 tokens each): a cut-off
+// answer can't be read at all. Small meals still only use what they need.
+const MEAL_TOKENS = 2000;
+
+// The same description or photo at the same hour is answered from the cache, without
+// using the AI limit. The hour matters: "2 idli" is breakfast at 8 and dinner at 21.
 const fromCache = (req, res, next) => {
   const { description, image } = req.body;
-  req.cacheKey = crypto.createHash('sha256').update(`${description}|${image?.data ?? ''}`).digest('hex');
+  const hour = (req.body.hour ??= new Date().getHours());
+  req.cacheKey = crypto.createHash('sha256').update(`${hour}|${description}|${image?.data ?? ''}`).digest('hex');
   const hit = foodCache.get(req.cacheKey);
   if (hit) return res.json(hit);
   next();
@@ -49,8 +55,7 @@ const fromCache = (req, res, next) => {
 
 // Parse a meal into per-item calories and macros. Stateless: the app stores the result.
 router.post('/food/parse', authenticateToken, validate(foodParse), fromCache, aiLimit('food'), async (req, res) => {
-  const { description, image } = req.body;
-  const hour = req.body.hour ?? new Date().getHours();
+  const { description, image, hour } = req.body;
   try {
     const p = ai.parseJson(
       await ai.generate({
@@ -58,7 +63,7 @@ router.post('/food/parse', authenticateToken, validate(foodParse), fromCache, ai
         imageB64: image?.data ?? null,
         imageMime: image?.mime,
         temperature: 0.2,
-        maxTokens: 700,
+        maxTokens: MEAL_TOKENS,
         json: true,
         lowRes: true,
       }),
@@ -80,7 +85,7 @@ router.post('/food/fix', authenticateToken, validate(foodFix), aiLimit('food'), 
   const failed = "Couldn't apply that. Try saying it another way, or edit the numbers.";
   try {
     const p = ai.parseJson(
-      await ai.generate({ prompt: foodFixPrompt({ correction, name, meal, items }), temperature: 0.1, maxTokens: 1200, json: true }),
+      await ai.generate({ prompt: foodFixPrompt({ correction, name, meal, items }), temperature: 0.1, maxTokens: MEAL_TOKENS, json: true }),
     );
     const result = readMeal(p, name);
     if (!result) return res.status(422).json({ error: failed });

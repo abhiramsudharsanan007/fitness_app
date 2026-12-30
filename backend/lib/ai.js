@@ -15,6 +15,7 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.1-8b-instant";
 const GROQ_VISION_MODEL = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
 const TIMEOUT_MS = 30_000;
+const RETRY_MS = Number(process.env.AI_RETRY_MS) || 1200;
 
 class AIError extends Error {
   constructor(message, status = 502) {
@@ -48,7 +49,7 @@ async function callGemini({ prompt, imageB64, imageMime, temperature, maxTokens,
   if (GEMINI_MODEL.includes("2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
   else if (/gemini-3/.test(GEMINI_MODEL)) generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
 
-  const res = await fetchWithTimeout(
+  const ask = () => fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
     {
       method: "POST",
@@ -56,6 +57,12 @@ async function callGemini({ prompt, imageB64, imageMime, temperature, maxTokens,
       body: JSON.stringify({ contents: [{ parts }], generationConfig }),
     },
   );
+  let res = await ask();
+  // "High demand" (503) usually passes in a moment: ask once more before giving up.
+  if (res.status === 503) {
+    await new Promise((r) => setTimeout(r, RETRY_MS));
+    res = await ask();
+  }
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

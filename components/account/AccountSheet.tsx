@@ -10,7 +10,7 @@ import { Button, Field, GradientFill, Segmented, Sheet, Txt } from "@/components
 import { APP_NAME } from "@/constants/brand";
 import { ON_SUN, RADIUS, readableOnLight, SPACE } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { deleteAccount, resetAllData, signOut } from "@/lib/auth";
+import { deleteAccount, resetAllData, signOut, useAuthLink } from "@/lib/auth";
 import { useStore } from "@/lib/store";
 import { syncNow, useSync } from "@/lib/sync";
 
@@ -327,6 +327,17 @@ export function AccountSheet({ visible, onClose }: { visible: boolean; onClose: 
           </Group>
 
           <Group label="Account">
+            {!demo && (
+              <LinkRow
+                icon="lock-closed-outline"
+                color="#6fb4f5"
+                label="Change password"
+                onPress={() => {
+                  close();
+                  useAuthLink.setState({ newPassword: true, fromLink: false, linkError: "" });
+                }}
+              />
+            )}
             <LinkRow icon="log-out-outline" color="#a9a6c4" label={demo ? "Leave the demo" : "Sign out"} chevron={false} onPress={() => void signOut().then(close)} />
             {!demo && <LinkRow icon="trash-outline" color="#ff6b7d" label="Reset all data…" tone="danger" chevron={false} onPress={() => setConfirming("reset")} />}
             {!demo && <LinkRow icon="person-remove-outline" color="#ff6b7d" label="Delete account…" tone="danger" chevron={false} onPress={() => setConfirming("delete")} />}
