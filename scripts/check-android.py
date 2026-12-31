@@ -19,7 +19,7 @@ def shot(n):
     open(f"{out}/{n}.png", "wb").write(adb("exec-out", "screencap -p", raw=True)); return Image.open(f"{out}/{n}.png").convert("RGB")
 def nodes():
     for _ in range(4):
-        shell("uiautomator dump /sdcard/u.xml"); x = adb("exec-out", "cat /sdcard/u.xml")
+        shell("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml"); x = adb("exec-out", "cat /sdcard/u.xml")
         try: return [n.attrib for n in ET.fromstring(x[x.index("<?xml"):]).iter("node")]
         except Exception: time.sleep(2)
     return []
@@ -36,6 +36,10 @@ def ink(im, b):
     c = im.crop((x0, y0, x1, y1)); w, h = c.size; px = c.load(); bg = max(c.getcolors(w*h))[1]
     return sum(any(sum(abs(p-q) for p, q in zip(px[x, y], bg)) > 150 for y in range(0, h, 2)) for x in range(w))
 bad = []
+def fresh():
+    """Opens the app as if just installed. Android takes about a second to clear the
+    old copy away and stops a new one opened meanwhile, so give it time first."""
+    shell(f"pm clear {PKG}"); time.sleep(4); shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
 def pid(): return shell(f"pidof {PKG}").strip() or "none"
 def stuck(mode, why, before):
     """Something expected isn't there: did the app restart, and does it clear by itself?"""
@@ -46,8 +50,7 @@ def stuck(mode, why, before):
     print(mode, "20 s later: process", pid(), "| on screen", [n["text"] for n in nodes() if n["text"]][:12], flush=True)
 def tap(n): b = box(n); shell(f"input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); time.sleep(2.5)
 def run(mode):
-    shell(f"cmd uimode night {'yes' if mode=='dark' else 'no'}"); shell(f"pm clear {PKG}")
-    shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(14); shot(f"{mode}-0-open")
+    shell(f"cmd uimode night {'yes' if mode=='dark' else 'no'}"); fresh(); time.sleep(14); shot(f"{mode}-0-open")
     if len(edits()) < 2: time.sleep(12)
     for tabname in ("signin", "register"):
         if tabname == "register":
@@ -74,7 +77,7 @@ def run(mode):
             if seen and (seen[-1] < 40 or (len(seen) > 1 and seen[-1] <= seen[0])): bad.append(f"{mode} {tabname} field {i}: typed text not painted {seen}")
 def coach(mode):
     """Inside the app: the message box, which has its own text field."""
-    shell(f"pm clear {PKG}"); shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(14); first = pid(); shot(f"{mode}-coach-open")
+    fresh(); time.sleep(14); first = pid(); shot(f"{mode}-coach-open")
     shell("input swipe 500 1700 500 500 250"); time.sleep(2)
     for want in ("Explore with sample data", "Coach"):
         t = [n for n in nodes() if want in (n["text"], n["content-desc"]) or n["content-desc"].startswith(want)]
